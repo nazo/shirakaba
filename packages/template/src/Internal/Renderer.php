@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Shirakaba\Template\Internal;
 
+use Closure;
 use ReflectionProperty;
 use Shirakaba\Template\Html;
 use Shirakaba\Template\TemplateError;
@@ -18,18 +19,27 @@ use Stringable;
  */
 final readonly class Renderer
 {
+    /** How deep includes may nest, which also stops a template that includes itself for ever. */
+    private const int MAX_DEPTH = 32;
+
     /**
      * @param array<string, mixed> $locals names bound by for blocks and layouts
+     * @param (Closure(string): Parsed)|null $include loads an included template by its name with extension
      * @throws TemplateError
      */
-    public static function render(Parsed $template, object $data, array $locals = []): string
+    public static function render(Parsed $template, object $data, array $locals = [], ?Closure $include = null, int $depth = 0): string
     {
-        return new self($template, $data)->nodes($template->nodes, $locals);
+        return new self($template, $data, $include, $depth)->nodes($template->nodes, $locals);
     }
 
+    /**
+     * @param (Closure(string): Parsed)|null $include
+     */
     private function __construct(
         private Parsed $template,
         private object $data,
+        private ?Closure $include,
+        private int $depth,
     ) {}
 
     /**
@@ -43,7 +53,8 @@ final readonly class Renderer
         foreach ($nodes as $node) {
             $out .= match (true) {
                 $node instanceof TextNode => $node->text,
-                $node instanceof PrintNode => $this->print($node->path, $this->value($node->path, $locals)),
+                $node instanceof PrintNode => $this->print($node, $this->value($node->path, $locals)),
+                $node instanceof IncludeNode => $this->includeNode($node, $locals),
                 $node instanceof IfNode => $this->ifNode($node, $locals),
                 $node instanceof ForNode => $this->forNode($node, $locals),
                 default => throw new TemplateError(sprintf('Unknown node %s.', $node::class), $this->template->name),
@@ -94,6 +105,40 @@ final readonly class Renderer
      * @param array<string, mixed> $locals
      * @throws TemplateError
      */
+    private function includeNode(IncludeNode $node, array $locals): string
+    {
+        if ($this->include === null) {
+            throw new TemplateError(
+                '{% include %} needs the template to be rendered through Templates.',
+                $this->template->name,
+                $node->at->line,
+                $node->at->column,
+            );
+        }
+        if ($this->depth >= self::MAX_DEPTH) {
+            throw new TemplateError(
+                sprintf('Includes nest deeper than %d templates; a template probably includes itself.', self::MAX_DEPTH),
+                $this->template->name,
+                $node->at->line,
+                $node->at->column,
+            );
+        }
+        $data = $this->data;
+        if ($node->with !== null) {
+            $data = $this->value($node->with, $locals);
+            if (!is_object($data)) {
+                throw $this->error($node->with, sprintf('%s is %s; {%% include %%} renders with an object.', $node->with->toString(), get_debug_type($data)));
+            }
+        }
+        $name = $node->name . substr($this->template->name, (int) strrpos($this->template->name, '.'));
+
+        return self::render(($this->include)($name), $data, [], $this->include, $this->depth + 1);
+    }
+
+    /**
+     * @param array<string, mixed> $locals
+     * @throws TemplateError
+     */
     private function value(Path $path, array $locals): mixed
     {
         [$first] = $path->segments;
@@ -136,11 +181,16 @@ final readonly class Renderer
     /**
      * @throws TemplateError
      */
-    private function print(Path $path, mixed $value): string
+    private function print(PrintNode $node, mixed $value): string
     {
+        $path = $node->path;
         if ($value instanceof Html) {
-            if (!$this->template->html) {
-                throw $this->error($path, sprintf('%s is Html, which a text template cannot print.', $path->toString()));
+            if ($node->escape !== Escape::Text) {
+                throw $this->error($path, sprintf(
+                    '%s is Html, which %s.',
+                    $path->toString(),
+                    $this->template->html ? 'can be printed only in element content, not in an attribute' : 'a text template cannot print',
+                ));
             }
 
             return $value->markup;
@@ -156,7 +206,32 @@ final readonly class Renderer
             )),
         };
 
-        return $this->template->html ? htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8') : $text;
+        return match ($node->escape) {
+            Escape::Raw => $text,
+            Escape::Text, Escape::Attribute => self::html($text),
+            Escape::Url => self::html(self::safeUrl($text)),
+            Escape::UrlPart => self::html(rawurlencode($text)),
+        };
+    }
+
+    private static function html(string $text): string
+    {
+        return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * The URL, or a harmless one when its scheme could run code (javascript:, data:, vbscript:,
+     * anything but http, https, mailto and tel). Browsers ignore leading spaces and control
+     * characters and remove tabs and line breaks before reading the scheme, so this does too.
+     */
+    private static function safeUrl(string $url): string
+    {
+        $read = (string) preg_replace('/[\t\n\r]/', '', ltrim($url, "\x00..\x20"));
+        if (preg_match('/\A([^\/?#]*?):/', $read, $match) === 1 && !in_array(strtolower($match[1]), ['http', 'https', 'mailto', 'tel'], true)) {
+            return 'about:invalid#unsafe-url';
+        }
+
+        return $url;
     }
 
     /**

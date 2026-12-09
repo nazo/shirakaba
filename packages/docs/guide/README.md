@@ -1,6 +1,6 @@
 # Shirakaba guide
 
-A task-oriented guide to building HTTP APIs with Shirakaba. The design reasons behind each
+A task-oriented guide to building HTTP APIs and HTML pages with Shirakaba. The design reasons behind each
 feature are in the [design documents](../design/README.md); a complete application is in
 `examples/tasks` in the Shirakaba repository.
 
@@ -22,3 +22,4 @@ feature are in the [design documents](../design/README.md); a complete applicati
 16. [Calling other servers](16-calling-other-servers.md)
 17. [Rate limits](17-rate-limits.md)
 18. [Sending mail](18-sending-mail.md)
+19. [HTML pages](19-html-pages.md)

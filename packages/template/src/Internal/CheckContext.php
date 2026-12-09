@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Shirakaba\Template\Internal;
 
+use ArrayObject;
+use Closure;
 use ReflectionProperty;
 use Shirakaba\Template\Html;
 use Shirakaba\Template\TemplateError;
@@ -16,13 +18,23 @@ use Stringable;
  */
 final readonly class CheckContext
 {
+    /** @var ArrayObject<string, true> included template and class pairs already checked */
+    private ArrayObject $checked;
+
     /**
      * @param class-string $class
+     * @param (Closure(string): (Parsed|string))|null $load an included template by name with
+     *                                                     extension, or why it cannot be read
+     * @param ArrayObject<string, true>|null $checked shared with the contexts of included templates
      */
     public function __construct(
         private Parsed $template,
         private string $class,
-    ) {}
+        private ?Closure $load = null,
+        ?ArrayObject $checked = null,
+    ) {
+        $this->checked = $checked ?? new ArrayObject();
+    }
 
     /**
      * Types are lists of atoms: ['class', name], ['scalar', name], ['list', item types] or
@@ -38,7 +50,10 @@ final readonly class CheckContext
         foreach ($nodes as $node) {
             if ($node instanceof PrintNode) {
                 $type = $this->resolve($node->path, $scope, $problems);
-                $problems = [...$problems, ...$this->printable($node->path, $type)];
+                $problems = [...$problems, ...$this->printable($node, $type)];
+            } elseif ($node instanceof IncludeNode) {
+                $type = $node->with === null ? [['class', $this->class]] : $this->resolve($node->with, $scope, $problems);
+                $problems = [...$problems, ...$this->included($node, $type)];
             } elseif ($node instanceof IfNode) {
                 foreach ($node->branches as [$condition, $body]) {
                     $type = $this->resolve($condition->path, $scope, $problems);
@@ -147,22 +162,68 @@ final readonly class CheckContext
      * @param list<array{string, mixed}> $type
      * @return list<string>
      */
-    private function printable(Path $path, array $type): array
+    private function included(IncludeNode $node, array $type): array
     {
+        if ($this->load === null) {
+            return [];
+        }
+        $name = $node->name . substr($this->template->name, (int) strrpos($this->template->name, '.'));
+        $problems = [];
+        foreach ($type as $atom) {
+            if ($atom[0] === 'mixed' || $atom === ['scalar', 'null']) {
+                continue;
+            }
+            if ($atom[0] !== 'class' || !is_string($atom[1])) {
+                $problems[] = new TemplateError(
+                    sprintf('%s may be %s; {%% include %%} renders with an object.', $node->with?->toString() ?? 'The data', self::describe($atom)),
+                    $this->template->name,
+                    $node->at->line,
+                    $node->at->column,
+                )->getMessage();
+                continue;
+            }
+            /** @var class-string $class */
+            $class = $atom[1];
+            $key = $name . "\0" . $class;
+            if (isset($this->checked[$key])) {
+                continue;
+            }
+            $this->checked[$key] = true;
+            $parsed = ($this->load)($name);
+            if (is_string($parsed)) {
+                $problems[] = new TemplateError($parsed, $this->template->name, $node->at->line, $node->at->column)->getMessage();
+                continue;
+            }
+            $problems = [...$problems, ...new self($parsed, $class, $this->load, $this->checked)->nodes($parsed->nodes, [])];
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @param list<array{string, mixed}> $type
+     * @return list<string>
+     */
+    private function printable(PrintNode $node, array $type): array
+    {
+        $path = $node->path;
+        $markup = $this->template->html && $node->escape === Escape::Text;
         foreach ($type as $atom) {
             $ok = match ($atom[0]) {
                 'mixed' => true,
-                'scalar' => in_array($atom[1], ['string', 'int', 'content'], true),
-                'class' => is_string($atom[1]) && (is_a($atom[1], Stringable::class, true) || $atom[1] === Html::class && $this->template->html),
+                'scalar' => in_array($atom[1], ['string', 'int'], true) || $atom[1] === 'content' && (!$this->template->html || $markup),
+                'class' => is_string($atom[1]) && (is_a($atom[1], Stringable::class, true) || $atom[1] === Html::class && $markup),
                 default => false,
             };
             if (!$ok) {
                 return [$this->problem($path, sprintf(
-                    '%s may be %s, which %s template cannot print; print string, int, Stringable%s.',
+                    '%s may be %s, which %s; print string, int, Stringable%s.',
                     $path->toString(),
                     self::describe($atom),
-                    $this->template->html ? 'an HTML' : 'a text',
-                    $this->template->html ? ' or Html' : '',
+                    $this->template->html
+                        ? ($node->escape === Escape::Text ? 'an HTML template cannot print' : 'an attribute cannot hold')
+                        : 'a text template cannot print',
+                    $markup ? ' or Html' : '',
                 ))];
             }
         }

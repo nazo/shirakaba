@@ -14,9 +14,12 @@ use Shirakaba\Template\Internal\Renderer;
  *     $templates = new Templates(new TemplateDirectory(__DIR__ . '/templates'));   // application-scoped
  *     $text = $templates->render('welcome.txt', new Welcome(name: $user->name, link: $link), 'ja');
  *
- * `.html` templates escape every printed value except Html; `.txt` templates print values as
- * they are and refuse Html. A template that starts with {% layout "mail" %} is rendered into
- * mail.txt or mail.html (same extension, same locale) as {{ content }}.
+ * `.html` templates escape each printed value for where it stands in the markup (element
+ * content, a quoted attribute value, a URL) and refuse values where no escape is safe; Html is
+ * printed as it is in element content. `.txt` templates print values as they are and refuse
+ * Html. A template that starts with {% layout "mail" %} is rendered into mail.txt or mail.html
+ * (same extension, same locale) as {{ content }}; {% include "card" %} renders card.txt or
+ * card.html in place. Pages are served with Page.
  */
 final readonly class Templates
 {
@@ -33,8 +36,9 @@ final readonly class Templates
      */
     public function render(string $name, object $data, ?string $locale = null): string
     {
+        $include = fn (string $included): Parsed => $this->load($included, $locale);
         $template = $this->load($name, $locale);
-        $output = Renderer::render($template, $data);
+        $output = Renderer::render($template, $data, [], $include);
         $seen = [$template->name => true];
         while ($template->layout !== null) {
             $layoutName = $template->layout . substr($name, (int) strrpos($name, '.'));
@@ -43,7 +47,7 @@ final readonly class Templates
                 throw new TemplateError(sprintf('The layouts of %s form a cycle.', $name));
             }
             $seen[$template->name] = true;
-            $output = Renderer::render($template, $data, ['content' => $template->html ? new Html($output) : $output]);
+            $output = Renderer::render($template, $data, ['content' => $template->html ? new Html($output) : $output], $include);
         }
 
         return $output;

@@ -1,11 +1,13 @@
 {
     "name": "shirakaba/template",
-    "description": "A small template engine for mail and plain-text output: data from readonly objects, escaping by file type, no code in templates, and checks against the data class.",
+    "description": "Templates for HTML pages, mail and plain text: data from readonly objects, escaping decided by where a value stands in the markup, no code in templates, and checks against the data class.",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "shirakaba/console": "^0.1"
+        "shirakaba/console": "^0.1",
+        "shirakaba/core": "^0.1",
+        "psr/http-message": "^2.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^13.4"

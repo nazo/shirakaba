@@ -153,7 +153,8 @@ final class TemplatesTest extends TestCase
             "x\n{% layout \"l\" %}" => 't.txt:2:1: The layout tag must come first.',
             '{{ user.name' => 't.txt:1:1: "{{" is not closed with "}}".',
             '{% endif %}' => 't.txt:1:1: {% endif %} without an opening tag.',
-            '{% include "x" %}' => 'Unknown tag "include"',
+            '{% macro x %}' => 'Unknown tag "macro"',
+            '{% include x %}' => 't.txt:1:1: Write {% include "name" %} or {% include "name" with path %}.',
         ];
         foreach ($cases as $source => $message) {
             try {

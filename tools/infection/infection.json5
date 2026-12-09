@@ -10,6 +10,7 @@
             "../../packages/http-client/src",
             "../../packages/rate-limit/src",
             "../../packages/session/src",
+            "../../packages/template/src",
             "../../packages/trusted-proxy/src"
         ]
     },

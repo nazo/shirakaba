@@ -10,7 +10,8 @@ libraries, so Shirakaba has its own, kept small.
 
 ## Templates
 
-`shirakaba/template` is a separate package, so plain-text exports or pages can use it too.
+`shirakaba/template` serves mail, plain-text exports and HTML pages. It is a package of its own, so
+pages do not need the mailer.
 
 - Templates are files under one directory, loaded by name, never by a path from user input; `..` and
   absolute names are refused.
@@ -24,15 +25,20 @@ libraries, so Shirakaba has its own, kept small.
     booleans, empty strings, empty lists and null, nothing else;
   - `{% for item in path %}` ... `{% else %}` ... `{% endfor %}` over lists;
   - `{% layout "name" %}` wraps the template in a layout that prints `{{ content }}`;
+  - `{% include "name" %}` renders another template of the same file type in place, with the same
+    data object, and `{% include "name" with path %}` with the object at the path, such as each item
+    of a loop. The included template sees no loop variables; includes nest at most 32 deep;
   - `{# comment #}`.
 
   A block tag or comment alone on its line removes the line, so text templates do not fill with blank
-  lines. Filters, macros, includes and expressions are left out until an application needs them.
+  lines. Filters, macros, blocks that a layout fills, and expressions are left out until an application
+  needs them; a layout reads the page's data object for anything besides `{{ content }}`, such as the
+  title.
 - Printable values are `string`, `int`, `Stringable` and `Html`. Anything else is an error, so
   formatting (dates, amounts, plurals) happens in typed PHP code.
-- Escaping follows the file type: `.html` templates escape with `htmlspecialchars` (`ENT_QUOTES |
-  ENT_SUBSTITUTE`, UTF-8); `.txt` templates print as is. An `Html` value (markup the application
-  vouches for) is printed unescaped in HTML and refused in text. There is no `raw` filter.
+- Escaping follows the file type: `.txt` templates print as is and refuse `Html`; `.html` templates
+  escape each value for where it stands in the markup (next section). An `Html` value (markup the
+  application vouches for) is printed unescaped in element content. There is no `raw` filter.
 - Templates are parsed into an immutable tree, kept per name in the application-scoped engine. Nothing
   is compiled to PHP or evaluated, so no writable directory is needed. Errors name the template, line
   and column.
@@ -42,8 +48,49 @@ libraries, so Shirakaba has its own, kept small.
 - Locales are a parameter, not global state: `render('welcome.txt', $data, 'ja-JP')` looks for
   `welcome.ja-JP.txt`, then `welcome.ja.txt`, then `welcome.txt`.
 
-A template engine for HTML pages would start from this syntax and add attribute, URL and script
-contexts.
+## HTML pages
+
+Escaping every value with `htmlspecialchars` is not enough for pages: the same escaped string is
+safe in element content and in a quoted attribute, but `javascript:` in an `href` runs when it is
+clicked, and nothing escapes a value safely inside `<script>`, a `style` attribute, an event handler
+or an unquoted attribute. HTML templates therefore escape by context, as Go's `html/template` does,
+and decide the context when the template is parsed, not when it is rendered.
+
+- **The markup is followed when the template is parsed.** The static text between tags is read with
+  a small tokenizer that follows the HTML standard closely enough to tell element content, the inside
+  of a tag, quoted and unquoted attribute values, comments, markup declarations, the raw text of
+  `<script>`, `<style>` and the other raw text elements, and the text of `<title>` and `<textarea>`.
+  Every `{{ }}` gets its escape from where it stands:
+
+  | Where | Written as |
+  |---|---|
+  | element content, `<title>`, `<textarea>` | HTML-escaped; `Html` printed as it is |
+  | a quoted attribute value | HTML-escaped, both quote characters included |
+  | the start of a URL attribute (`href`, `src`, `action`, `formaction`, `poster`, `cite`, ...) | a scheme other than `http`, `https`, `mailto` and `tel` (after the leading spaces, control characters, tabs and line breaks a browser skips) becomes `about:invalid#unsafe-url`; then HTML-escaped |
+  | later in a URL attribute (`href="/search?q={{ q }}"`) | percent-encoded with `rawurlencode`, then HTML-escaped |
+
+- **Where no escape is safe, the template does not parse**: inside a tag or its name, an unquoted
+  attribute value, an event handler attribute (`on*`), a `style` attribute, `srcset`, a comment, a
+  declaration, and the content of `<script>`, `<style>` and the other raw text elements. Data for
+  scripts goes into `data-` attributes and is read with `dataset`. `Html` is refused in attributes.
+- **Branches leave the markup as they found it.** Each branch of an `{% if %}`, the body of a
+  `{% for %}` and its `{% else %}` must end in the context they start in, so the context of every
+  value is known without rendering; `<a{% if x %} class="y"{% endif %}>` is balanced, an `{% if %}`
+  that opens a quote in one branch is not. An HTML template must end in element content, which makes
+  layouts and includes safe to compose; `{% include %}` stands only in element content.
+- **Pages are response values.** `Page::render($templates, 'users/show.html', $data)` renders an
+  `.html` template into a `Page`, a `ResponseValue` sent as `text/html; charset=utf-8` with
+  `X-Content-Type-Options: nosniff` and described as such to OpenAPI. A `Page` is built only from a
+  template or from `Html`, so a handler cannot return unescaped markup by accident. This is why the
+  package depends on `shirakaba/core`.
+- **The checker covers pages too.** `TemplateChecker` follows includes with the class of the data they
+  receive, reports a missing included template, and reports `Html` and `{{ content }}` printed into an
+  attribute.
+
+Not done: a JavaScript or CSS context (values inside scripts and styles stay refused), `srcset`
+parsing, trusted URL values for schemes outside the list, and output that differs by the
+`<meta http-equiv>` or other attributes around a value. Content-Security-Policy headers are the
+application's choice, set in middleware.
 
 ## Mail
 

@@ -18,7 +18,7 @@ work as they do.
 | [Authentication, sessions, outgoing requests and rate limits](09-security.md) | bearer tokens and JWT, sessions and CSRF, the SSRF-safe HTTP client, rate limits |
 | [Commands, background jobs and scheduled tasks](10-background-work.md) | the console, the queue, the schedule, the Redis client |
 | [Real-time events](11-real-time-events.md) | typed Server-Sent Events, publish/subscribe, Mercure, typed hub channels |
-| [Mail and templates](12-mail-and-templates.md) | the template engine, the mailer, sending through the queue |
+| [Mail and templates](12-mail-and-templates.md) | the template engine, HTML pages and contextual escaping, the mailer, sending through the queue |
 | [Static analysis and coding agents](13-static-analysis-and-agents.md) | PHPStan rules, effects and Steins, documentation for coding agents |
 
 A change to the design updates the relevant document in the same commit as the code.

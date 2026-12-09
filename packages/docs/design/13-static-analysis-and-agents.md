@@ -41,8 +41,8 @@ templates read, is marked `@api`.
   `composer-dependency-analyser.package.php`.
 - **Mutation testing.** `composer infection` runs Infection over the packages that guard security
   boundaries (authentication, CORS, the SSRF-safe HTTP client, rate limits, sessions and CSRF,
-  trusted proxies). CI runs it as a non-blocking job: surviving mutants show where tests are weak,
-  and the score is not a gate.
+  trusted proxies, the escaping of templates). CI runs it as a non-blocking job: surviving mutants
+  show where tests are weak, and the score is not a gate.
 - **Formatting.** Mago formats the code (`mago.toml`, `composer format`); only its formatter is used.
   `composer check` fails while a file is not formatted.
 

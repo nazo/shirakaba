@@ -420,6 +420,7 @@ with the first sentence of its documentation. Paths are relative to `vendor/shir
 ## shirakaba/template
 
 - `Shirakaba\Template\Html` (class, `template/src/Html.php`): Markup the application vouches for, printed without escaping in HTML templates and refused in text templates (design/12-mail-and-templates.md).
+- `Shirakaba\Template\Page` (class, `template/src/Page.php`): An HTML page rendered from an `.html` template (design/12-mail-and-templates.md):
 - `Shirakaba\Template\TemplateChecker` (class, `template/src/TemplateChecker.php`): Finds template mistakes before a mail is sent (design/12-mail-and-templates.md): every template is parsed, and the templates declared with their data class are checked against it: each path must name public properties, printed values must be printable, conditions must test booleans, strings, lists or null, and for blocks must iterate lists (with item types from `list<T>` in PHPDoc).
 - `Shirakaba\Template\TemplateCommands` (class, `template/src/TemplateCommands.php`): Registers `templates:check` (design/12-mail-and-templates.md), which parses every template and checks the declared ones against their data classes; it exits with 1 when it finds a problem, for CI:
 - `Shirakaba\Template\TemplateDirectory` (class, `template/src/TemplateDirectory.php`): Where templates live (design/12-mail-and-templates.md).

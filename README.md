@@ -109,7 +109,7 @@ unmatched methods get a 405 with `Allow`.
 | `shirakaba/rate-limit` | Rate limits per route or per call, in fixed windows stored in the database, with 429 and RateLimit headers |
 | `shirakaba/migrations` | Versioned schema migrations, schema builder, lint (the CLI comes with the bridge) |
 | `shirakaba/query-cache` | Opt-in query result caching over PSR-16 |
-| `shirakaba/template` | A small template engine for mail: data from readonly objects, escaping by file type, no code in templates, checks against the data class |
+| `shirakaba/template` | Templates for HTML pages, mail and text: data from readonly objects, escaping by where a value stands in the markup, no code in templates, checks against the data class |
 | `shirakaba/mailer` | Mail: an `Email` value, a MIME writer, an SMTP transport with required TLS, templated mail, test mailers |
 | `shirakaba/mailer-queue` | Mail sent through the queue after the transaction commits, with retries |
 | `shirakaba/session-database` | Sessions in the application database, shared by every instance |

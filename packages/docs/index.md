@@ -28,6 +28,7 @@ This documentation matches the installed version of Shirakaba.
 | Calling other servers (HTTP client, SSRF) | [guide/16-calling-other-servers.md](guide/16-calling-other-servers.md) |
 | Rate limits (429) | [guide/17-rate-limits.md](guide/17-rate-limits.md) |
 | Mail, mail templates | [guide/18-sending-mail.md](guide/18-sending-mail.md) |
+| HTML pages, page templates | [guide/19-html-pages.md](guide/19-html-pages.md) |
 | An error that ends with "See vendor/shirakaba/docs/messages/..." | [messages/README.md](messages/README.md) |
 | The `code` of a Problem Details response | [problems/README.md](problems/README.md) |
 | Step-by-step workflows (endpoint, entity, query audit, job) | [skills/README.md](skills/README.md) |

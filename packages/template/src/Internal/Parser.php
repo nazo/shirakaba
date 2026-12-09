@@ -11,9 +11,11 @@ use Shirakaba\Template\TemplateError;
  *
  *     {{ path }}   {% if [not] path %} {% elseif [not] path %} {% else %} {% endif %}
  *     {% for item in path %} {% else %} {% endfor %}   {% layout "name" %}   {# comment #}
+ *     {% include "name" %}   {% include "name" with path %}
  *
  * A block tag or comment alone on its line takes the whole line with it, so text templates
- * do not fill with blank lines.
+ * do not fill with blank lines. HTML templates then go through HtmlAnalyzer, which decides how
+ * each printed value is escaped from the markup around it.
  *
  * @internal
  */
@@ -38,6 +40,9 @@ final class Parser
         $parser->tokenize($source);
         $layout = $parser->layout();
         $nodes = $parser->nodes([]);
+        if ($html) {
+            $nodes = HtmlAnalyzer::annotate($name, $nodes);
+        }
 
         return new Parsed($name, $html, $nodes, $layout);
     }
@@ -193,8 +198,12 @@ final class Parser
             $nodes[] = match ($keyword) {
                 'if' => $this->ifNode(),
                 'for' => $this->forNode(),
+                'include' => $this->includeNode(),
                 'elseif', 'else', 'endif', 'endfor' => throw $this->error($at, sprintf('{%% %s %%} without an opening tag.', $keyword)),
-                default => throw $this->error($at, sprintf('Unknown tag "%s"; the tags are if, elseif, else, endif, for, endfor and layout.', $keyword)),
+                default => throw $this->error(
+                    $at,
+                    sprintf('Unknown tag "%s"; the tags are if, elseif, else, endif, for, endfor, include and layout.', $keyword),
+                ),
             };
         }
         if ($until !== []) {
@@ -280,6 +289,21 @@ final class Parser
         }
 
         return new ForNode($variable, $list, $body, $else);
+    }
+
+    /**
+     * @throws TemplateError
+     */
+    private function includeNode(): IncludeNode
+    {
+        [, $content, $at] = $this->token($this->index);
+        $this->index++;
+        if (preg_match('/\Ainclude\s+"([A-Za-z0-9_\/-]+)"(?:\s+with\s+(\S+))?\z/', $content, $match) !== 1) {
+            throw $this->error($at, 'Write {% include "name" %} or {% include "name" with path %}.');
+        }
+        $with = isset($match[2]) ? $this->path($match[2], $at) : null;
+
+        return new IncludeNode($match[1], $with, $at);
     }
 
     /**

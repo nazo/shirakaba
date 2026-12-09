@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Shirakaba\Template;
 
+use Closure;
 use Shirakaba\Template\Internal\CheckContext;
+use Shirakaba\Template\Internal\Parsed;
 use Shirakaba\Template\Internal\Parser;
 
 /**
@@ -16,7 +18,8 @@ use Shirakaba\Template\Internal\Parser;
  *     $problems = new TemplateChecker($directory)->check(['welcome' => Welcome::class]);
  *
  * A declaration covers every file of that template: welcome.txt, welcome.html,
- * welcome.subject.txt and their locales.
+ * welcome.subject.txt and their locales. Templates they include are checked against the class
+ * of the data they are included with.
  */
 final readonly class TemplateChecker
 {
@@ -47,11 +50,36 @@ final readonly class TemplateChecker
             $class = self::declaredClass($name, $declared);
             if ($class !== null) {
                 // A layout prints the rendered template as {{ content }}.
-                $problems = [...$problems, ...new CheckContext($parsed, $class)->nodes($parsed->nodes, ['content' => [['scalar', 'content']]])];
+                $problems = [
+                    ...$problems,
+                    ...new CheckContext($parsed, $class, $this->loader())->nodes($parsed->nodes, ['content' => [['scalar', 'content']]]),
+                ];
             }
         }
 
         return $problems;
+    }
+
+    /**
+     * Loads an included template by name with extension, or says why it cannot.
+     *
+     * @return Closure(string): (Parsed|string)
+     */
+    private function loader(): Closure
+    {
+        return function (string $name): Parsed|string {
+            try {
+                $path = $this->directory->find($name);
+                $source = $path === null ? false : @file_get_contents($path);
+                if ($source === false) {
+                    return sprintf('There is no template "%s" to include.', $name);
+                }
+
+                return Parser::parse($name, $source, str_ends_with($name, '.html'));
+            } catch (TemplateError $e) {
+                return $e->getMessage();
+            }
+        };
     }
 
     /**

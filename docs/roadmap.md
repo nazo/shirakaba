@@ -43,6 +43,8 @@ planned; the reasons behind each part are in the [design documents](../packages/
 - Console commands, background jobs on the database or Redis, scheduled tasks
 - Publish/subscribe on PostgreSQL or a Mercure hub, with typed hub events
 - Mail over SMTP with templates and sending through the queue
+- HTML pages from templates that escape by context (element content, attributes, URLs) and refuse
+  values in scripts, styles and event handlers, with includes and a `Page` response
 - A small Redis client
 
 **Tooling**
@@ -59,7 +61,6 @@ planned; the reasons behind each part are in the [design documents](../packages/
 ## Planned
 
 - WebSocket and gRPC as runtime packages (Swoole first for WebSocket, RoadRunner for gRPC)
-- A template engine for HTML pages, starting from the mail template engine
 - Caching packages (PSR-6, PSR-16)
 - Attribute-based routing as a separate package
 - A compiled route table, if building large route tables under PHP-FPM needs it
