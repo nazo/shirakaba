@@ -108,11 +108,11 @@ final class DatabaseQueue implements Queue, WaitsForJobs
      */
     private function listen(): ?Connection
     {
-        $db = $this->writer();
-        $connection = $this->connection;
-        if ($connection === null || !$connection->receivesNotifications()) {
+        $connection = $this->connection();
+        if (!$connection->receivesNotifications()) {
             return null;
         }
+        $db = $connection->writer();
         if (!$this->listening) {
             $db->execute('LISTEN ' . $db->dialect()->quoteIdentifier(self::CHANNEL));
             $this->listening = true;
@@ -275,9 +275,15 @@ final class DatabaseQueue implements Queue, WaitsForJobs
 
     private function writer(): Writer
     {
-        $this->connection ??= $this->database->connect();
+        return $this->connection()->writer();
+    }
 
-        return $this->connection->writer();
+    /**
+     * The worker's own connection, opened on first use.
+     */
+    private function connection(): Connection
+    {
+        return $this->connection ??= $this->database->connect();
     }
 
     private static function string(mixed $value): string
