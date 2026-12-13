@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 final readonly class SystemClock implements ClockInterface
 {
     /**
-     * @phpstan-impure nondet.time
+     * @phpstan-impure nondeterministic.time
      */
     public function now(): DateTimeImmutable
     {

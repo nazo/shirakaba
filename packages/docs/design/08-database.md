@@ -64,7 +64,9 @@ also come from a `Reader` or a `Writer`, so the rule covers them unchanged.
 A `#[Db]` class's constructor may also take other class- or interface-typed parameters, which are
 taken from the request scope by type. The `Provide` middleware places application services there:
 `new Provide([ClockInterface::class => $clock, ...])`. This is a lookup by type, not a container:
-nothing is constructed, and provided services must be safe to share between requests.
+nothing is constructed, and provided services must be safe to share between requests. The map is
+typed `class-string-map<T of object, T>`, so PHPStan reports a service that is not an instance of its
+key; the constructor checks the same at run time for code that is not analysed.
 
 ## Connections in worker runtimes
 

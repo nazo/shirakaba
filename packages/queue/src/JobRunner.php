@@ -47,7 +47,7 @@ final readonly class JobRunner
      * @param positive-int $leaseSeconds longer than any job takes; an expired lease lets
      *                                   another worker run the job again
      * @return array{ReservedJob, JobOutcome, ?Throwable}|null null when no job was due
-     * @phpstan-impure io.db
+     * @phpstan-impure io.db, reads-global.locale
      */
     public function runNext(array $queues = ['default'], int $leaseSeconds = 300, Cancellation $cancellation = new Cancellation()): ?array
     {
@@ -105,7 +105,7 @@ final readonly class JobRunner
      *
      * @param non-empty-list<string> $queues
      * @return int how many jobs ran
-     * @phpstan-impure io.db
+     * @phpstan-impure io.db, reads-global.locale
      */
     public function runPending(array $queues = ['default'], int $limit = 1000): int
     {

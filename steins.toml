@@ -2,10 +2,18 @@
 [check]
 profile = "shirakaba"
 
-# The strict profile, with one id shown as a warning: Steins 0.1.8 does not relate a thrown
-# class to the interfaces it implements, so an implementation of PSR-18 declaring exceptions
-# that implement ClientExceptionInterface reads as widening its interface. The warnings stay
-# in the report; revisit when Steins relates interfaces.
+# The strict profile, with these exceptions:
+#
+# - throw.maybe-undeclared and effect.maybe-envelope-exceeded are off. They mark every site whose
+#   exceptions or effects Steins cannot bound (a dynamic call, a magic property, an offset or a
+#   string conversion that may run user code), which is nearly every method that declares @throws
+#   or an effect envelope; they report what the analysis does not know, not a defect. The proven
+#   ids (throw.undeclared, effect.envelope-exceeded) stay errors.
+# - phpdoc.maybe-return-mismatch is a warning: Steins 0.2.0 reads json_encode() with
+#   JSON_THROW_ON_ERROR as possibly returning false.
+#
+# Revisit the warning and the disabled ids with each Steins release.
 [profile.shirakaba]
 extends = "strict"
-warn = ["throw.liskov-widened"]
+disable = ["throw.maybe-undeclared", "effect.maybe-envelope-exceeded"]
+warn = ["phpdoc.maybe-return-mismatch"]

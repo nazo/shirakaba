@@ -50,17 +50,19 @@ templates read, is marked `@api`.
 
 [Steins](https://github.com/rigortype/steins) is a PHP type checker modelled on PHPStan that adds an
 effect system: it infers what a function can do to the outside world (`io.db`, `io.net.http`,
-`nondet.time`, ...) and checks it against declared upper bounds called envelopes. It reads PHPStan's
+`nondeterministic.time`, ...) and checks it against declared upper bounds called envelopes. It reads PHPStan's
 purity tags, including `@phpstan-impure <label>`.
 
 - Pure code is marked `@phpstan-pure`; code with known effects is marked `@phpstan-impure <label>`
-  using Steins' label vocabulary (`io`, `io.db`, `io.output`, `global.read`, `nondet.time`,
-  `nondet.random`). The tags are useful to PHPStan today and become effect envelopes under Steins.
+  using the label vocabulary PHPStan 2.4 and Steins share (`io`, `io.db`, `io.output`, `reads-global`,
+  `reads-global.locale`, `nondeterministic.time`, `nondeterministic.random`). The tags are useful to
+  PHPStan today and become effect envelopes under Steins.
 - Only PHPDoc tags are used: no Steins attributes and no runtime change. Generic attribute scanners in
   applications that instantiate every attribute would fail when the attribute class is absent, and
   requiring it would force a pre-release dependency on users.
-- `composer steins` runs a pinned Steins version over the packages with the strict profile. CI runs it
-  as a non-blocking job. Envelopes on public extension points are added only where the bound is
+- `composer steins` runs a pinned Steins version over the packages with the strict profile, less the
+  ids that mark what the analysis cannot bound rather than what it found (`steins.toml` lists them
+  and why). CI runs it as a non-blocking job. Envelopes on public extension points are added only where the bound is
   certain, since a wrong bound becomes a breaking change for implementers once it is enforced.
 
 The guarantee is stated honestly. The goal is to prove that handlers for safe methods (GET, HEAD) do

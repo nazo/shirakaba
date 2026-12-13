@@ -26,7 +26,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 final readonly class Provide implements MiddlewareInterface
 {
     /**
-     * @param array<class-string, object> $services type => service
+     * @param class-string-map<T of object, T> $services type => service, an instance of that type
      * @throws InvalidArgumentException when a service is not an instance of its type
      */
     public function __construct(

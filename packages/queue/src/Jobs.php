@@ -26,7 +26,7 @@ use Shirakaba\Json\JsonDto;
  */
 final class Jobs
 {
-    /** @var array<class-string, array{string, Closure(object, RequestScope): void}> */
+    /** @var class-string-map<T of object, array{string, Closure(T, RequestScope): void}> */
     private array $handlers = [];
 
     /** @var array<string, class-string> */
@@ -53,9 +53,7 @@ final class Jobs
         if (isset($this->classes[$name]) || isset($this->handlers[$class])) {
             throw new InvalidArgumentException(sprintf('The job %s is registered twice.', $name));
         }
-        /** @var Closure(object, RequestScope): void $closure */
-        $closure = Closure::fromCallable($handler);
-        $this->handlers[$class] = [$name, $closure];
+        $this->handlers[$class] = [$name, Closure::fromCallable($handler)];
         $this->classes[$name] = $class;
 
         return $this;
@@ -86,7 +84,9 @@ final class Jobs
     }
 
     /**
-     * @return (Closure(object, RequestScope): void)|null
+     * @template T of object
+     * @param class-string<T> $class
+     * @return (Closure(T, RequestScope): void)|null
      * @internal
      */
     public function handlerOf(string $class): ?Closure

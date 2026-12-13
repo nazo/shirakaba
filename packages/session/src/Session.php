@@ -11,7 +11,10 @@ use Shirakaba\Core\Scope\RequestScope;
 
 /**
  * The session of one request, kept in the RequestScope (never in globals, design/03-runtimes-and-scopes.md).
- * Values must be JSON-encodable.
+ * Values must be JSON values, since stores keep JSON: what is stored is read back as it was, and an
+ * object (which would come back as an array, or not encode at all) is a static error.
+ *
+ * @phpstan-type JsonValue int|float|string|bool|null|array<array-key, JsonValue>
  */
 final class Session
 {
@@ -61,7 +64,7 @@ final class Session
 
     /**
      * @internal
-     * @phpstan-impure nondet.random
+     * @phpstan-impure nondeterministic.random
      */
     public static function newId(): string
     {
@@ -83,6 +86,9 @@ final class Session
         return array_key_exists($key, $this->data);
     }
 
+    /**
+     * @param JsonValue $value
+     */
     public function set(string $key, mixed $value): void
     {
         $this->assertNotReserved($key);
@@ -98,6 +104,8 @@ final class Session
 
     /**
      * Stores a value for the next request only.
+     *
+     * @param JsonValue $value
      */
     public function flash(string $key, mixed $value): void
     {

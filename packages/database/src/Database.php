@@ -68,7 +68,7 @@ final readonly class Database
      * @param EventSink|null $events receives a ConnectionLeased now and a StatementExecuted
      *                               for every statement
      * @throws DatabaseError when connecting fails
-     * @phpstan-impure io.db, nondet.time
+     * @phpstan-impure io.db, nondeterministic.time
      */
     public function lease(?EventSink $events = null): Lease
     {

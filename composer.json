@@ -217,6 +217,6 @@
         "shipmonk/composer-dependency-analyser": "^1.8",
         "shipmonk/dead-code-detector": "^1.4",
         "swoole/ide-helper": "^6.2",
-        "typedduck/steins": "0.1.8"
+        "typedduck/steins": "0.2.0"
     }
 }

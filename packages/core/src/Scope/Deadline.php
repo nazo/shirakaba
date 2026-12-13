@@ -28,7 +28,7 @@ final readonly class Deadline
     }
 
     /**
-     * @phpstan-impure nondet.time
+     * @phpstan-impure nondeterministic.time
      */
     public static function in(float $seconds): self
     {
@@ -36,7 +36,7 @@ final readonly class Deadline
     }
 
     /**
-     * @phpstan-impure nondet.time
+     * @phpstan-impure nondeterministic.time
      */
     public function remaining(): float
     {
@@ -44,7 +44,7 @@ final readonly class Deadline
     }
 
     /**
-     * @phpstan-impure nondet.time
+     * @phpstan-impure nondeterministic.time
      */
     public function isExpired(): bool
     {

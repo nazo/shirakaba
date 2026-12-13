@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fac3fe1a0abdc64a8265bbc0fcf3fdae",
+    "content-hash": "dd22b9087b862be8017b192056991fee",
     "packages": [
         {
             "name": "google/protobuf",
@@ -6694,16 +6694,16 @@
         },
         {
             "name": "typedduck/steins",
-            "version": "v0.1.8",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rigortype/steins.git",
-                "reference": "76306a96da7dbfa6b97f4bfc083992ec519daefb"
+                "reference": "b9ae1f33298d5bd8ecba2d8b853624882d78b0d6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rigortype/steins/zipball/76306a96da7dbfa6b97f4bfc083992ec519daefb",
-                "reference": "76306a96da7dbfa6b97f4bfc083992ec519daefb",
+                "url": "https://api.github.com/repos/rigortype/steins/zipball/b9ae1f33298d5bd8ecba2d8b853624882d78b0d6",
+                "reference": "b9ae1f33298d5bd8ecba2d8b853624882d78b0d6",
                 "shasum": ""
             },
             "require": {
@@ -6737,7 +6737,8 @@
                 "issues": "https://github.com/rigortype/steins/issues",
                 "source": "https://github.com/rigortype/steins"
             },
-            "time": "2026-09-21T07:53:33+00:00"
+            "time": "2026-12-13T03:36:57+00:00",
+            "published-time": "2026-12-13T03:37:16+00:00"
         },
         {
             "name": "typedduck/steins-attributes",

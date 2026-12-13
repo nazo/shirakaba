@@ -71,7 +71,7 @@ final class UploadedFile implements UploadedFileInterface
     }
 
     /**
-     * @phpstan-impure io, nondet.random (a temporary file with a random name)
+     * @phpstan-impure io, nondeterministic.random (a temporary file with a random name)
      */
     public function moveTo(string $targetPath): void
     {

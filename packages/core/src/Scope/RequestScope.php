@@ -21,7 +21,7 @@ use Throwable;
  */
 final class RequestScope
 {
-    /** @var array<class-string, object> */
+    /** @var class-string-map<T of object, T> */
     private array $values = [];
 
     /** @var list<Closure(): void> */

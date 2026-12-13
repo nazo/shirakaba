@@ -60,7 +60,7 @@ final readonly class FileSessionStore implements SessionStore
     /**
      * @param array<string, mixed> $data
      * @throws RuntimeException when the file cannot be written
-     * @phpstan-impure io, nondet.random
+     * @phpstan-impure io, nondeterministic.random
      */
     public function save(RequestScope $scope, string $id, array $data, int $lifetime): void
     {

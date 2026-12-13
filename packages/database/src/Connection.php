@@ -94,7 +94,7 @@ final class Connection
      * @param array<string|int, scalar|\DateTimeImmutable|LocalDate|\BackedEnum|null> $parameters
      * @throws DatabaseError when the statement fails
      * @internal
-     * @phpstan-impure io.db, nondet.time
+     * @phpstan-impure io.db, nondeterministic.time
      */
     public function run(string $sql, array $parameters, ?float $timeout = null): PDOStatement
     {
@@ -125,7 +125,7 @@ final class Connection
      * @return array{channel: string, payload: string}|null
      * @throws \LogicException when receivesNotifications() is false, or after the lease ended
      * @throws DatabaseError when the driver fails
-     * @phpstan-impure io.db, nondet.time
+     * @phpstan-impure io.db, nondeterministic.time
      */
     public function waitForNotification(int $timeoutMilliseconds): ?array
     {

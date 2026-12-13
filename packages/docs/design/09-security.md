@@ -50,7 +50,9 @@ so they are safe under worker runtimes.
   session ID, so reading the table does not hand out live sessions, and saves outside transactions so
   a request that rolls back keeps its session. `RedisSessionStore` (`shirakaba/session-redis`) answers
   503 when Redis cannot be reached rather than starting an empty session. `FileSessionStore` writes
-  files readable only by their owner. Session data is JSON, never `serialize()`.
+  files readable only by their owner. Session data is JSON, never `serialize()`; `Session::set()` and
+  `flash()` take a recursive JSON value type, so storing an object is a PHPStan error rather than a
+  value that comes back as an array.
 
 ## Calling other servers
 

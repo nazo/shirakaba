@@ -26,7 +26,7 @@ final readonly class ServerRequestBuilder
     /**
      * @throws InvalidArgumentException when the request is malformed (for example an invalid Host header)
      * @throws \RuntimeException when php://input cannot be opened
-     * @phpstan-impure global.read, io
+     * @phpstan-impure reads-global, io
      */
     public static function fromSuperglobals(): ServerRequestInterface
     {

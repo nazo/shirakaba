@@ -3341,7 +3341,9 @@ also come from a `Reader` or a `Writer`, so the rule covers them unchanged.
 A `#[Db]` class's constructor may also take other class- or interface-typed parameters, which are
 taken from the request scope by type. The `Provide` middleware places application services there:
 `new Provide([ClockInterface::class => $clock, ...])`. This is a lookup by type, not a container:
-nothing is constructed, and provided services must be safe to share between requests.
+nothing is constructed, and provided services must be safe to share between requests. The map is
+typed `class-string-map<T of object, T>`, so PHPStan reports a service that is not an instance of its
+key; the constructor checks the same at run time for code that is not analysed.
 
 ## Connections in worker runtimes
 
@@ -3563,7 +3565,9 @@ so they are safe under worker runtimes.
   session ID, so reading the table does not hand out live sessions, and saves outside transactions so
   a request that rolls back keeps its session. `RedisSessionStore` (`shirakaba/session-redis`) answers
   503 when Redis cannot be reached rather than starting an empty session. `FileSessionStore` writes
-  files readable only by their owner. Session data is JSON, never `serialize()`.
+  files readable only by their owner. Session data is JSON, never `serialize()`; `Session::set()` and
+  `flash()` take a recursive JSON value type, so storing an object is a PHPStan error rather than a
+  value that comes back as an array.
 
 ## Calling other servers
 
@@ -4060,17 +4064,19 @@ templates read, is marked `@api`.
 
 [Steins](https://github.com/rigortype/steins) is a PHP type checker modelled on PHPStan that adds an
 effect system: it infers what a function can do to the outside world (`io.db`, `io.net.http`,
-`nondet.time`, ...) and checks it against declared upper bounds called envelopes. It reads PHPStan's
+`nondeterministic.time`, ...) and checks it against declared upper bounds called envelopes. It reads PHPStan's
 purity tags, including `@phpstan-impure <label>`.
 
 - Pure code is marked `@phpstan-pure`; code with known effects is marked `@phpstan-impure <label>`
-  using Steins' label vocabulary (`io`, `io.db`, `io.output`, `global.read`, `nondet.time`,
-  `nondet.random`). The tags are useful to PHPStan today and become effect envelopes under Steins.
+  using the label vocabulary PHPStan 2.4 and Steins share (`io`, `io.db`, `io.output`, `reads-global`,
+  `reads-global.locale`, `nondeterministic.time`, `nondeterministic.random`). The tags are useful to
+  PHPStan today and become effect envelopes under Steins.
 - Only PHPDoc tags are used: no Steins attributes and no runtime change. Generic attribute scanners in
   applications that instantiate every attribute would fail when the attribute class is absent, and
   requiring it would force a pre-release dependency on users.
-- `composer steins` runs a pinned Steins version over the packages with the strict profile. CI runs it
-  as a non-blocking job. Envelopes on public extension points are added only where the bound is
+- `composer steins` runs a pinned Steins version over the packages with the strict profile, less the
+  ids that mark what the analysis cannot bound rather than what it found (`steins.toml` lists them
+  and why). CI runs it as a non-blocking job. Envelopes on public extension points are added only where the bound is
   certain, since a wrong bound becomes a breaking change for implementers once it is enforced.
 
 The guarantee is stated honestly. The goal is to prove that handlers for safe methods (GET, HEAD) do

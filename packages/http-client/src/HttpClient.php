@@ -57,7 +57,7 @@ final readonly class HttpClient implements ClientInterface
      * @throws RequestRefused when the target is not allowed or redirects too often
      * @throws NetworkError when the exchange fails, times out or the response is too large
      * @throws CallCancelled when the bound request is cancelled (a RequestCancelled)
-     * @phpstan-impure io, nondet.time
+     * @phpstan-impure io, nondeterministic.time
      */
     public function sendRequest(RequestInterface $request): ResponseInterface
     {

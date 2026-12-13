@@ -57,7 +57,8 @@ final class ProvideTest extends TestCase
     public function testServicesMustMatchTheirTypes(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        new Provide([ClockInterface::class => new \ArrayObject()]);
+        // PHPStan rejects the mismatch; the check is for callers that are not analysed.
+        new \ReflectionClass(Provide::class)->newInstance([ClockInterface::class => new \ArrayObject()]);
     }
 
     public function testDbClassParametersMustBeTyped(): void
