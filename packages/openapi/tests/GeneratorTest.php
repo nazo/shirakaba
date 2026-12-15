@@ -339,6 +339,33 @@ final class GeneratorTest extends TestCase
         self::assertSame('partners', self::at($document, 'paths', '/partner', 'get', 'x-shirakaba-authentication'));
     }
 
+    public function testAuthorizationListsThePolicyAndItsAnswers(): void
+    {
+        $app = new AppBuilder();
+        $app->patch(
+            '/orders/{id}',
+            static fn (
+                #[\Shirakaba\Auth\Authorize(\Shirakaba\OpenApi\Tests\Fixtures\ViewNote::class)] \stdClass $order,
+            ): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('ok'),
+        );
+        $document = json_decode(
+            new Generator(new \Shirakaba\OpenApi\Info('A', '1'))
+                ->generate($app->describe())
+                ->toJson(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $operation = self::at($document, 'paths', '/orders/{id}', 'patch');
+
+        self::assertSame([['bearerAuth' => []]], $operation['security'] ?? null);
+        self::assertSame([\Shirakaba\OpenApi\Tests\Fixtures\ViewNote::class], $operation['x-shirakaba-policy'] ?? null);
+        self::assertSame(
+            ['401', '403', '404'],
+            array_values(array_intersect(['401', '403', '404'], array_map(strval(...), array_keys((array) ($operation['responses'] ?? []))))),
+        );
+    }
+
     public function testDeclaredResponsesReplaceGuessedOnes(): void
     {
         $app = new AppBuilder();
