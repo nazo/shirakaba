@@ -36,6 +36,9 @@ final readonly class Generator
     /** The source used by shirakaba/auth's #[Authenticated] (design/09-security.md). */
     private const string BEARER = 'bearer';
 
+    /** The source used by shirakaba/auth's #[Authorize], named after its policy. */
+    private const string AUTHORIZE = 'authorize';
+
     /**
      * @var list<string>
      */
@@ -176,7 +179,14 @@ final readonly class Generator
         $body = null;
         $documented = [];
         $security = null;
+        $policies = [];
         foreach ($route->parameters as $parameter) {
+            if ($parameter->source === self::AUTHORIZE) {
+                $security = [['bearerAuth' => []]];
+                $state->bearer = true;
+                $policies[] = $parameter->name;
+                continue;
+            }
             if ($parameter->source === ParameterDescription::BODY) {
                 $body = $parameter;
                 continue;
@@ -232,6 +242,11 @@ final readonly class Generator
         }
         $operation['responses'] = $this->responses($route, $parameters !== [] || $body !== null, $body, $state);
         $operation['x-shirakaba-access'] = $route->access;
+        if ($policies !== []) {
+            $operation['x-shirakaba-policy'] = $policies;
+            $operation['responses']['403'] ??= ['$ref' => '#/components/responses/Problem'];
+            $operation['responses']['404'] ??= ['$ref' => '#/components/responses/Problem'];
+        }
         if (str_contains($route->access, 'middleware')) {
             $operation['responses']['403'] ??= ['$ref' => '#/components/responses/Problem'];
         }

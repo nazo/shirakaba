@@ -70,6 +70,47 @@ cookie and a bearer token on a route where both apply, is refused with 400. A pr
 another mechanism than `via` names is a 401; a principal of another class than the parameter's
 is a 403 ([security](../design/09-security.md)).
 
+## Authorization
+
+Write a policy per operation. It finds the resource within what the principal may see and
+decides; null from `find()` is a 404 and false from `allows()` a 403:
+
+```php
+final readonly class EditOrder implements Policy
+{
+    public function find(string $key, object $principal, RequestScope $scope): ?Order
+    {
+        if (!$principal instanceof Member) {
+            return null;
+        }
+        $db = RequestDatabase::reader($scope->get(Database::class), $scope);
+
+        return Entities::find(Order::class, $key, $db, [new InOrganization($principal->organizationId)]);
+    }
+
+    public function allows(object $principal, object $resource): bool
+    {
+        return $principal instanceof Member && $resource instanceof Order && $principal->isAdmin;
+    }
+}
+
+$app->patch('/orders/{id}', static fn (#[Authorize(EditOrder::class)] Order $order, #[JsonBody] Rename $input) => ...);
+```
+
+`#[Authorize]` reads the route parameter `{id}` (`key:` names another), answers 401 without a
+principal, and declares the route's access. To make application services require the check,
+take a permit instead of the order and pass it on:
+
+```php
+$app->patch('/orders/{id}', static fn (#[Authorize(EditOrder::class)] Permit $permit, ...) => $orders->rename($permit, ...));
+
+/** @param Permit<Order, EditOrder> $permit */
+public function rename(Permit $permit, string $title): void { $order = $permit->resource; ... }
+```
+
+Only `Permit::check($policy, $principal, $resource)` creates a permit, after the policy allows
+it, so code that has not run `EditOrder` cannot call `rename()` ([security](../design/09-security.md)).
+
 ## Sessions and CSRF
 
 ```sh

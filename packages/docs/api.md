@@ -23,6 +23,16 @@ __construct(object $principal, string $mechanism)
 static register(Shirakaba\Core\Scope\RequestScope $scope, object $principal, string $mechanism): Shirakaba\Auth\Authentication
 ```
 
+### `Shirakaba\Auth\Authorize`
+
+class · `auth/src/Authorize.php` Loads the resource a route key names and runs a policy on it before the handler (design/09-security.md):
+
+```text
+__construct(class-string<Shirakaba\Auth\Policy> $policy, string $key = 'id', string $realm = 'api')
+plan(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Extraction\ArgumentResolver
+describe(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Description\ParameterDescription
+```
+
 ### `Shirakaba\Auth\BearerAuthentication`
 
 class · `auth/src/BearerAuthentication.php` Verifies `Authorization: Bearer` credentials (RFC 6750, design/09-security.md).
@@ -51,6 +61,23 @@ class · `auth/src/JwtVerifier.php` Shirakaba's minimal JWT (JWS compact) verifi
 __construct(list<Shirakaba\Auth\JwtKey> $keys, Closure $principal, string|null $issuer = null, string|null $audience = null, int $leeway = 60, bool $requireExpiration = true, Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock)
 verify(string $token, Shirakaba\Core\Scope\RequestScope $scope): object|null
 claims(string $token): array<string, mixed>|null
+```
+
+### `Shirakaba\Auth\Permit`
+
+class · `auth/src/Permit.php` Proof that a policy allowed an operation on a resource (design/09-security.md).
+
+```text
+static check(TCheckedPolicy of Shirakaba\Auth\Policy $policy, object $principal, TCheckedResource of object $resource): Shirakaba\Auth\Permit<TCheckedResource of object, TCheckedPolicy of Shirakaba\Auth\Policy>
+```
+
+### `Shirakaba\Auth\Policy`
+
+interface · `auth/src/Policy.php` Decides whether a principal may perform one operation on one resource (design/09-security.md).
+
+```text
+find(string $key, object $principal, Shirakaba\Core\Scope\RequestScope $scope): object|null
+allows(object $principal, object $resource): bool
 ```
 
 ### `Shirakaba\Auth\TokenVerifier`

@@ -96,7 +96,7 @@ unmatched methods get a 405 with `Allow`.
 | `shirakaba/streaming` | Streamed bodies and Server-Sent Events |
 | `shirakaba/form` | HTML forms and file uploads mapped to DTOs |
 | `shirakaba/session` | Worker-safe sessions, secure cookies, flash data, CSRF protection |
-| `shirakaba/auth` | Bearer authentication and minimal JWT verification |
+| `shirakaba/auth` | Bearer authentication, minimal JWT verification, and authorization with policies, `#[Authorize]` and `Permit` |
 | `shirakaba/database` | PDO with pooled, leased connections, reader/writer capabilities, and dialects for MySQL, PostgreSQL and SQLite; usable without the framework |
 | `shirakaba/database-bridge` | Connects `shirakaba/database` to the framework: per-request connections, `#[Db]`, observer events |
 | `shirakaba/query` | Immutable query builder with validated identifiers and bound values |

@@ -62,6 +62,32 @@ its API, a second kind of token for partner applications. Each mechanism is midd
 
 `realm` stays what it was: the realm of the `WWW-Authenticate` challenge, not a mechanism.
 
+## Authorization
+
+Authentication says who sent a request; authorization says whether they may do this to that
+resource. Laravel's gates and policies and Symfony's voters run when a handler calls them, so a
+handler that forgets the call looks like any other. Shirakaba ties the check to getting the resource.
+
+- **One `Policy` per operation.** `EditOrder::find($key, $principal, $scope)` loads the resource a
+  route key names within what the principal may see, and `allows($principal, $resource)` decides.
+  A policy is built with `new` and takes services from the request scope, as `TokenVerifier` does.
+  Its methods take `object`, since the principal is whatever authenticated the request; a policy
+  checks the class with `instanceof`, and PHPStan reports a property read that skipped it. Class
+  generics were tried first, but the extractor cannot know a principal's type statically, so it
+  could not call a generic policy without a cast.
+- **`#[Authorize(EditOrder::class)] Order $order`** is the only way the handler receives the order:
+  without the attribute the parameter has no source and the build fails. It answers 401 without a
+  principal, 404 when the policy finds nothing (another tenant's resource looks missing), and 403
+  when it refuses. It requires a principal, so it also declares the route's access; the policy is
+  part of the parameter description, and OpenAPI lists it as `x-shirakaba-policy` with the 403 and
+  404 responses.
+- **`Permit<Order, EditOrder>`** is proof that the policy ran. Its constructor is private and only
+  `Permit::check()` creates one, after the policy allows it, so an application service that takes a
+  `Permit` cannot be called without the check; PHPStan's generics keep a permit of one operation
+  from standing in for another. `#[Authorize(EditOrder::class)] Permit $permit` hands one to the
+  handler. Whether services require permits is the application's choice; the ORM does not, since
+  applications without per-resource authorization would pay for it.
+
 ## Sessions and CSRF
 
 `shirakaba/session` keeps sessions in the request scope and never uses PHP's `session_*` functions,

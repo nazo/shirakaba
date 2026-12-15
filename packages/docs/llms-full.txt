@@ -1200,6 +1200,47 @@ cookie and a bearer token on a route where both apply, is refused with 400. A pr
 another mechanism than `via` names is a 401; a principal of another class than the parameter's
 is a 403 ([security](../design/09-security.md)).
 
+## Authorization
+
+Write a policy per operation. It finds the resource within what the principal may see and
+decides; null from `find()` is a 404 and false from `allows()` a 403:
+
+```php
+final readonly class EditOrder implements Policy
+{
+    public function find(string $key, object $principal, RequestScope $scope): ?Order
+    {
+        if (!$principal instanceof Member) {
+            return null;
+        }
+        $db = RequestDatabase::reader($scope->get(Database::class), $scope);
+
+        return Entities::find(Order::class, $key, $db, [new InOrganization($principal->organizationId)]);
+    }
+
+    public function allows(object $principal, object $resource): bool
+    {
+        return $principal instanceof Member && $resource instanceof Order && $principal->isAdmin;
+    }
+}
+
+$app->patch('/orders/{id}', static fn (#[Authorize(EditOrder::class)] Order $order, #[JsonBody] Rename $input) => ...);
+```
+
+`#[Authorize]` reads the route parameter `{id}` (`key:` names another), answers 401 without a
+principal, and declares the route's access. To make application services require the check,
+take a permit instead of the order and pass it on:
+
+```php
+$app->patch('/orders/{id}', static fn (#[Authorize(EditOrder::class)] Permit $permit, ...) => $orders->rename($permit, ...));
+
+/** @param Permit<Order, EditOrder> $permit */
+public function rename(Permit $permit, string $title): void { $order = $permit->resource; ... }
+```
+
+Only `Permit::check($policy, $principal, $resource)` creates a permit, after the policy allows
+it, so code that has not run `EditOrder` cannot call `rename()` ([security](../design/09-security.md)).
+
 ## Sessions and CSRF
 
 ```sh
@@ -3854,6 +3895,32 @@ its API, a second kind of token for partner applications. Each mechanism is midd
 
 `realm` stays what it was: the realm of the `WWW-Authenticate` challenge, not a mechanism.
 
+## Authorization
+
+Authentication says who sent a request; authorization says whether they may do this to that
+resource. Laravel's gates and policies and Symfony's voters run when a handler calls them, so a
+handler that forgets the call looks like any other. Shirakaba ties the check to getting the resource.
+
+- **One `Policy` per operation.** `EditOrder::find($key, $principal, $scope)` loads the resource a
+  route key names within what the principal may see, and `allows($principal, $resource)` decides.
+  A policy is built with `new` and takes services from the request scope, as `TokenVerifier` does.
+  Its methods take `object`, since the principal is whatever authenticated the request; a policy
+  checks the class with `instanceof`, and PHPStan reports a property read that skipped it. Class
+  generics were tried first, but the extractor cannot know a principal's type statically, so it
+  could not call a generic policy without a cast.
+- **`#[Authorize(EditOrder::class)] Order $order`** is the only way the handler receives the order:
+  without the attribute the parameter has no source and the build fails. It answers 401 without a
+  principal, 404 when the policy finds nothing (another tenant's resource looks missing), and 403
+  when it refuses. It requires a principal, so it also declares the route's access; the policy is
+  part of the parameter description, and OpenAPI lists it as `x-shirakaba-policy` with the 403 and
+  404 responses.
+- **`Permit<Order, EditOrder>`** is proof that the policy ran. Its constructor is private and only
+  `Permit::check()` creates one, after the policy allows it, so an application service that takes a
+  `Permit` cannot be called without the check; PHPStan's generics keep a permit of one operation
+  from standing in for another. `#[Authorize(EditOrder::class)] Permit $permit` hands one to the
+  handler. Whether services require permits is the application's choice; the ORM does not, since
+  applications without per-resource authorization would pay for it.
+
 ## Sessions and CSRF
 
 `shirakaba/session` keeps sessions in the request scope and never uses PHP's `session_*` functions,
@@ -5046,6 +5113,16 @@ __construct(object $principal, string $mechanism)
 static register(Shirakaba\Core\Scope\RequestScope $scope, object $principal, string $mechanism): Shirakaba\Auth\Authentication
 ```
 
+### `Shirakaba\Auth\Authorize`
+
+class · `auth/src/Authorize.php` Loads the resource a route key names and runs a policy on it before the handler (design/09-security.md):
+
+```text
+__construct(class-string<Shirakaba\Auth\Policy> $policy, string $key = 'id', string $realm = 'api')
+plan(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Extraction\ArgumentResolver
+describe(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Description\ParameterDescription
+```
+
 ### `Shirakaba\Auth\BearerAuthentication`
 
 class · `auth/src/BearerAuthentication.php` Verifies `Authorization: Bearer` credentials (RFC 6750, design/09-security.md).
@@ -5074,6 +5151,23 @@ class · `auth/src/JwtVerifier.php` Shirakaba's minimal JWT (JWS compact) verifi
 __construct(list<Shirakaba\Auth\JwtKey> $keys, Closure $principal, string|null $issuer = null, string|null $audience = null, int $leeway = 60, bool $requireExpiration = true, Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock)
 verify(string $token, Shirakaba\Core\Scope\RequestScope $scope): object|null
 claims(string $token): array<string, mixed>|null
+```
+
+### `Shirakaba\Auth\Permit`
+
+class · `auth/src/Permit.php` Proof that a policy allowed an operation on a resource (design/09-security.md).
+
+```text
+static check(TCheckedPolicy of Shirakaba\Auth\Policy $policy, object $principal, TCheckedResource of object $resource): Shirakaba\Auth\Permit<TCheckedResource of object, TCheckedPolicy of Shirakaba\Auth\Policy>
+```
+
+### `Shirakaba\Auth\Policy`
+
+interface · `auth/src/Policy.php` Decides whether a principal may perform one operation on one resource (design/09-security.md).
+
+```text
+find(string $key, object $principal, Shirakaba\Core\Scope\RequestScope $scope): object|null
+allows(object $principal, object $resource): bool
 ```
 
 ### `Shirakaba\Auth\TokenVerifier`

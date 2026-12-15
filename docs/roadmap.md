@@ -41,8 +41,9 @@ alternatives and the reasons for these priorities:
   monotonic clocks and UUIDv7 and ULID generation (`shirakaba/time`)
 - HTML forms and uploads (`shirakaba/form`), sessions with a required CSRF policy or an explained
   opt-out, session authentication (`shirakaba/session`, with database and Redis stores)
-- Bearer authentication and JWT verification (`shirakaba/auth`), CORS, trusted proxies, allowed
-  hosts and canonical origins
+- Bearer authentication and JWT verification, named mechanisms that refuse conflicting
+  credentials, and authorization with policies, `#[Authorize]` and `Permit` (`shirakaba/auth`),
+  CORS, trusted proxies, allowed hosts and canonical origins
 - Rate limits with 429 and RateLimit headers (`shirakaba/rate-limit`)
 - An SSRF-safe PSR-18 HTTP client with scripted exchanges for tests (`shirakaba/http-client`)
 - OpenAPI 3.1 generated from route metadata, including typed event streams and hub channels
