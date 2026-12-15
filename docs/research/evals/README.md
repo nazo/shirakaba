@@ -12,11 +12,46 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
+| [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
 
-The Phase 1 offline comparison was recorded from a clean commit, so it identifies the exact code
-that produced it. The Phase 0B, 0C and 0D records were taken on a modified tree based on commit
+The Phase 1 offline comparison and the complexity baseline were recorded from clean commits, so
+they identify the exact code that produced them. The Phase 0B, 0C and 0D records were taken on a modified tree based on commit
 `7362203`; they identify a base only, and the intermediate states they measured were never
 committed, so they cannot be rerun. No model has been run yet.
+
+## Complexity baseline
+
+Recorded on an arm64 Mac with ten CPUs; timings are medians of five runs.
+
+| Measure | Value |
+| --- | --- |
+| Framework | 39 packages, 439 source files, 30,561 nonblank lines |
+| Public API | 347 types (307 classes, 37 interfaces, 2 enums, 1 trait), 1,145 members |
+| External runtime packages required by any package | 13 |
+| Teams code | 7 files, 158 lines, plus 1 test file of 30 lines |
+| Shirakaba types named by Teams | 26 |
+| Packages installed by Teams | 14 Shirakaba and 5 external at runtime; 2 Shirakaba and 27 external for development |
+| PHPStan on Teams | 0.60 s with an empty result cache, 0.49 s warm |
+| `bin/app verify` on Teams | 0.74 s with an empty result cache, 0.61 s warm |
+
+Teams declares eight Shirakaba packages but installs fourteen: `shirakaba/database-bridge`
+requires the ORM, migrations and the query builder, which Teams does not use.
+
+| Task | Level | Files touched | Created | Lines added | Removed |
+| --- | --- | --- | --- | --- | --- |
+| `fix-build` | 1 | 1 | 0 | 1 | 1 |
+| `greet-endpoint` | 1 | 2 | 1 | 23 | 4 |
+| `add-column` | 2 | 4 | 1 | 35 | 4 |
+| `atomic-signup` | 2 | 1 | 1 | 17 | 0 |
+| `note-entity` | 2 | 5 | 3 | 75 | 8 |
+| `welcome-job` | 2 | 5 | 3 | 74 | 8 |
+| `authorized-update` | 3 | 1 | 0 | 11 | 0 |
+| `tenant-read` | 3 | 1 | 0 | 11 | 0 |
+
+Teams has no resource with all four CRUD operations; `note-entity` (a table, an entity and a
+list endpoint) is the nearest measure of the files a new resource needs. Tokens read per task
+and the time of PHPStan over the framework itself are not measured yet. There is no earlier
+baseline, so this records the state after Phases 0 and 1, not what they added.
 
 ## Completed phases
 

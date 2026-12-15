@@ -96,7 +96,7 @@ alternatives and the reasons for these priorities:
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
 | Do Laravel and Symfony catch the same defects, and when? | No defects injected into them yet | Not measured |
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model runs yet | Not measured |
-| How much complexity did they add? | No baseline yet | Not measured |
+| How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
 The offline comparison was recorded from the clean commit `bf95eb1`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until the open measurements exist, the
@@ -138,8 +138,9 @@ These steps come before new safety features, because Phase 2 cannot be judged wi
 
 1. **Commit the current work.** Done: Phases 0 and 1 are commit `bf95eb1`, and the offline
    comparison was rerun from it with the same results as the record taken on a modified tree.
-2. **Complexity baseline.** Record the complexity budget for the Teams application and the
-   framework as it is now.
+2. **Complexity baseline.** Done: [recorded](research/evals/README.md#complexity-baseline) from
+   commit `7722632` with `tools/evals/complexity.py`, except tokens read per task, which need the
+   model baseline.
 3. **Symmetric defect injection.** Inject the same defects into Laravel and Symfony applications
    built with their usual tools (Larastan, policies, Pest or PHPUnit), not only routing components.
    Start with a missing authentication check, a missing tenant predicate and a write in a GET handler.
