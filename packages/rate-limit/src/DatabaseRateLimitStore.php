@@ -38,7 +38,7 @@ final readonly class DatabaseRateLimitStore implements RateLimitStore
         $db = RequestDatabase::writer($this->database, $scope);
         $insert = Insert::into($this->table)
             ->values(['bucket' => $bucket, 'window_start' => $window, 'hits' => 1, 'expires_at' => $expiresAt])
-            ->onConflict(['bucket', 'window_start'], ['hits' => Sql::raw($this->table . '.hits + 1')]);
+            ->onConflict(['bucket', 'window_start'], ['hits' => Sql::increment($this->table . '.hits', $db->dialect())]);
         if ($db->dialect()->supportsReturning()) {
             $hits = $insert->returning('hits')->executeReturning($db)[0]['hits'] ?? 0;
         } else {
@@ -54,7 +54,7 @@ final readonly class DatabaseRateLimitStore implements RateLimitStore
      *
      * @return int rows deleted
      */
-    public function prune(Writer $db, DateTimeImmutable $now): int
+    public function prune(DateTimeImmutable $now, Writer $db): int
     {
         return Delete::from($this->table)->where('expires_at', '<', $now)->execute($db);
     }

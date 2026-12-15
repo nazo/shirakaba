@@ -55,6 +55,21 @@ final class QueryCacheTest extends TestCase
         return array_map(static fn (array $row): string => is_string($row['name'] ?? null) ? $row['name'] : '?', $rows);
     }
 
+    public function testIdenticalSqlIsPartitionedBySessionSettings(): void
+    {
+        $db = \Shirakaba\Database\Testing\TestDatabases::available()['pgsql'][0] ?? null;
+        if ($db === null) {
+            self::markTestSkipped('Needs PostgreSQL.');
+        }
+        $connection = $db->connect();
+        $connection->writer()->execute("CREATE TEMP VIEW tenant_view AS SELECT current_setting('app.tenant') AS tenant");
+        foreach (['one', 'two', 'one'] as $tenant) {
+            $connection->setSetting('app.tenant', $tenant);
+            self::assertSame([['tenant' => $tenant]], $this->cache->fetchAll(Select::from('tenant_view'), $connection->reader(), 60));
+        }
+        self::assertSame(3, $connection->statistics()[0]);
+    }
+
     public function testRepeatedReadsHitTheCacheUntilAWriteCommits(): void
     {
         $db = $this->connection->writer();
@@ -100,7 +115,7 @@ final class QueryCacheTest extends TestCase
         self::assertSame(['countries'], $query->tables());
         $this->cache->fetchAll($query, $db, ttl: 60, tags: ['geo']);
         $before = $this->statements();
-        $this->cache->invalidate($db, 'geo');
+        $this->cache->invalidate(['geo'], $db);
         $this->cache->fetchAll($query, $db, ttl: 60, tags: ['geo']);
         self::assertSame($before + 1, $this->statements());
     }

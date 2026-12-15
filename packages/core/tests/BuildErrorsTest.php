@@ -58,7 +58,7 @@ final class BuildErrorsTest extends TestCase
     public function testRejectsInvalidHandlers(Closure $handler, string $message): void
     {
         $app = new AppBuilder();
-        $app->get('/{id}', $handler);
+        $app->get('/{id}', $handler)->public();
 
         $this->expectException(InvalidApplication::class);
         $this->expectExceptionMessage($message);
@@ -68,7 +68,7 @@ final class BuildErrorsTest extends TestCase
     public function testErrorNamesTheRouteAndParameter(): void
     {
         $app = new AppBuilder();
-        $app->get('/users/{id}', static fn (int $id): Text => new Text(''));
+        $app->get('/users/{id}', static fn (int $id): Text => new Text(''))->public();
 
         $this->expectExceptionMessage('Route "GET /users/{id}", parameter $id:');
         $app->build();
@@ -92,7 +92,7 @@ final class BuildErrorsTest extends TestCase
     {
         $this->expectNotToPerformAssertions();
         $app = new AppBuilder();
-        $app->post('/', $handler);
+        $app->post('/', $handler)->public();
 
         $app->build();
     }

@@ -59,7 +59,7 @@ final readonly class Application implements RequestHandlerInterface
             $this->observers,
             new RequestSummary($request->getMethod(), $request->getProtocolVersion(), $propagation),
         );
-        $scope = new RequestScope($options->cancellation, $options->deadline, $observation);
+        $scope = new RequestScope($options->cancellation, $options->deadline, $observation, $options->worker);
 
         $adopted = false;
         try {

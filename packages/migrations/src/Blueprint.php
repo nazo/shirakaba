@@ -131,7 +131,7 @@ final class Blueprint
     /**
      * A column with a type given per dialect, for anything the methods above do not cover.
      *
-     * @param array{mysql: string, pgsql: string, sqlite: string} $types
+     * @param array{mysql: literal-string, pgsql: literal-string, sqlite: literal-string} $types
      */
     public function custom(string $name, array $types): Column
     {
@@ -167,6 +167,7 @@ final class Blueprint
     /**
      * An index on an SQL expression, such as `lower(email)`; queries must use the
      * same expression to use it. The expression is written into the statement as given.
+     * @param literal-string $expression
      */
     public function expressionIndex(string $name, string $expression, bool $unique = false): Index
     {

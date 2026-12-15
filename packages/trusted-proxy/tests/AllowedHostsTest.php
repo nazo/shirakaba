@@ -44,7 +44,7 @@ final class AllowedHostsTest extends TestCase
     {
         $app = new AppBuilder();
         $app->middleware(new AllowedHosts(['app.example.com']));
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
         $application = $app->build();
 
         self::assertSame('ok', (string) new TestClient($application, baseUri: 'http://app.example.com:8080')->get('/')->getBody());
@@ -60,7 +60,7 @@ final class AllowedHostsTest extends TestCase
             new TrustedProxies(['10.0.0.0/8'], [ForwardedHeader::Host]),
             new AllowedHosts(['app.example.com']),
         );
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
         $client = new TestClient($app->build(), baseUri: 'http://internal.local');
         $server = ['REMOTE_ADDR' => '10.0.0.2'];
 

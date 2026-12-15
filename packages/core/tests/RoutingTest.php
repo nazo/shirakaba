@@ -40,7 +40,7 @@ final class RoutingTest extends TestCase
             $space = (int) strpos($route, ' ');
             $app->route([substr($route, 0, $space)], substr($route, $space + 1), static fn (ServerRequestInterface $request): Text => new Text(
                 $route . ' ' . json_encode(RouteParameters::of($request), JSON_UNESCAPED_SLASHES),
-            ));
+            ))->public();
         }
 
         return new TestClient($app->build());
@@ -159,9 +159,9 @@ final class RoutingTest extends TestCase
     {
         $app = new AppBuilder();
         $app->group('/api', static function (RouteGroup $api): void {
-            $api->get('', static fn (): Text => new Text('api root'));
+            $api->get('', static fn (): Text => new Text('api root'))->public();
             $api->group('/v1', static function (RouteGroup $v1): void {
-                $v1->get('/users/{id}', static fn (#[Path] int $id): Text => new Text('user ' . $id));
+                $v1->get('/users/{id}', static fn (#[Path] int $id): Text => new Text('user ' . $id))->public();
             });
         });
         $client = new TestClient($app->build());
@@ -180,7 +180,7 @@ final class RoutingTest extends TestCase
     public function testRejectsEmptyPathOutsideGroup(): void
     {
         $app = new AppBuilder();
-        $app->get('', static fn (): ResponseInterface => new Response());
+        $app->get('', static fn (): ResponseInterface => new Response())->public();
 
         $this->expectException(InvalidApplication::class);
         $app->build();
@@ -189,8 +189,14 @@ final class RoutingTest extends TestCase
     public function testDuplicateRouteNamesAreABootError(): void
     {
         $app = new AppBuilder();
-        $app->get('/a', static fn (): Text => new Text('a'))->name('same');
-        $app->get('/b', static fn (): Text => new Text('b'))->name('same');
+        $app
+            ->get('/a', static fn (): Text => new Text('a'))
+            ->public()
+            ->name('same');
+        $app
+            ->get('/b', static fn (): Text => new Text('b'))
+            ->public()
+            ->name('same');
 
         $this->expectException(InvalidApplication::class);
         $app->build();

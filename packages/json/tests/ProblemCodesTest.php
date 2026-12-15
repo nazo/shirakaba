@@ -25,8 +25,8 @@ final class ProblemCodesTest extends TestCase
     private static function client(): TestClient
     {
         $app = new AppBuilder();
-        $app->post('/events', static fn (#[JsonBody] Event $event): Json => new Json('ok'));
-        $app->get('/since', static fn (#[Query] DateTimeImmutable $since, #[Query] int $page = 1): Json => new Json('ok'));
+        $app->post('/events', static fn (#[JsonBody] Event $event): Json => new Json('ok'))->public();
+        $app->get('/since', static fn (#[Query] DateTimeImmutable $since, #[Query] int $page = 1): Json => new Json('ok'))->public();
 
         return new TestClient($app->build());
     }

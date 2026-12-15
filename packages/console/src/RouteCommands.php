@@ -40,6 +40,7 @@ final readonly class RouteCommands
                     $route->template,
                     $route->name ?? '-',
                     self::relative($route->handler),
+                    $route->access,
                 ], $routes);
                 foreach (self::table($rows) as $line) {
                     $output->line($line);
@@ -99,6 +100,7 @@ final readonly class RouteCommands
             'name' => $route->name,
             'handler' => $route->handler,
             'documented' => $route->documented,
+            'access' => $route->access,
         ];
     }
 
@@ -139,6 +141,7 @@ final readonly class RouteCommands
             $route->method . ' ' . $route->template,
             'name: ' . ($route->name ?? '-'),
             'handler: ' . self::relative($route->handler),
+            'access: ' . $route->access,
         ];
         if (!$route->documented) {
             $lines[] = 'undocumented: left out of OpenAPI';

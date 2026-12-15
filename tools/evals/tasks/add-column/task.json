@@ -1,0 +1,10 @@
+{
+    "level": 2,
+    "allowed": [
+        "src/App.php",
+        "src/Migrations/AddNickname.php",
+        "src/Schema.php",
+        "src/User.php",
+        "tests/*Test.php"
+    ]
+}

@@ -1,5 +1,7 @@
 # unknown-relation: the entity declares no such relation
 
+Repair: decision.
+
 `with()`, `withWhere()`, `withCount()`, `whereHas()`, `whereDoesntHave()` and `#[From]` name
 relations, and relations exist only when the entity class declares them ([database](../design/08-database.md)). Relations
 are never inferred from property names or foreign keys, and never loaded on access.

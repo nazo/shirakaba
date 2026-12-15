@@ -14,14 +14,15 @@ use Shirakaba\Database\Error\TransientFailure;
 final class Writer extends Reader
 {
     /**
+     * @param literal-string|Internal\GeneratedSql $sql
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return int affected rows
      * @throws DatabaseError when the statement fails
      * @phpstan-impure io.db
      */
-    public function execute(string $sql, array $parameters = []): int
+    public function execute(string|Internal\GeneratedSql $sql, array $parameters = []): int
     {
-        return $this->connection->run($sql, $parameters, $this->timeout)->rowCount();
+        return $this->connection->run((string) $sql, $parameters, $this->timeout)->rowCount();
     }
 
     /**
@@ -63,6 +64,9 @@ final class Writer extends Reader
     public function transaction(Closure $work, int $retries = 0): mixed
     {
         $outermost = !$this->connection->inTransaction();
+        if (!$outermost && $retries !== 0) {
+            throw new \LogicException('Only the outermost transaction can be retried.');
+        }
         for ($attempt = 0;; $attempt++) {
             try {
                 return $this->connection->transaction($work, $this);

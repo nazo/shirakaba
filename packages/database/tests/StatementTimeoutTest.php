@@ -37,6 +37,7 @@ final class StatementTimeoutTest extends TestCase
     /**
      * A statement that runs for seconds, or null when the database has no time limit.
      */
+    /** @return literal-string|null */
     private static function slow(string $dialect): ?string
     {
         return match ($dialect) {

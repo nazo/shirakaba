@@ -17,6 +17,7 @@
         "psr/http-server-middleware": "^1.0"
     },
     "require-dev": {
+        "shirakaba/http-message": "^0.1",
         "phpunit/phpunit": "^13.4"
     },
     "bin": [

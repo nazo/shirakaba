@@ -53,11 +53,12 @@ final class RoadRunnerRuntimeTest extends TestCase
     {
         $app = new AppBuilder();
         $app->get('/whoami', static function (ServerRequestInterface $request, RequestScope $scope): Text {
+            self::assertTrue($scope->worker);
             $seen = $scope->find(\stdClass::class);
             $scope->set(new \stdClass());
 
             return new Text($request->getHeaderLine('X-User') . ($seen === null ? ' fresh' : ' leaked'));
-        });
+        })->public();
         $worker = self::worker([
             self::request('http://localhost/whoami', ['Host' => ['localhost'], 'X-User' => ['alice']]),
             self::request('http://localhost/whoami', ['Host' => ['evil.example/path']]),
@@ -119,7 +120,7 @@ final class RoadRunnerRuntimeTest extends TestCase
     public function testSendsSmallBodiesWhole(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
         $worker = self::worker([self::request('http://localhost/', ['Host' => ['localhost']])]);
 
         new RoadRunnerRuntime($worker)->run($app->build());
@@ -148,7 +149,7 @@ final class RoadRunnerRuntimeTest extends TestCase
                 })(),
                 'text/plain',
             );
-        });
+        })->public();
         $request = self::request('http://localhost/stream', ['Host' => ['localhost']]);
 
         $complete = self::worker([$request]);
@@ -164,7 +165,7 @@ final class RoadRunnerRuntimeTest extends TestCase
     public function testReportsExceptionsAndKeepsServing(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
         $failing = new class implements \Psr\Http\Server\RequestHandlerInterface {
             public function handle(ServerRequestInterface $request): \Psr\Http\Message\ResponseInterface
             {

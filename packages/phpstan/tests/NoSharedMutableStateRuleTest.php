@@ -14,6 +14,8 @@ use Shirakaba\PHPStan\PackageSource;
  */
 final class NoSharedMutableStateRuleTest extends RuleTestCase
 {
+    private const string TIP = 'See vendor/shirakaba/docs/fixes/shirakaba.sharedMutableState.md';
+
     protected function getRule(): Rule
     {
         return new NoSharedMutableStateRule(new PackageSource(['#/packages/[^/]+/src/#']));
@@ -22,9 +24,13 @@ final class NoSharedMutableStateRuleTest extends RuleTestCase
     public function testReportsStaticPropertiesGlobalsAndStaticVariables(): void
     {
         $this->analyse([__DIR__ . '/data/packages/demo/src/SharedState.php'], [
-            ['Static property $counter outlives the request in long-running processes; use a constant or request scope (design/03-runtimes-and-scopes.md).', 9],
-            ['The global statement shares state between requests (design/03-runtimes-and-scopes.md).', 17],
-            ['Static variables outlive the request in long-running processes (design/03-runtimes-and-scopes.md).', 18],
+            [
+                'Static property $counter outlives the request in long-running processes; use a constant or request scope (design/03-runtimes-and-scopes.md).',
+                9,
+                self::TIP,
+            ],
+            ['The global statement shares state between requests (design/03-runtimes-and-scopes.md).', 17, self::TIP],
+            ['Static variables outlive the request in long-running processes (design/03-runtimes-and-scopes.md).', 18, self::TIP],
         ]);
     }
 

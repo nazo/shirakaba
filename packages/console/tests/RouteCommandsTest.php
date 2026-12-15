@@ -24,8 +24,14 @@ final class RouteCommandsTest extends TestCase
         RouteCommands::register($cli, static function (): AppBuilder {
             $app = new AppBuilder();
             $handlers = new TaskHandlers();
-            $app->get('/tasks/{id}', $handlers->show(...))->name('tasks.show');
-            $app->get('/health', static fn (): Text => new Text('ok'))->undocumented();
+            $app
+                ->get('/tasks/{id}', $handlers->show(...))
+                ->public()
+                ->name('tasks.show');
+            $app
+                ->get('/health', static fn (): Text => new Text('ok'))
+                ->public()
+                ->undocumented();
 
             return $app;
         });
@@ -39,7 +45,7 @@ final class RouteCommandsTest extends TestCase
 
         self::assertSame(0, $result->exitCode);
         self::assertStringContainsString('GET  /tasks/{id}  tasks.show  ' . TaskHandlers::class . '::show', $result->output);
-        self::assertMatchesRegularExpression('#GET  /health      -           closure at .*RouteCommandsTest\.php:\d+#', $result->output);
+        self::assertMatchesRegularExpression('#GET  /health      -           closure at .*RouteCommandsTest\.php:\d+\s+public#', $result->output);
     }
 
     public function testShowsARouteByNameOrMethodAndPath(): void
@@ -53,6 +59,7 @@ final class RouteCommandsTest extends TestCase
                 'GET /tasks/{id}',
                 'name: tasks.show',
                 'handler: ' . TaskHandlers::class . '::show',
+                'access: public',
                 'parameters:',
                 '  path id: int $id (required)',
                 '  query verbose: bool $verbose (optional, default false)',
@@ -72,7 +79,7 @@ final class RouteCommandsTest extends TestCase
 
         self::assertIsArray($route);
         self::assertSame(
-            ['method', 'path', 'name', 'handler', 'documented', 'parameters', 'undescribedParameters', 'responses', 'returns'],
+            ['method', 'path', 'name', 'handler', 'documented', 'access', 'parameters', 'undescribedParameters', 'responses', 'returns'],
             array_keys($route),
         );
         self::assertIsArray($route['parameters'] ?? null);

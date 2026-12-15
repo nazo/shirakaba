@@ -22,10 +22,13 @@ require dirname(__DIR__, 3) . '/vendor/autoload.php';
 require __DIR__ . '/Upload.php';
 
 $app = new AppBuilder();
-$app->get('/hello', static fn (#[Query] string $name = 'world'): Text => new Text('hello ' . $name));
-$app->get('/cookies', static fn (): ResponseInterface => new Response(204, ['Set-Cookie' => ['a=1; Path=/', 'b=2; Path=/']]));
-$app->post('/echo', static fn (ServerRequestInterface $request): Text => new Text((string) $request->getBody()));
-$app->post('/upload', static fn (#[FormBody] Upload $form): Text => new Text(sprintf('%s %d', $form->file->getClientFilename(), $form->file->getSize() ?? 0)));
+$app->get('/hello', static fn (#[Query] string $name = 'world'): Text => new Text('hello ' . $name))->public();
+$app->get('/cookies', static fn (): ResponseInterface => new Response(204, ['Set-Cookie' => ['a=1; Path=/', 'b=2; Path=/']]))->public();
+$app->post('/echo', static fn (ServerRequestInterface $request): Text => new Text((string) $request->getBody()))->public();
+$app->post(
+    '/upload',
+    static fn (#[FormBody] Upload $form): Text => new Text(sprintf('%s %d', $form->file->getClientFilename(), $form->file->getSize() ?? 0)),
+)->public();
 $app->get(
     '/stream',
     static fn (): Streamed => new Streamed(
@@ -36,7 +39,7 @@ $app->get(
         })(),
         'text/plain',
     ),
-);
+)->public();
 // Streams slowly; the test disconnects early and reads the marker file the cleanup writes.
 $app->get('/endless', static function (RequestScope $scope, #[Query] string $token): Streamed {
     $marker = sys_get_temp_dir() . '/shirakaba-disconnect-' . (preg_match('/^[a-f0-9]{16}$/D', $token) === 1 ? $token : 'invalid');
@@ -54,14 +57,14 @@ $app->get('/endless', static function (RequestScope $scope, #[Query] string $tok
         })(),
         'text/plain',
     );
-});
+})->public();
 $app->get('/scope', static function (RequestScope $scope): Text {
     // A leak between requests would make a previous request's value visible here.
     $seen = $scope->find(stdClass::class);
     $scope->set(new stdClass());
 
     return new Text($seen === null ? 'clean' : 'leaked');
-});
+})->public();
 
 // With a reused connection, a request that changes its session and leaves a
 // transaction open must not affect the next one.
@@ -81,7 +84,7 @@ $app->post('/database', static function (#[Shirakaba\DatabaseBridge\Db] Shirakab
     $db->execute('INSERT INTO conformance_rows DEFAULT VALUES');
 
     return new Text($clean ? 'clean' : 'leaked');
-});
+})->public();
 
 // Counts requests served by this process: grows only when a worker keeps the application.
 $served = new ArrayObject(['count' => 0]);
@@ -94,7 +97,7 @@ $app->get('/process', static function () use ($served, $mode): Text {
     $served['count'] = (is_int($served['count']) ? $served['count'] : 0) + 1;
 
     return new Text(sprintf('%d %s', $served['count'], $mode));
-});
+})->public();
 
 $application = $app->build();
 match (getenv('RUNTIME')) {

@@ -24,7 +24,7 @@ use Throwable;
  * Reports ORM calls on an entity with a #[RequiredScope] that cannot have the scope, so a
  * forgotten tenant fails in analysis instead of on the code path that runs:
  *
- * - an EntityQuery that is executed (fetch, first, into, count, exists, update, delete,
+ * - an EntityQuery that is executed (fetchAll, fetchOne, projectAll, count, exists, updateAll, deleteAll,
  *   select) when its whole chain, from Entities::query() on, passes neither scoped() with an
  *   instance of the scope nor withoutScope() with its class;
  * - Entities::find(), get(), update(), patch(), delete(), restore(), forceDelete(), insert()
@@ -42,7 +42,7 @@ final readonly class RequiredScopeRule implements Rule
     private const string ENTITIES = 'Shirakaba\Orm\Entities';
 
     /** @var list<string> Methods that run the query. */
-    private const array EXECUTE = ['fetch', 'first', 'into', 'count', 'exists', 'update', 'delete', 'select'];
+    private const array EXECUTE = ['fetchall', 'fetchone', 'projectall', 'count', 'exists', 'updateall', 'deleteall', 'forcedeleteall', 'select'];
 
     /** @var array<string, array{int, string}> Entities methods => [position of $scopes, how the entity is given]. */
     private const array STATIC = [
@@ -298,6 +298,7 @@ final readonly class RequiredScopeRule implements Rule
     {
         return RuleErrorBuilder::message(sprintf('%s requires the scope %s (#[RequiredScope]); %s.', $entity, $scope, $fix))
             ->identifier('shirakaba.requiredScope')
+            ->tip('See vendor/shirakaba/docs/fixes/shirakaba.requiredScope.md')
             ->build();
     }
 }

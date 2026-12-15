@@ -31,3 +31,48 @@ What it guarantees:
 
 Failures are PSR-18 exceptions: `RequestRefused` when nothing was sent (scheme, address,
 redirect limit) and `NetworkError` otherwise, with `timedOut` and `tooLarge`.
+
+## Replay a timeout without a network connection
+
+Supply both a resolver and a transport to avoid DNS and socket calls. The client passes
+the prepared request, the validated IP address and the remaining timeout to the transport.
+This example consumes the entire budget on the test clock, so the client rejects the
+response with a timeout.
+
+```php
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use Shirakaba\Http\Message\HttpFactory;
+use Shirakaba\HttpClient\HttpClient;
+use Shirakaba\HttpClient\HttpClientOptions;
+use Shirakaba\HttpClient\NetworkError;
+use Shirakaba\HttpClient\Resolver;
+use Shirakaba\Time\FrozenClock;
+
+$clock = new FrozenClock();
+$factory = new HttpFactory();
+$client = new HttpClient(
+    new HttpClientOptions(timeout: 0.25),
+    new class implements Resolver {
+        public function resolve(string $host): array
+        {
+            return ['8.8.8.8'];
+        }
+    },
+    monotonic: $clock,
+    transport: static function (RequestInterface $request, string $address, float $remaining) use ($clock, $factory): ResponseInterface {
+        $clock->sleep(250_000);
+
+        return $factory->createResponse(200);
+    },
+);
+try {
+    $client->sendRequest($factory->createRequest('GET', 'https://example.org/'));
+    self::fail('The response arrived too late.');
+} catch (NetworkError $error) {
+    self::assertTrue($error->timedOut);
+}
+```
+
+To simulate a connection failure, throw `new NetworkError('offline', $request)` from the
+transport. For a successful exchange, return a response with a body of known size.

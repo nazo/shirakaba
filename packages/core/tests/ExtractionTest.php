@@ -38,7 +38,7 @@ final class ExtractionTest extends TestCase
     private static function client(string $path, Closure $handler): TestClient
     {
         $app = new AppBuilder();
-        $app->get($path, $handler);
+        $app->get($path, $handler)->public();
 
         return new TestClient($app->build());
     }
@@ -232,7 +232,7 @@ final class ExtractionTest extends TestCase
     public function testBodyParameterMayComeFirstAndIsResolvedLast(): void
     {
         $app = new AppBuilder();
-        $app->post('/', static fn (#[Fixtures\JsonBody] string $body, #[Header('X-Count')] int $count): Text => new Text($body . ' ' . $count));
+        $app->post('/', static fn (#[Fixtures\JsonBody] string $body, #[Header('X-Count')] int $count): Text => new Text($body . ' ' . $count))->public();
         $client = new TestClient($app->build());
 
         $response = $client->post('/', 'hello', ['X-Count' => '2']);
@@ -243,7 +243,7 @@ final class ExtractionTest extends TestCase
     public function testInjectsRequestAndScope(): void
     {
         $client = self::client('/', static fn (ServerRequestInterface $request, RequestScope $scope): Text => new Text(
-            $request->getMethod() . ' ' . ($scope === RequestScope::of($request) ? 'same scope' : 'other scope'),
+            $request->getMethod() . ' ' . ($scope === RequestScope::from($request) ? 'same scope' : 'other scope'),
         ));
 
         self::assertSame([200, 'GET same scope'], self::call($client, '/'));
@@ -263,8 +263,8 @@ final class ExtractionTest extends TestCase
             }
         };
         $app = new AppBuilder();
-        $app->get('/a/{id}', $handler);
-        $app->get('/b/{id}', $handler->show(...));
+        $app->get('/a/{id}', $handler)->public();
+        $app->get('/b/{id}', $handler->show(...))->public();
         $client = new TestClient($app->build());
 
         self::assertSame('invokable 1', (string) $client->get('/a/1')->getBody());

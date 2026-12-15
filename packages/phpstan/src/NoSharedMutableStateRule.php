@@ -53,7 +53,10 @@ final readonly class NoSharedMutableStateRule implements Rule
             $message === null
                 ? []
                 : [
-                    RuleErrorBuilder::message($message)->identifier('shirakaba.sharedMutableState')->build(),
+                    RuleErrorBuilder::message($message)
+                        ->identifier('shirakaba.sharedMutableState')
+                        ->tip('See vendor/shirakaba/docs/fixes/shirakaba.sharedMutableState.md')
+                        ->build(),
                 ]
         );
     }

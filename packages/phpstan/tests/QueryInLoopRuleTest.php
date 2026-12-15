@@ -15,6 +15,8 @@ final class QueryInLoopRuleTest extends RuleTestCase
 {
     private bool $enabled = true;
 
+    private const string TIP = 'See vendor/shirakaba/docs/fixes/shirakaba.queryInLoop.md';
+
     protected function getRule(): Rule
     {
         return new QueryInLoopRule($this->enabled);
@@ -24,8 +26,8 @@ final class QueryInLoopRuleTest extends RuleTestCase
     {
         $message = 'A database query runs once per loop iteration (N+1); load the rows in one query with whereIn() or with().';
         $this->analyse([__DIR__ . '/data/orm/loops.php'], [
-            [$message, 14],
-            [$message, 15],
+            [$message, 14, self::TIP],
+            [$message, 15, self::TIP],
         ]);
     }
 

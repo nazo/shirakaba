@@ -72,7 +72,7 @@ final class DialectConformanceTest extends TestCase
             'pgsql' => 'TIMESTAMPTZ(6)',
             default => 'TEXT',
         };
-        $db->execute(sprintf(
+        $db->execute(new \Shirakaba\Database\Internal\GeneratedSql(sprintf(
             'CREATE TABLE shirakaba_parents (id %s, %s VARCHAR(50) NOT NULL UNIQUE, %s %s NULL, %s DATE NULL, %s BOOLEAN NOT NULL DEFAULT FALSE)',
             $id,
             $q('name'),
@@ -80,7 +80,7 @@ final class DialectConformanceTest extends TestCase
             $instant,
             $q('day'),
             $q('flag'),
-        ));
+        )));
         $db->execute(sprintf(
             'CREATE TABLE shirakaba_children (id %s, parent_id BIGINT NOT NULL, FOREIGN KEY (parent_id) REFERENCES shirakaba_parents (id))',
             $id,
@@ -215,13 +215,25 @@ final class DialectConformanceTest extends TestCase
             $flag,
             $dialect->upsert('shirakaba_parents', [$name], [$flag => 'excluded.' . $flag]),
         );
-        $db->execute($sql, ['a', false]);
-        $db->execute($sql, ['a', true]);
+        $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($sql), ['a', false]);
+        $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($sql), ['a', true]);
         $db->execute('INSERT INTO shirakaba_parents (name) VALUES (?), (?), (?)', ['b', 'c', 'd']);
 
         self::assertSame(1, self::int($db->fetchValue('SELECT flag FROM shirakaba_parents WHERE name = ?', ['a'])));
-        self::assertSame(['b', 'c'], array_column($db->fetchAll('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(2, 1)), 'name'));
-        self::assertSame(['c', 'd'], array_column($db->fetchAll('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(null, 2)), 'name'));
+        self::assertSame(
+            ['b', 'c'],
+            array_column(
+                $db->fetchAll(new \Shirakaba\Database\Internal\GeneratedSql('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(2, 1))),
+                'name',
+            ),
+        );
+        self::assertSame(
+            ['c', 'd'],
+            array_column(
+                $db->fetchAll(new \Shirakaba\Database\Internal\GeneratedSql('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(null, 2))),
+                'name',
+            ),
+        );
         self::assertSame(
             ['a', 'b', 'c', 'd'],
             array_column(iterator_to_array($db->iterate('SELECT name FROM shirakaba_parents ORDER BY name'), false), 'name'),

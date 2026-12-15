@@ -33,7 +33,7 @@ final readonly class StoredTokens implements TokenVerifier
     {
         $row = Entities::query(AccessToken::class)
             ->where('tokenHash', '=', hash('sha256', $token))
-            ->first(RequestDatabase::reader($scope->get(Database::class), $scope));
+            ->fetchOne(RequestDatabase::reader($scope->get(Database::class), $scope));
 
         return $row === null ? null : new Viewer($row->userId);
     }
@@ -53,13 +53,13 @@ composer require shirakaba/session
 
 ```php
 $app->middleware(
-    new SessionMiddleware(new FileSessionStore('/var/lib/app/sessions')),
-    new CsrfProtection(['https://app.example.com']),
+    new SessionMiddleware(new FileSessionStore('/var/lib/app/sessions'), csrf: new CsrfProtection(['https://app.example.com'])),
+    new SessionAuthentication($users->findActive(...)),
 );
 
 public function login(RequestScope $scope, #[FormBody] Login $form): Response
 {
-    $session = Session::of($scope);
+    $session = Session::in($scope);
     $session->regenerate();               // prevents session fixation
     $session->set('user', $user->id);
     $session->flash('notice', 'Welcome back');
@@ -69,6 +69,10 @@ public function login(RequestScope $scope, #[FormBody] Login $form): Response
 
 `regenerate()` at login and `invalidate()` at logout also replace the CSRF token, so a
 token seen before the change no longer works; forms rendered before it must be reloaded.
+
+`SessionAuthentication` reads the stored user ID on subsequent requests. Its resolver takes
+the ID and request scope and returns the current principal for `#[Authenticated]`, or null
+for a revoked account. Use `CsrfProtection::none('reason')` only with equivalent protection.
 
 Pick the store by how the application runs:
 
@@ -80,7 +84,7 @@ Pick the store by how the application runs:
 | `InMemorySessionStore` | tests, or a single worker process |
 
 ```php
-$app->middleware(new SessionMiddleware(new DatabaseSessionStore($database)), new CsrfProtection([...]));
+$app->middleware(new SessionMiddleware(new DatabaseSessionStore($database), csrf: new CsrfProtection([...])));
 
 // migrations: '2026_11_18_create_sessions' => new CreateSessionsTable(),
 // a scheduled job: $store->prune($writer);

@@ -1,5 +1,7 @@
 # scope-missing: a query of a scoped entity has no scope
 
+Repair: decision.
+
 An entity with `#[RequiredScope(InTenant::class)]` can only be queried, updated or deleted
 with that scope passed. Forgetting the tenant fails loudly instead of returning
 or changing another tenant's rows. The check applies to `Entities::query()`, `get()`,
@@ -11,7 +13,7 @@ or changing another tenant's rows. The check applies to `Entities::query()`, `ge
 tenant):
 
 ```php
-Entities::query(Task::class)->scoped(new InTenant($user->tenantId))->fetch($db);
+Entities::query(Task::class)->scoped(new InTenant($user->tenantId))->fetchAll($db);
 Entities::get(Task::class, $id, $db, scopes: [new InTenant($user->tenantId)]);
 ```
 

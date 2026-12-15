@@ -5,11 +5,9 @@
     "license": "proprietary",
     "minimum-stability": "dev",
     "prefer-stable": true,
-    "repositories": [
-        {"type": "path", "url": "__SHIRAKABA__/packages/*", "options": {"symlink": true}}
-    ],
     "require": {
         "php": "^8.5",
+        "shirakaba/auth": "*",
         "shirakaba/console": "*",
         "shirakaba/core": "*",
         "shirakaba/database": "*",
@@ -17,6 +15,7 @@
         "shirakaba/http-message": "*",
         "shirakaba/json": "*",
         "shirakaba/migrations": "*",
+        "shirakaba/openapi": "*",
         "shirakaba/orm": "*",
         "shirakaba/query": "*",
         "shirakaba/queue": "*",

@@ -29,7 +29,7 @@ final readonly class RateKey
     public static function address(): self
     {
         return new self(static function (ServerRequestInterface $request): ?string {
-            $address = ClientAddress::of($request) ?? $request->getServerParams()['REMOTE_ADDR'] ?? null;
+            $address = ClientAddress::from($request) ?? $request->getServerParams()['REMOTE_ADDR'] ?? null;
 
             return is_string($address) && $address !== '' ? $address : null;
         });

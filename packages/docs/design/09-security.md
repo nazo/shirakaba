@@ -42,8 +42,15 @@ algorithms or JWKS fetching implement `TokenVerifier` with a library of their ch
 `shirakaba/session` keeps sessions in the request scope and never uses PHP's `session_*` functions,
 so they are safe under worker runtimes.
 
+- After session loading, `SessionAuthentication` resolves a stored ID against current account data
+  and registers an `Authentication` for this request. Missing and revoked accounts stay anonymous.
+  An existing authenticated principal takes precedence.
 - Cookies default to `Secure`, `HttpOnly` and `SameSite=Lax`. `regenerate()` at login and
   `invalidate()` at logout replace the session ID and the CSRF token, which prevents session fixation.
+- `SessionMiddleware` requires a CSRF decision because browsers attach cookies automatically.
+  It runs the policy after loading the session and before handing the request to the application.
+  An application with equivalent protection elsewhere can pass `CsrfProtection::none($reason)`.
+  A blank explanation throws `InvalidArgumentException`.
 - `CsrfProtection` rejects cross-site state changes using `Sec-Fetch-Site` and `Origin` against the
   configured origins.
 - Stores: `DatabaseSessionStore` (`shirakaba/session-database`) keys rows by the SHA-256 hash of the
@@ -75,6 +82,10 @@ SDKs remain usable.
   `Proxy-Authorization` are dropped when the origin changes.
 - `prepare` runs on every request sent, each redirect included, so signatures (HTTP Message
   Signatures, RFC 9421) cover the request actually sent.
+- Tests can inject a transport closure and a resolver. The closure receives the prepared
+  request, the checked address and the remaining seconds. It returns a buffered PSR-7 response
+  of known size or throws `NetworkError`. Cancellation before or during the exchange produces
+  `CallCancelled` and an observer event. Redirects still go through the address policy.
 - One `timeout` covers the whole exchange, redirects included; `connectTimeout` limits each
   connection; `maxResponseBytes` aborts the transfer as soon as more arrives. Responses are buffered in
   memory up to that limit.

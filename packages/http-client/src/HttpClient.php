@@ -42,6 +42,9 @@ final readonly class HttpClient implements ClientInterface
         private StreamFactoryInterface $streams = new HttpFactory(),
         private UriFactoryInterface $uris = new HttpFactory(),
         private ?RequestScope $scope = null,
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
+        /** @var (\Closure(RequestInterface, string, float): ResponseInterface)|null A scripted exchange after address validation. */
+        private ?\Closure $transport = null,
     ) {}
 
     /**
@@ -50,18 +53,18 @@ final readonly class HttpClient implements ClientInterface
      */
     public function in(RequestScope $scope): self
     {
-        return new self($this->options, $this->resolver, $this->responses, $this->streams, $this->uris, $scope);
+        return new self($this->options, $this->resolver, $this->responses, $this->streams, $this->uris, $scope, $this->monotonic, $this->transport);
     }
 
     /**
      * @throws RequestRefused when the target is not allowed or redirects too often
      * @throws NetworkError when the exchange fails, times out or the response is too large
      * @throws CallCancelled when the bound request is cancelled (a RequestCancelled)
-     * @phpstan-impure io, nondeterministic.time
+     * @phpstan-impure io.network.http, io.network, io.output, nondeterministic.time
      */
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
-        $started = hrtime(true);
+        $started = $this->monotonic->nanoseconds();
         if (!$request->hasHeader('User-Agent')) {
             $request = $request->withHeader('User-Agent', $this->options->userAgent);
         }
@@ -143,7 +146,7 @@ final readonly class HttpClient implements ClientInterface
         $port = $uri->getPort() ?? ($scheme === 'https' ? 443 : 80);
         $address = $this->address($host, $request);
 
-        $remaining = $this->options->timeout - ((hrtime(true) - $started) / 1e9);
+        $remaining = $this->options->timeout - (($this->monotonic->nanoseconds() - $started) / 1e9);
         $deadline = $this->scope?->deadline()?->remaining();
         if ($deadline !== null) {
             $remaining = min($remaining, $deadline);
@@ -151,6 +154,43 @@ final readonly class HttpClient implements ClientInterface
         if ($remaining <= 0) {
             $this->report($request, $host, $port, 0, 0.0, 'timeout');
             throw new NetworkError('The request timed out before it was sent.', $request, timedOut: true);
+        }
+
+        if ($this->transport !== null) {
+            $cancellation = $this->scope?->cancellation();
+            $sent = $this->monotonic->nanoseconds();
+            try {
+                $cancellation?->throwIfRequested();
+                $response = ($this->transport)($request, $address, $remaining);
+                $cancellation?->throwIfRequested();
+                $seconds = ($this->monotonic->nanoseconds() - $sent) / 1e9;
+                if ($seconds >= $remaining) {
+                    throw new NetworkError('The request timed out.', $request, timedOut: true);
+                }
+                $size = $response->getBody()->getSize();
+                if ($size === null) {
+                    throw new NetworkError('Scripted responses require a body of known size.', $request);
+                }
+                if ($size > $this->options->maxResponseBytes) {
+                    throw new NetworkError('Response too large.', $request, tooLarge: true);
+                }
+                $this->report($request, $host, $port, $response->getStatusCode(), $seconds, '');
+
+                return $response;
+            } catch (RequestCancelled $e) {
+                $this->report($request, $host, $port, 0, ($this->monotonic->nanoseconds() - $sent) / 1e9, 'cancelled');
+                throw $e instanceof CallCancelled ? $e : new CallCancelled($e->getMessage(), previous: $e);
+            } catch (NetworkError $e) {
+                $this->report(
+                    $request,
+                    $host,
+                    $port,
+                    0,
+                    ($this->monotonic->nanoseconds() - $sent) / 1e9,
+                    $e->tooLarge ? 'response_too_large' : ($e->timedOut ? 'timeout' : 'network'),
+                );
+                throw $e;
+            }
         }
 
         $url = (string) $uri->withFragment('');
@@ -224,12 +264,12 @@ final readonly class HttpClient implements ClientInterface
         }
         curl_setopt($handle, CURLOPT_RESOLVE, [sprintf('%s:%d:%s', $host, $port, str_contains($address, ':') ? '[' . $address . ']' : $address)]);
 
-        $sent = hrtime(true);
+        $sent = $this->monotonic->nanoseconds();
         $ok = curl_exec($handle);
         $errno = curl_errno($handle);
         $error = curl_error($handle);
         $downloadTotal = curl_getinfo($handle, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
-        $seconds = (hrtime(true) - $sent) / 1e9;
+        $seconds = ($this->monotonic->nanoseconds() - $sent) / 1e9;
 
         if ($ok === false) {
             if ($cancellation?->isRequested() === true) {

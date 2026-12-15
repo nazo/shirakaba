@@ -19,6 +19,7 @@ This documentation matches the installed version of Shirakaba.
 | Database, query builder, ORM, migrations, caching | [guide/06-database.md](guide/06-database.md) |
 | Authentication, sessions, CSRF | [guide/07-authentication-and-sessions.md](guide/07-authentication-and-sessions.md) |
 | Errors, logging, tracing | [guide/08-errors-and-observability.md](guide/08-errors-and-observability.md) |
+| Verification and API discovery | [guide/20-verification.md](guide/20-verification.md) |
 | Tests | [guide/09-testing.md](guide/09-testing.md) |
 | OpenAPI | [guide/10-openapi.md](guide/10-openapi.md) |
 | PHPStan rules | [guide/12-static-analysis.md](guide/12-static-analysis.md) |
@@ -50,7 +51,7 @@ This documentation matches the installed version of Shirakaba.
   ([static analysis and agents](design/13-static-analysis-and-agents.md) and [database](design/08-database.md)).
 - **Entities are `final readonly` classes.** There is no unit of work, no `save()`, no
   lazy loading: write with `Entities::insert()`, `update()`, `patch()`, `delete()`, and load
-  relations with `with(...)->into(Projection::class)` ([database](design/08-database.md)). Change an entity with
+  relations with `with(...)->projectAll(Projection::class)` ([database](design/08-database.md)). Change an entity with
   `Entities::change($entity, [...])`.
 - **Instants are `DateTimeImmutable` in UTC; dates are `Shirakaba\Time\LocalDate`.** Input must
   be RFC 3339 with an offset. Read the current time from a PSR-20 `ClockInterface`, never

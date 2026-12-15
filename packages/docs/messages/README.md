@@ -12,3 +12,5 @@ trade-offs, and shows a correct example ([static analysis and agents](../design/
 | [projection-mismatch](projection-mismatch.md) | A projection's parameters and the requested relations do not match |
 | [scope-missing](scope-missing.md) | A query of an entity with `#[RequiredScope]` has no scope |
 | [mutable-date-time](mutable-date-time.md) | A DTO field is `DateTime` or `DateTimeInterface` |
+| [route-access](route-access.md) | Route access is ambiguous |
+| [build](build.md) | The application definition is invalid |

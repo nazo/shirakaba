@@ -19,6 +19,7 @@ final readonly class AgentCommands
      */
     public static function register(ConsoleBuilder $cli, string $projectRoot, string $prefix = ''): void
     {
+        Discovery::register($cli, $prefix);
         $cli->command(
             $prefix . 'agents:sync',
             static function (

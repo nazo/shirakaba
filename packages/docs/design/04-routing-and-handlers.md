@@ -3,7 +3,7 @@
 ## Declaring routes
 
 Routes are declared by method calls on the application or a route group, as in Express, Hono or
-Go's `ServeMux`: `$app->get('/users/{id}', show_user(...))`. Handlers are any callable;
+Go's `ServeMux`: `$app->get('/users/{id}', show_user(...))->public()`. Handlers are any callable;
 first-class callable syntax is the recommended style. Attribute discovery would require scanning
 files, which configuration as code rules out ([principles](01-principles.md)). Attribute-based
 routing may come as a separate package that turns attributes into the same method calls, with the
@@ -159,7 +159,7 @@ parameter reads, without the core knowing OpenAPI and without packages rediscove
 
 ```php
 $app->get('/users/{id}', static fn (#[Path] #[Range(min: 1)] int $id, #[Query] bool $verbose = false): Text => ...)
-    ->name('users.show');
+    ->public()->name('users.show');
 ```
 
 describes as
@@ -178,3 +178,12 @@ RouteDescription(method: GET, template: /users/{id}, name: users.show,
 
 These types are public API used by several packages; adding a source (form bodies, cookies) needs no
 core change.
+
+## Access declarations
+
+Building or describing a route checks access even for lazy and undocumented handlers.
+Use `->public()` to allow anonymous callers. A required parameter with a
+`RequiresIdentity` extractor (such as `#[Authenticated]`) or applicable middleware
+implementing `RequiresAccess` declares protected access. Public and protected declarations
+conflict. The middleware marker is a promise by its author. Test denial as well as success.
+Route descriptions and the routes command expose the decision so reviewers can inspect it.

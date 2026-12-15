@@ -59,7 +59,7 @@ final readonly class TaskConsole
                 if ($status !== null) {
                     $query = $query->where('status', '=', $status);
                 }
-                foreach ($query->fetch($database->connect()->reader()) as $task) {
+                foreach ($query->fetchAll($database->connect()->reader()) as $task) {
                     $output->line(sprintf('%d [%s] %s', $task->id ?? 0, $task->status === TaskStatus::Done ? 'x' : ' ', $task->title));
                 }
 

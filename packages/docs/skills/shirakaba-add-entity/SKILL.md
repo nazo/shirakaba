@@ -26,7 +26,7 @@ no unit of work, no `save()`.
    the migration list.
 6. **Apply and check.** `app db:migrate`, then `app db:lint` and `app entities:check` (or
    `SchemaCheck::entities()` in a test).
-7. **Read it through projections.** `Entities::query(Note::class)->with('user')->into(NoteView::class, $db)`;
+7. **Read it through projections.** `Entities::query(Note::class)->with('user')->projectAll(NoteView::class, $db)`;
    write with `Entities::insert()`, `update()`, `patch()`.
 
 ## Verify

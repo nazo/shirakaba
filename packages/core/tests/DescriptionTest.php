@@ -42,16 +42,21 @@ final class DescriptionTest extends TestCase
     private static function app(): AppBuilder
     {
         $app = new AppBuilder();
-        $app->get('/users/{id}', static fn (
-            ServerRequestInterface $request,
-            #[Path]
-            #[AtLeast(1)] int $id,
-            #[Query] bool $verbose = false,
-            #[Header('X-Color')] ?Color $color = null,
-            #[Query] Priority $priority = Priority::Normal,
-        ): Text|NoContent => $verbose ? new Text('user ' . $id) : new NoContent())->name('users.show');
+        $app
+            ->get('/users/{id}', static fn (
+                ServerRequestInterface $request,
+                #[Path]
+                #[AtLeast(1)] int $id,
+                #[Query] bool $verbose = false,
+                #[Header('X-Color')] ?Color $color = null,
+                #[Query] Priority $priority = Priority::Normal,
+            ): Text|NoContent => $verbose ? new Text('user ' . $id) : new NoContent())
+            ->public()
+            ->name('users.show');
         $app->group('/admin', static function (RouteGroup $admin): void {
-            $admin->route(['PUT', 'PATCH'], '/settings', static fn (#[OpaqueExtractor] string $value, RequestScope $scope): NoContent => new NoContent());
+            $admin
+                ->route(['PUT', 'PATCH'], '/settings', static fn (#[OpaqueExtractor] string $value, RequestScope $scope): NoContent => new NoContent())
+                ->public();
         });
 
         return $app;
@@ -103,8 +108,8 @@ final class DescriptionTest extends TestCase
     public function testDescribeFailsOnTheSameMistakesAsBuild(): void
     {
         $app = new AppBuilder();
-        $app->get('/a/{id}', static fn (#[Path] int $id): Text => new Text(''));
-        $app->get('/a/{name}', static fn (#[Path] string $name): Text => new Text(''));
+        $app->get('/a/{id}', static fn (#[Path] int $id): Text => new Text(''))->public();
+        $app->get('/a/{name}', static fn (#[Path] string $name): Text => new Text(''))->public();
 
         $this->expectException(InvalidApplication::class);
         $app->describe();
@@ -113,7 +118,10 @@ final class DescriptionTest extends TestCase
     public function testRequestValuesAreParsedAndDescribed(): void
     {
         $app = new AppBuilder();
-        $app->get('/posts/{slug}', static fn (#[Path] Slug $slug, #[Query] ?Slug $tag = null): Text => new Text($slug->value . ' ' . ($tag->value ?? '-')));
+        $app->get(
+            '/posts/{slug}',
+            static fn (#[Path] Slug $slug, #[Query] ?Slug $tag = null): Text => new Text($slug->value . ' ' . ($tag->value ?? '-')),
+        )->public();
         $client = new TestClient($app->build());
 
         self::assertSame('hello-world -', (string) $client->get('/posts/hello-world')->getBody());
@@ -134,7 +142,10 @@ final class DescriptionTest extends TestCase
     public function testDatesAreDescribedWithFormats(): void
     {
         $app = new AppBuilder();
-        $app->get('/days/{day}', static fn (#[Path] \Shirakaba\Time\LocalDate $day, #[Query] ?\DateTimeImmutable $since = null): Text => new Text(''));
+        $app->get(
+            '/days/{day}',
+            static fn (#[Path] \Shirakaba\Time\LocalDate $day, #[Query] ?\DateTimeImmutable $since = null): Text => new Text(''),
+        )->public();
         $route = $app->describe()->routes[0] ?? null;
 
         self::assertNotNull($route);
@@ -145,8 +156,15 @@ final class DescriptionTest extends TestCase
     public function testDeclaredResponsesAreDescribedAndChecked(): void
     {
         $app = new AppBuilder();
-        $app->post('/items', #[\Shirakaba\Core\Http\Responds(201)]
-        #[\Shirakaba\Core\Http\Responds(409, 'Duplicate.')] static fn (#[Query] bool $wrong = false): Text => new Text('created', $wrong ? 200 : 201));
+        $app->post(
+            '/items',
+            #[\Shirakaba\Core\Http\Responds(201)]
+            #[\Shirakaba\Core\Http\Responds(
+                409,
+                'Duplicate.',
+            )]
+            static fn (#[Query] bool $wrong = false): Text => new Text('created', $wrong ? 200 : 201),
+        )->public();
 
         $declared = ($app->describe()->routes[0] ?? null)?->declaredResponses;
         self::assertEquals(
@@ -169,7 +187,7 @@ final class DescriptionTest extends TestCase
     {
         $app = new AppBuilder();
         $app->get('/items', static fn (#[Query]
-            #[AtLeast(1)] int $page = 1): Text => new Text('page ' . $page));
+            #[AtLeast(1)] int $page = 1): Text => new Text('page ' . $page))->public();
         $client = new TestClient($app->build());
 
         self::assertSame('page 3', (string) $client->get('/items?page=3')->getBody());

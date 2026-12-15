@@ -76,7 +76,7 @@ final class MappingErrorsTest extends TestCase
         $this->expectExceptionMessage('has no relation "nope"');
         Entities::query(Post::class)
             ->with(self::unchecked('nope'))
-            ->into(
+            ->projectAll(
                 Fixtures\ViewMissingRelation::class,
                 new \Shirakaba\Database\Database(static fn (): \PDO => new \PDO('sqlite::memory:'))->connect()->reader(),
             );

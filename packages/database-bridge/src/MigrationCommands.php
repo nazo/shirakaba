@@ -123,7 +123,7 @@ final readonly class MigrationCommands
                     throw new UsageError('diff needs the entity classes in Migrations(entities: [...]).');
                 }
                 // shirakaba/orm is optional, so its return type is checked rather than assumed.
-                $generated = SchemaDiff::migration($loaded->entities, $loaded->database->connect()->reader(), $class, $namespace);
+                $generated = SchemaDiff::migration($loaded->entities, $class, $loaded->database->connect()->reader(), $namespace);
                 $source = is_string($generated) ? $generated : null;
                 if ($check) {
                     if ($source === null) {

@@ -22,6 +22,12 @@ Each package is usable without the next, and dependencies point in one direction
 implementation is Shirakaba's own over PDO (`PDO::connect()` and the PHP 8.4 driver subclasses);
 raw SQL through `Reader` and `Writer` stays a supported path.
 
+PHPStan requires `literal-string` for raw statements and `Sql::raw()`, including migration
+statements, default expressions, custom types and index expressions supplied through the
+schema builder. This keeps request values out of SQL text. Bind values separately. Framework
+compilers use internal `GeneratedSql` for statements assembled from quoted identifiers and
+placeholders. PHP itself cannot distinguish a literal from another string at runtime.
+
 ### Independent of the framework
 
 The database packages depend on no framework package except `shirakaba/time`: not on
@@ -73,6 +79,12 @@ key; the constructor checks the same at run time for code that is not analysed.
 A request leases one connection per `Database` object, kept in the scope by object, so any number of
 databases can be used together without mixing up their connections.
 
+**Worker leases.** The runtime passes the worker flag through `RequestOptions` to the request
+scope. `RequestDatabase` checks each database on first use, including named databases and
+replicas. It throws `LogicException` before opening a connection if reuse is off. This catches
+accidental per-request connections while keeping unused databases lazy. Standalone leases
+and single-request runtimes retain their original defaults.
+
 **Reuse.** `new Database($connect, reuse: true)` keeps the connection when the request ends and gives
 it to the next request of the same process, which saves the connection time on every request after
 the first. PDO's persistent connections would hand the next request whatever the last one left (an
@@ -120,7 +132,7 @@ request.
 changed. A rollback marks applied values unknown, because PostgreSQL undoes a `set_config` made inside
 it. The setting lasts as long as the lease; the reset before reuse clears it, so nothing reaches the
 next request. `RequestDatabase::setting()` sets it per request from middleware right after
-authentication. Only PostgreSQL has row-level security; on MySQL and SQLite `setSetting()` refuses
+authentication on both the primary and its read replica. Only PostgreSQL has row-level security; on MySQL and SQLite `setSetting()` refuses
 instead of pretending to protect. It is a defence in depth behind ORM scopes, not a replacement.
 
 **Notifications.** `Connection::waitForNotification()` waits for PostgreSQL LISTEN/NOTIFY messages,
@@ -128,6 +140,9 @@ which publish/subscribe and the queue's worker wake-ups use. It reads them throu
 when `PDO::connect()` returns one, and through the plain `PDO` that Swoole's coroutine PostgreSQL
 driver returns otherwise, so both work under Swoole. CI runs the database, queue and pub/sub tests
 under such a Swoole build.
+
+Only the outer transaction can retry. A nested retry request raises `LogicException` before
+opening a savepoint because a deadlock can invalidate the entire transaction.
 
 ## Dialects and errors
 
@@ -154,12 +169,13 @@ once and validated when the application is built.
 ### No unit of work
 
 There is no identity map, dirty checking or flush. Reading a row twice gives two equal objects, and
-each write is one statement the caller asks for:
+the caller requests each write explicitly:
 
 - `update($entity)` writes every mapped column by primary key. Entities are changed with PHP 8.5's
   `clone($task, ['done' => true])`.
-- `patch(Task::class, $id, ['done' => true])` writes only the named columns without loading the
-  entity, for rows that concurrent requests change in different columns, and for hot paths.
+- `patch(Task::class, $id, ['done' => true])` writes only the named columns. When a scope implements
+  `ScopeOnInsert`, it reads the scoped row with `forUpdate()` in a transaction to check the proposed
+  entity without racing another writer. Other patches need no preliminary read.
 - A `#[Version]` column makes `update()` detect concurrent changes (optimistic locking).
 
 ### Relations are loaded into projections
@@ -181,7 +197,7 @@ final readonly class PostView
     ) {}
 }
 
-$views = Entities::query(Post::class)->with('author', 'comments')->into(PostView::class, $reader);
+$views = Entities::query(Post::class)->with('author', 'comments')->projectAll(PostView::class, $reader);
 ```
 
 - An unloaded relation cannot be read: the property does not exist. There is no lazy loading, no
@@ -199,7 +215,7 @@ Filters that must apply to every query of an entity are scopes. A `#[RequiredSco
 each query, so a forgotten tenant fails (`ScopeMissing`) instead of leaking rows; a `#[DefaultScope]`
 (such as soft deletes) always applies and is switched off one at a time with `withoutScope()`. Scopes
 also apply to related entities, `whereHas()` and writes by key, so a forged key cannot reach another
-tenant's row, and a scope can check inserts. The PHPStan extension reports queries of a scoped entity
+tenant's row. `ScopeOnInsert::admits()` also checks the proposed entity on insert, update and patch. The PHPStan extension reports queries of a scoped entity
 that cannot have the scope.
 
 ### Alternatives not taken
@@ -221,7 +237,8 @@ the answers.
 ## Caching
 
 Nothing is cached by default. `shirakaba/query-cache` caches chosen reads in any PSR-16 cache, tagged
-with the tables they read. Writes through the cache retire tags after the transaction commits, so a
+with the tables they read. Cache keys include a digest of the sorted session settings so that
+identical SQL under different row-level policies cannot share a result. Writes through the cache retire tags after the transaction commits, so a
 rolled-back write retires nothing. Entries are JSON, never `serialize()`, and hits and misses are
 reported as events.
 

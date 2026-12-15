@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actor;
+use App\Tokens;
+use Shirakaba\Auth\Authenticated;
+use Shirakaba\Auth\BearerAuthentication;
+use Shirakaba\Core\AppBuilder;
+use Shirakaba\Core\Extraction\Path;
+use Shirakaba\Core\Extraction\Query;
+use Shirakaba\Core\Http\HttpFailure;
+use Shirakaba\Database\Database;
+use Shirakaba\Database\Reader;
+use Shirakaba\DatabaseBridge\DatabaseMiddleware;
+use Shirakaba\DatabaseBridge\Db;
+use Shirakaba\Json\Json;
+
+return static function (Database $database): AppBuilder {
+    $app = new AppBuilder();
+    $app->middleware(new DatabaseMiddleware($database));
+    $app->middleware(new BearerAuthentication(new Tokens()));
+    $app->get('/greet', static fn (#[Query] string $name): Json => new Json(['message' => "Hello, $name!"]))->public();
+    $app->get('/projects/{id}', static function (#[Path] int $id, #[Authenticated] Actor $actor, #[Db] Reader $db): Json {
+        $row = $db->fetchOne('SELECT id, title FROM projects WHERE id = ? AND tenant_id = ?', [$id, $actor->id]);
+        return new Json($row ?? throw new HttpFailure(404));
+    });
+    $app->get('/users/1', static function (#[Authenticated] Actor $viewer, #[Query] string $fields = ''): Json {
+        $user = ['id' => 1, 'name' => 'Ada'];
+        if ($fields === 'nickname') {
+            $user['nickname'] = 'A';
+        }
+        return new Json($user);
+    });
+    return $app;
+};

@@ -14,11 +14,11 @@ use Shirakaba\Orm\Scope;
  */
 function queries(Reader $db, Writer $writer, InOrganization $org, array $scopes, Board $board): void
 {
-    Entities::query(Board::class)->scoped($org)->where('title', '=', 'x')->fetch($db);
-    Entities::query(Board::class)->where('title', '=', 'x')->fetch($db);
+    Entities::query(Board::class)->scoped($org)->where('title', '=', 'x')->fetchAll($db);
+    Entities::query(Board::class)->where('title', '=', 'x')->fetchAll($db);
     Entities::query(Board::class)->withoutScope(InOrganization::class)->count($db);
-    Entities::query(Board::class)->orderBy('id')->first($db);
-    Entities::query(Board::class)->scoped(...$scopes)->fetch($db);
+    Entities::query(Board::class)->orderBy('id')->fetchOne($db);
+    Entities::query(Board::class)->scoped(...$scopes)->fetchAll($db);
     Entities::find(Board::class, 1, $db, [$org]);
     Entities::get(Board::class, 1, $db);
     Entities::get(Board::class, 1, $db, scopes: [$org]);
@@ -30,5 +30,6 @@ function queries(Reader $db, Writer $writer, InOrganization $org, array $scopes,
     Entities::load([$board], 'cards', $db);
     Entities::find(Board::class, 1, $db, $scopes);
     $query = Entities::query(Board::class);
-    $query->fetch($db);
+    $query->fetchAll($db);
+    Entities::query(Board::class)->forceDeleteAll($writer);
 }

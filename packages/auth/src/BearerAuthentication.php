@@ -34,7 +34,7 @@ final readonly class BearerAuthentication implements MiddlewareInterface
         if (preg_match('/^Bearer +([A-Za-z0-9\-._~+\/]+=*)$/D', $authorization, $match) !== 1) {
             throw HttpFailure::unauthorized(self::challenge($this->realm, 'invalid_request'), 'The Authorization header must be "Bearer <token>".');
         }
-        $scope = RequestScope::of($request);
+        $scope = RequestScope::from($request);
         $principal = $this->verifier->verify($match[1], $scope);
         if ($principal === null) {
             throw HttpFailure::unauthorized(self::challenge($this->realm, 'invalid_token'), 'The access token is invalid or expired.');

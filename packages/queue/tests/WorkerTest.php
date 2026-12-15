@@ -60,11 +60,10 @@ final class WorkerTest extends TestCase
         return new Database(fn (): PDO => new PDO('sqlite:' . $this->file));
     }
 
-    public function testEachJobRunsInItsOwnObservedScope(): void
+    /** @param ArrayObject<int, string> $events */
+    private static function observer(ArrayObject $events): Observer
     {
-        $database = $this->database();
-        $events = new ArrayObject();
-        $observer = new class($events) implements Observer {
+        return new class($events) implements Observer {
             /** @param ArrayObject<int, string> $events */
             public function __construct(private ArrayObject $events) {}
 
@@ -102,6 +101,111 @@ final class WorkerTest extends TestCase
                 };
             }
         };
+    }
+
+    public function testPushReportsAcceptanceAndTransactionBoundaries(): void
+    {
+        $events = new class implements \Shirakaba\Database\Observe\EventSink {
+            /** @var list<array{string, array<string, string|int|float|bool>}> */
+            public array $log = [];
+
+            public function record(\Shirakaba\Database\Observe\DatabaseEvent $event): void
+            {
+                if ($event instanceof \Shirakaba\Queue\QueueOperation || $event instanceof \Shirakaba\Database\TransactionBoundary) {
+                    $this->log[] = [$event->name(), $event->attributes()];
+                }
+            }
+        };
+        $lease = $this->database()->lease($events);
+        $db = $lease->connection->writer();
+        $jobs = new Jobs(new \Shirakaba\Queue\Testing\InMemoryQueue());
+        $jobs->handle(SendWelcome::class, static function (): void {});
+        $job = new SendWelcome(1, 'private@example.com');
+        $options = new \Shirakaba\Queue\PushOptions(queue: 'mail', uniqueKey: 'private-key');
+        self::assertTrue($db->transaction(static fn (): bool => $jobs->push($job, $db, $options)));
+        self::assertFalse($jobs->push($job, $db, $options));
+        $lease->release();
+        self::assertSame(
+            [
+                ['db.transaction.begin', ['db.transaction.depth' => 1]],
+                ['queue.push', ['queue.name' => 'mail', 'queue.accepted' => true]],
+                ['db.transaction.commit', ['db.transaction.depth' => 1]],
+                ['queue.push', ['queue.name' => 'mail', 'queue.accepted' => false]],
+            ],
+            $events->log,
+        );
+    }
+
+    public function testRetriesReplayWithTheSameSeedAndClock(): void
+    {
+        $clock = new \Shirakaba\Time\FrozenClock();
+        $queue = new \Shirakaba\Queue\Testing\InMemoryQueue($clock);
+        $jobs = new Jobs($queue);
+        $jobs->handle(
+            SendWelcome::class,
+            static function (): void {
+                throw new RuntimeException('unavailable');
+            },
+            'mail.welcome',
+        );
+        $policy = static fn (): \Shirakaba\Queue\RetryPolicy => new \Shirakaba\Queue\RetryPolicy(random: new \Random\Randomizer(
+            new \Random\Engine\Mt19937(42),
+        ));
+        $expected = $policy();
+        $events = new ArrayObject();
+        $runner = new JobRunner($jobs, $policy(), [self::observer($events)]);
+        $jobs->push(new SendWelcome(1, 'a@example.com'), $this->database()->connect()->writer());
+        foreach ([1, 2, 3] as $attempt) {
+            self::assertSame(\Shirakaba\Queue\JobOutcome::Retried, $runner->runNext()[1] ?? null);
+            $clock->advance($expected->delayAfter($attempt) - 1);
+            self::assertNull($runner->runNext());
+            $clock->advance(1);
+        }
+        self::assertSame(3, array_count_values($events->getArrayCopy())['recorded queue.release'] ?? 0);
+        self::assertSame(3, array_count_values($events->getArrayCopy())['status 503'] ?? 0);
+    }
+
+    public function testReclaimedReservationCannotReportSuccess(): void
+    {
+        $clock = new \Shirakaba\Time\FrozenClock();
+        $queue = new \Shirakaba\Queue\Testing\InMemoryQueue($clock);
+        $jobs = new Jobs($queue);
+        $jobs->handle(SendWelcome::class, static function () use ($clock, $queue): void {
+            $clock->advance(2);
+            self::assertNotNull($queue->reserve(['default'], 60));
+        });
+        $jobs->push(new SendWelcome(1, 'a@example.com'), $this->database()->connect()->writer());
+        $events = new ArrayObject();
+        $runner = new JobRunner($jobs, observers: [self::observer($events)]);
+        self::assertSame(\Shirakaba\Queue\JobOutcome::Lost, $runner->runNext(leaseSeconds: 1)[1] ?? null);
+        self::assertContains('recorded queue.acknowledge', $events);
+        self::assertContains('status 500', $events);
+        self::assertNotContains('status 200', $events);
+    }
+
+    public function testMalformedJobsAreObservedAndNeverRetried(): void
+    {
+        $queue = new \Shirakaba\Queue\Testing\InMemoryQueue();
+        $jobs = new Jobs($queue);
+        $jobs->handle(SendWelcome::class, static fn () => self::fail('Invalid payload reached the handler.'), 'mail.welcome');
+        $events = new ArrayObject();
+        $runner = new JobRunner($jobs, observers: [self::observer($events)]);
+        foreach (['unknown', 'mail.welcome'] as $type) {
+            $queue->push($type, '{', $this->database()->connect()->writer(), new \Shirakaba\Queue\PushOptions());
+            self::assertSame(\Shirakaba\Queue\JobOutcome::Failed, $runner->runNext()[1] ?? null);
+        }
+        $counts = array_count_values($events->getArrayCopy());
+        self::assertSame(2, $counts['recorded queue.reserve'] ?? 0);
+        self::assertSame(2, $counts['recorded queue.fail'] ?? 0);
+        self::assertSame(2, $counts['status 500'] ?? 0);
+        self::assertArrayNotHasKey('recorded queue.release', $counts);
+    }
+
+    public function testEachJobRunsInItsOwnObservedScope(): void
+    {
+        $database = $this->database();
+        $events = new ArrayObject();
+        $observer = self::observer($events);
         $connections = new ArrayObject();
         $jobs = new Jobs(new DatabaseQueue($database));
         $jobs->handle(
@@ -125,14 +229,18 @@ final class WorkerTest extends TestCase
             [
                 'begin JOB',
                 'matched mail.welcome',
+                'recorded queue.reserve',
                 'recorded db.connection',
                 'recorded db.statement',
+                'recorded queue.acknowledge',
                 'status 200',
                 'begin JOB',
                 'matched mail.welcome',
+                'recorded queue.reserve',
                 'recorded db.connection',
                 'recorded db.statement',
                 'failed bounce',
+                'recorded queue.fail',
                 'status 500',
             ],
             $events->getArrayCopy(),

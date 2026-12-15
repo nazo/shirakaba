@@ -1,0 +1,3 @@
+<phpunit bootstrap="vendor/autoload.php" failOnEmptyTestSuite="true" failOnSkipped="true" failOnRisky="true">
+    <testsuites><testsuite name="teams"><directory>tests</directory></testsuite></testsuites>
+</phpunit>

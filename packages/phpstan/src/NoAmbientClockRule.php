@@ -79,6 +79,7 @@ final readonly class NoAmbientClockRule implements Rule
         return [
             RuleErrorBuilder::message(sprintf('%s reads the wall clock; ask a Psr\Clock\ClockInterface instead.', $read))
                 ->identifier('shirakaba.ambientClock')
+                ->tip('See vendor/shirakaba/docs/fixes/shirakaba.ambientClock.md')
                 ->build(),
         ];
     }

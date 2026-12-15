@@ -76,7 +76,14 @@ crash. `shirakaba/queue` is designed around them.
   jobs. On PostgreSQL, idle workers can be woken with NOTIFY instead of polling.
 - **Observability.** Jobs are reported to the same observers as requests (reserved, succeeded,
   retried, failed, with durations), and traces continue from the request that enqueued the job.
-- **Testing.** An in-memory queue and a helper that runs pending jobs synchronously.
+  `Jobs::push()` records `queue.push` on the writer. Acceptance in a transaction does not
+  guarantee a commit. A reservation starts a job scope before payload decoding. Each
+  `queue.reserve` is followed on normal completion by `queue.acknowledge`, `queue.release`
+  or `queue.fail` after cleanup. The events carry only `queue.name` and `queue.accepted`.
+  A lost reservation reports a rejected operation and status 500. Unknown types and malformed
+  payloads fail without retry. The observer receives a generic error for either case.
+- **Testing.** Inject a seeded randomizer into `RetryPolicy` and advance the queue's
+  `FrozenClock` to reproduce jitter and retry timing. An in-memory queue and a helper that runs pending jobs synchronously.
 
 Running work after the response is sent (`fastcgi_finish_request()`, after-response hooks) was not
 chosen: it has no retries, is lost on a crash and ties the work to the web process. A broker as the

@@ -26,6 +26,9 @@ parameters:
 
 services:
     -
+        class: Shirakaba\PHPStan\PublicApiNamingRule
+        tags: [phpstan.rules.rule]
+    -
         class: Shirakaba\PHPStan\PackageSource
         arguments:
             patterns: %shirakaba.longRunningPaths%
@@ -37,6 +40,9 @@ services:
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\SafeMethodHandlerRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\NoAmbientRandomnessRule
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\NoAmbientClockRule

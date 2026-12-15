@@ -19,7 +19,13 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $database = new Database(static fn (): PDO => PDO::connect('sqlite:' . dirname(__DIR__) . '/var/app.sqlite'));
 $cli = new ConsoleBuilder('app', 'The application console.');
 MigrationCommands::register($cli, static fn (): Migrations => Schema::migrations($database), prefix: 'db:');
-RouteCommands::register($cli, static fn () => App::builder($database, new Jobs(new InMemoryQueue())));
+$application = static fn () => App::builder($database, new Jobs(new InMemoryQueue()));
+RouteCommands::register($cli, $application);
+\Shirakaba\OpenApi\OpenApiCommand::register(
+    $cli,
+    $application,
+    static fn () => new \Shirakaba\OpenApi\Generator(new \Shirakaba\OpenApi\Info('Evaluation app', '1.0')),
+);
 EntityCommands::register($cli, static fn (): array => Schema::entities(), static fn () => $database->connect()->reader());
 
 exit($cli->build()->run($argv));

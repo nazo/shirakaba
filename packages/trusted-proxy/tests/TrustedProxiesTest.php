@@ -48,7 +48,7 @@ final class TrustedProxiesTest extends TestCase
         new TrustedProxies(['10.0.0.0/8', '2001:db8::/32'], $trusted)->process($request, $seen);
         self::assertNotNull($seen->request);
 
-        return [(string) $seen->request->getUri(), ClientAddress::of($seen->request)];
+        return [(string) $seen->request->getUri(), ClientAddress::from($seen->request)];
     }
 
     public function testUntrustedPeerChangesNothing(): void

@@ -11,7 +11,9 @@ require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 $root = dirname(__DIR__, 3);
 $docs = $root . '/packages/docs';
-file_put_contents($docs . '/api.md', ApiIndex::generate($root . '/packages'));
+$types = ApiIndex::catalogue($root . '/packages');
+file_put_contents($docs . '/api.json', json_encode($types, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n");
+file_put_contents($docs . '/api.md', ApiIndex::markdown($types));
 file_put_contents($docs . '/llms.txt', LlmsTxt::index($docs));
 file_put_contents($docs . '/llms-full.txt', LlmsTxt::full($docs));
-fwrite(STDOUT, "Wrote packages/docs/api.md, llms.txt and llms-full.txt\n");
+fwrite(STDOUT, "Wrote packages/docs/api.json, api.md, llms.txt and llms-full.txt\n");

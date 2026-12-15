@@ -58,7 +58,7 @@ final class SchemaDiffTest extends TestCase
         }
 
         $class = 'CreateBlog' . bin2hex(random_bytes(4));
-        $source = SchemaDiff::migration(self::ENTITIES, $db, $class, 'Shirakaba\Orm\Tests\Generated');
+        $source = SchemaDiff::migration(self::ENTITIES, $class, $db, 'Shirakaba\Orm\Tests\Generated');
         self::assertNotNull($source);
         self::assertStringContainsString("\$table->foreign('author_id')->references('orm_authors', 'id');", $source);
         self::assertLessThan(strpos($source, "create('orm_posts'"), strpos($source, "create('orm_authors'"), 'Referenced tables come first.');
@@ -72,12 +72,12 @@ final class SchemaDiffTest extends TestCase
         new Migrator($connection, ['001' => self::migration($source, $class)])->migrate();
 
         self::assertSame([], SchemaCheck::entities(self::ENTITIES, $db));
-        self::assertNull(SchemaDiff::migration(self::ENTITIES, $db, 'Nothing'), 'A second diff finds nothing.');
+        self::assertNull(SchemaDiff::migration(self::ENTITIES, 'Nothing', $db), 'A second diff finds nothing.');
 
         $db->execute('DROP TABLE orm_post_tags');
         $db->execute('DROP TABLE orm_tags');
         $db->execute('CREATE TABLE orm_tags (id INTEGER PRIMARY KEY)');
-        $alter = SchemaDiff::migration([Tag::class], $db, 'AddName');
+        $alter = SchemaDiff::migration([Tag::class], 'AddName', $db);
         self::assertNotNull($alter);
         self::assertStringContainsString(
             "\$schema->alter('orm_tags', static function (Blueprint \$table): void {\n            \$table->string('name');",

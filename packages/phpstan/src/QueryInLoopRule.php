@@ -68,6 +68,7 @@ final readonly class QueryInLoopRule implements Rule
                 if ($reader->isSuperTypeOf($scope->getType($expression))->yes()) {
                     $errors[] = RuleErrorBuilder::message('A database query runs once per loop iteration (N+1); load the rows in one query with whereIn() or with().')
                         ->identifier('shirakaba.queryInLoop')
+                        ->tip('See vendor/shirakaba/docs/fixes/shirakaba.queryInLoop.md')
                         ->line($call->getStartLine())
                         ->build();
                     break;

@@ -34,8 +34,8 @@ final class EntityErrorsTest extends TestCase
         $database->connect()->writer()->execute('CREATE TABLE bridge_shelves (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)');
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
-        $app->get('/shelves/{id}', static fn (#[Path] int $id, #[Db] Reader $db): Text => new Text(Entities::get(Shelf::class, $id, $db)->name));
-        $app->get('/stale', static fn (): Text => throw StaleEntity::of('shelf'));
+        $app->get('/shelves/{id}', static fn (#[Path] int $id, #[Db] Reader $db): Text => new Text(Entities::get(Shelf::class, $id, $db)->name))->public();
+        $app->get('/stale', static fn (): Text => throw StaleEntity::of('shelf'))->public();
 
         return new TestClient($app->build());
     }

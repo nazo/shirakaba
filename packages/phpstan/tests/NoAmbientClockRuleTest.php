@@ -16,6 +16,8 @@ final class NoAmbientClockRuleTest extends RuleTestCase
     /** @var list<string> */
     private array $patterns = ['#/packages/[^/]+/src/#'];
 
+    private const string TIP = 'See vendor/shirakaba/docs/fixes/shirakaba.ambientClock.md';
+
     protected function getRule(): Rule
     {
         return new NoAmbientClockRule($this->patterns);
@@ -25,14 +27,14 @@ final class NoAmbientClockRuleTest extends RuleTestCase
     {
         $suffix = ' reads the wall clock; ask a Psr\Clock\ClockInterface instead.';
         $this->analyse([__DIR__ . '/data/packages/demo/src/AmbientClock.php'], [
-            ['time()' . $suffix, 14],
-            ['microtime()' . $suffix, 15],
-            ['date()' . $suffix, 16],
-            ['strtotime()' . $suffix, 17],
-            ['new DateTimeImmutable()' . $suffix, 18],
-            ['new DateTime()' . $suffix, 19],
-            ['date_create_immutable()' . $suffix, 20],
-            ['new DateTimeImmutable()' . $suffix, 21],
+            ['time()' . $suffix, 14, self::TIP],
+            ['microtime()' . $suffix, 15, self::TIP],
+            ['date()' . $suffix, 16, self::TIP],
+            ['strtotime()' . $suffix, 17, self::TIP],
+            ['new DateTimeImmutable()' . $suffix, 18, self::TIP],
+            ['new DateTime()' . $suffix, 19, self::TIP],
+            ['date_create_immutable()' . $suffix, 20, self::TIP],
+            ['new DateTimeImmutable()' . $suffix, 21, self::TIP],
         ]);
     }
 

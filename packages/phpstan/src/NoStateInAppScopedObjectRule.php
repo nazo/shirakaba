@@ -76,6 +76,7 @@ final readonly class NoStateInAppScopedObjectRule implements Rule
                         $class->getDisplayName(),
                     ))
                         ->identifier('shirakaba.appScopedState')
+                        ->tip('See vendor/shirakaba/docs/fixes/shirakaba.appScopedState.md')
                         ->build(),
                 ];
             }

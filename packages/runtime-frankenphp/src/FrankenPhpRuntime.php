@@ -37,6 +37,7 @@ final readonly class FrankenPhpRuntime
 
     /** @var Closure(): ServerRequestInterface */
     private Closure $requestFactory;
+    private bool $worker;
 
     /**
      * @param positive-int $maxRequests
@@ -52,6 +53,7 @@ final readonly class FrankenPhpRuntime
         $this->emitter = $emitter ?? new SapiEmitter();
         // Decided once: FRANKENPHP_WORKER is only visible before the first request.
         $worker = self::inWorkerMode();
+        $this->worker = $worker || $handleRequest !== null;
         $this->handleRequest = $handleRequest ?? static fn (Closure $handler): bool => self::frankenphp($handler, $worker);
         $this->requestFactory = $requestFactory ?? ServerRequestBuilder::fromSuperglobals(...);
     }
@@ -97,7 +99,7 @@ final readonly class FrankenPhpRuntime
         try {
             $cancellation = new Cancellation();
             $response = $application instanceof Application
-                ? $application->handleWith($request, new RequestOptions($cancellation))
+                ? $application->handleWith($request, new RequestOptions($cancellation, worker: $this->worker))
                 : $application->handle($request);
             $this->emitter->emit($response, static fn () => $cancellation->request('The client disconnected.'));
         } finally {

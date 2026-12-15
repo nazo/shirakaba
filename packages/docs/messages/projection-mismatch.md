@@ -1,5 +1,7 @@
 # projection-mismatch: the projection does not match the requested relations
 
+Repair: decision.
+
 `into(Projection::class)` fills the projection's constructor ([database](../design/08-database.md)):
 
 - a parameter typed with the entity class receives the entity;
@@ -44,7 +46,7 @@ final readonly class NoteView
 
 $views = Entities::query(Note::class)
     ->with('user', 'files')
-    ->into(NoteView::class, $db, static fn (array $notes): array => array_map(
+    ->projectAll(NoteView::class, $db, static fn (array $notes): array => array_map(
         static fn (Note $note): array => ['reactions' => $counts[$note->id] ?? []],
         $notes,
     ));

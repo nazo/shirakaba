@@ -23,8 +23,8 @@ final class UnionSchemaTest extends TestCase
     private static function schemas(): array
     {
         $app = new AppBuilder();
-        $app->get('/activities', #[JsonResponse(200, Activity::class, list: true)] static fn (): Json => new Json([]));
-        $app->post('/activities', #[JsonResponse(201, Activity::class)] static fn (#[JsonBody] Activity $input): Json => new Json($input, 201));
+        $app->get('/activities', #[JsonResponse(200, Activity::class, list: true)] static fn (): Json => new Json([]))->public();
+        $app->post('/activities', #[JsonResponse(201, Activity::class)] static fn (#[JsonBody] Activity $input): Json => new Json($input, 201))->public();
         $json = json_decode(
             new Generator(new Info('Activities', '1'))
                 ->generate($app->describe())

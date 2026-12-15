@@ -22,14 +22,14 @@ use Shirakaba\Query\Update;
 use Shirakaba\Time\SystemClock;
 
 /**
- * Reads and explicit writes of entities (design/08-database.md). There is no unit of work: every write
- * is one statement the caller asks for, and entities are immutable values.
+ * Reads and explicit writes of entities (design/08-database.md). There is no unit of work: the caller
+ * requests each write explicitly, and entities are immutable values.
  *
  *     $task = Entities::get(Task::class, $id, $reader);
  *     $task = Entities::insert(new Task(null, 'Write docs'), $writer);
  *     $task = Entities::update(Entities::change($task, ['done' => true]), $writer);
  *     Entities::patch(Task::class, $id, ['done' => true], $writer);
- *     $view = Entities::into($task, TaskView::class);
+ *     $view = Entities::project($task, TaskView::class);
  */
 final readonly class Entities
 {
@@ -58,7 +58,7 @@ final readonly class Entities
             $query = $query->where($property, '=', $value);
         }
 
-        return $query->first($db);
+        return $query->fetchOne($db);
     }
 
     /**
@@ -92,7 +92,7 @@ final readonly class Entities
     public static function insert(object $entity, Writer $db, ClockInterface $clock = new SystemClock(), array $scopes = []): object
     {
         $map = EntityMap::of($entity::class);
-        self::checkInsert($map, $entity, $scopes);
+        self::checkWrite($map, $entity, $scopes, inserting: true);
         $entity = self::stamp($map, $entity, $clock, inserting: true);
         $values = $map->dehydrate($entity);
         $generated = [];
@@ -142,7 +142,7 @@ final readonly class Entities
             if ($entity::class !== $map->class) {
                 throw new LogicException('insertAll() takes entities of one class.');
             }
-            self::checkInsert($map, $entity, $scopes);
+            self::checkWrite($map, $entity, $scopes, inserting: true);
             $values = $map->dehydrate(self::stamp($map, $entity, $clock, inserting: true));
             foreach ($map->fields as $field) {
                 if ($field->generated && ($values[$field->column] ?? null) === null) {
@@ -165,12 +165,12 @@ final readonly class Entities
      * @throws ScopeMissing
      * @throws ScopeViolation
      */
-    private static function checkInsert(EntityMap $map, object $entity, array $scopes): void
+    private static function checkWrite(EntityMap $map, object $entity, array $scopes, bool $inserting = false): void
     {
         foreach ($map->requiredScopes as $required) {
             $given = array_values(array_filter($scopes, static fn (Scope $scope): bool => $scope instanceof $required));
             if ($given === []) {
-                throw ScopeMissing::onInsert($map->class, $required);
+                throw $inserting ? ScopeMissing::onInsert($map->class, $required) : ScopeMissing::of($map->class, $required);
             }
         }
         foreach ($scopes as $scope) {
@@ -196,12 +196,14 @@ final readonly class Entities
      * @return T
      * @throws StaleEntity
      * @throws ScopeMissing
+     * @throws ScopeViolation when the proposed entity falls outside its scope
      * @throws DatabaseError
      */
     public static function update(object $entity, Writer $db, ClockInterface $clock = new SystemClock(), array $scopes = []): object
     {
         $map = EntityMap::of($entity::class);
         $entity = self::stamp($map, $entity, $clock, inserting: false);
+        self::checkWrite($map, $entity, $scopes);
         $values = $map->dehydrate($entity);
         $assignments = [];
         foreach ($map->fields as $field) {
@@ -231,14 +233,14 @@ final readonly class Entities
     }
 
     /**
-     * Writes only the named properties of one row, without loading it. Scopes apply as in
-     * update().
+     * Writes only the named properties. A scope with an admission check needs the current row.
      *
      * @param class-string $class
      * @param array<string, mixed> $changes property => value
      * @param list<Scope> $scopes
      * @return int affected rows (on MySQL, rows actually changed)
      * @throws ScopeMissing
+     * @throws ScopeViolation when the proposed entity falls outside its scope
      * @throws DatabaseError
      */
     public static function patch(string $class, mixed $id, array $changes, Writer $db, ClockInterface $clock = new SystemClock(), array $scopes = []): int
@@ -247,7 +249,22 @@ final readonly class Entities
             return 0;
         }
 
-        return self::byKey(EntityMap::of($class), $id, $scopes)->update($changes, $db, $clock);
+        $map = EntityMap::of($class);
+        $query = self::byKey($map, $id, $scopes);
+        if (!array_any($scopes, static fn (Scope $scope): bool => $scope instanceof ScopeOnInsert)) {
+            return $query->updateAll($changes, $db, $clock);
+        }
+
+        // Keep the row stable between checking the proposed entity and writing the patch.
+        return $db->transaction(static function (Writer $db) use ($query, $changes, $scopes, $map, $clock): int {
+            $current = $query->forUpdate()->fetchOne($db);
+            if ($current === null) {
+                return 0;
+            }
+            self::checkWrite($map, self::change($current, $changes), $scopes);
+
+            return $query->updateAll($changes, $db, $clock);
+        });
     }
 
     /**
@@ -285,7 +302,7 @@ final readonly class Entities
             throw new LogicException(sprintf('%s is not #[SoftDelete].', $map->class));
         }
 
-        return self::byKey($map, self::idOf($map, $entity), $scopes)->withoutScope(NotDeleted::class)->update([$map->softDelete => null], $db, $clock) > 0;
+        return self::byKey($map, self::idOf($map, $entity), $scopes)->withoutScope(NotDeleted::class)->updateAll([$map->softDelete => null], $db, $clock) > 0;
     }
 
     /**
@@ -305,7 +322,7 @@ final readonly class Entities
         if ($version !== null) {
             $query = $query->where($version->property, '=', EntityMap::property($entity, $version->property));
         }
-        $deleted = $query->forceDelete($db);
+        $deleted = $query->forceDeleteAll($db);
         if ($deleted === 0 && $version !== null) {
             throw StaleEntity::of($map->label);
         }
@@ -391,7 +408,7 @@ final readonly class Entities
      * (and optionally the entity itself). A generated key or timestamp that is still null
      * fails here when the parameter is not nullable, so the DTO can declare `int $id`.
      *
-     *     return new Json(Entities::into(Entities::insert($todo, $writer), TodoView::class));
+     *     return new Json(Entities::project(Entities::insert($todo, $writer), TodoView::class));
      *
      * #[Computed] parameters take their values from $computed.
      *
@@ -401,7 +418,7 @@ final readonly class Entities
      * @return P
      * @throws MappingError when the projection does not match the entity or the computed values
      */
-    public static function into(object $entity, string $projection, array $computed = []): object
+    public static function project(object $entity, string $projection, array $computed = []): object
     {
         /** @var P */
         return Projection::plan($projection, EntityMap::of($entity::class), [])->assemble($entity, [], $computed);

@@ -123,3 +123,10 @@ mention) would otherwise be one DTO with every field nullable, which clients can
 The tests validate a generated document against the official OpenAPI 3.1 schema with
 `opis/json-schema` (development only), in its spec-compliant mode and with a static reference in
 place of the schema's `$dynamicRef`, which the validator resolves to the wrong anchor.
+
+## Access metadata
+
+Each documented operation carries `x-shirakaba-access`. Required bearer identity and
+optional bearer identity differ in whether anonymous requests are allowed. Inspect the
+generated 401 and 403 responses alongside the access declaration. Custom middleware
+must enforce its own policy. The specification cannot prove tenant isolation.

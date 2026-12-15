@@ -80,7 +80,11 @@ final readonly class Console
         } catch (RequestCancelled) {
             return self::INTERRUPTED;
         } catch (Throwable $e) {
-            $output->error(sprintf('%s: %s', $e::class, $e->getMessage()));
+            $causes = [];
+            for ($cause = $e; $cause !== null; $cause = $cause->getPrevious()) {
+                array_unshift($causes, sprintf('%s: %s', $cause::class, $cause->getMessage()));
+            }
+            $output->error(implode("\n", $causes));
             if ($verbose) {
                 $output->error($e->getTraceAsString());
             }

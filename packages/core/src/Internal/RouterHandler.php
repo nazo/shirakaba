@@ -49,7 +49,7 @@ final readonly class RouterHandler implements RequestHandlerInterface
         }
 
         $route = $result->route;
-        $scope = RequestScope::of($request);
+        $scope = RequestScope::from($request);
         $scope->observation()->matched(new RouteSummary($route->method, $route->template->template, $route->name));
 
         try {

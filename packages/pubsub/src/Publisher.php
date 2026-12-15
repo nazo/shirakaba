@@ -20,5 +20,5 @@ interface Publisher
      * @throws DatabaseError when sending fails
      * @phpstan-impure io.db
      */
-    public function publish(Writer $db, string $channel, string $payload): void;
+    public function publish(string $channel, string $payload, Writer $db): void;
 }

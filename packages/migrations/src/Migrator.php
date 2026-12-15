@@ -134,7 +134,7 @@ final readonly class Migrator
     {
         $work = static function (Writer $db) use ($statements, $record): void {
             foreach ($statements as $statement) {
-                $db->execute($statement);
+                $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($statement));
             }
             $record($db);
         };
@@ -158,11 +158,11 @@ final readonly class Migrator
             'pgsql' => 'TIMESTAMPTZ(6)',
             default => 'TEXT',
         };
-        $db->execute(sprintf(
+        $db->execute(new \Shirakaba\Database\Internal\GeneratedSql(sprintf(
             'CREATE TABLE IF NOT EXISTS %s (id VARCHAR(191) NOT NULL PRIMARY KEY, applied_at %s NULL)',
             $db->dialect()->quoteIdentifier(self::TABLE),
             $instant,
-        ));
+        )));
         $applied = [];
         foreach (array_column(Select::from(self::TABLE)->columns('id')->fetchAll($db), 'id') as $id) {
             if (is_string($id)) {

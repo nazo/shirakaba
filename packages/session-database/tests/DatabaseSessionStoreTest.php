@@ -89,15 +89,15 @@ final class DatabaseSessionStoreTest extends TestCase
         self::migrate($database);
         $client = static function () use ($database): TestClient {
             $app = new AppBuilder();
-            $app->middleware(new SessionMiddleware(new DatabaseSessionStore($database)));
+            $app->middleware(new SessionMiddleware(new DatabaseSessionStore($database), csrf: new \Shirakaba\Session\CsrfProtection([])));
             $app->get('/count', static function (RequestScope $scope): Text {
-                $session = Session::of($scope);
-                $count = $session->get('count', 0);
+                $session = Session::in($scope);
+                $count = $session->value('count', 0);
                 $next = is_int($count) ? $count + 1 : 1;
                 $session->set('count', $next);
 
                 return new Text((string) $next);
-            });
+            })->public();
 
             return new TestClient($app->build());
         };
@@ -119,9 +119,9 @@ final class DatabaseSessionStoreTest extends TestCase
     {
         self::migrate($database);
         $app = new AppBuilder();
-        $app->middleware(new SessionMiddleware(new DatabaseSessionStore($database)));
+        $app->middleware(new SessionMiddleware(new DatabaseSessionStore($database), csrf: new \Shirakaba\Session\CsrfProtection([])));
         $app->post('/fail', static function (RequestScope $scope) use ($database): Text {
-            Session::of($scope)->set('user', 'alice');
+            Session::in($scope)->set('user', 'alice');
             try {
                 RequestDatabase::writer($database, $scope)->transaction(static function (Writer $db): never {
                     $db->execute('DELETE FROM shirakaba_sessions');
@@ -132,8 +132,8 @@ final class DatabaseSessionStoreTest extends TestCase
             }
 
             return new Text('ok');
-        });
-        $id = self::sessionId(new TestClient($app->build())->post('/fail'));
+        })->public();
+        $id = self::sessionId(new TestClient($app->build())->post('/fail', '', ['Sec-Fetch-Site' => 'same-origin']));
 
         self::assertNotNull($id);
         self::assertEquals(1, $database->connect()->reader()->fetchValue('SELECT COUNT(*) FROM shirakaba_sessions'));

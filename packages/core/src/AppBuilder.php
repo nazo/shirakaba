@@ -31,7 +31,7 @@ use Shirakaba\Http\Message\HttpFactory;
  * routes. build() validates everything and returns an immutable Application.
  *
  *     $app = new AppBuilder();
- *     $app->get('/users/{id}', show_user(...));
+ *     $app->get('/users/{id}', show_user(...))->public();
  *     $app->group('/admin', function (RouteGroup $admin) use ($auth): void {
  *         $admin->middleware($auth);
  *         $admin->get('/stats', stats(...));
@@ -213,7 +213,7 @@ final class AppBuilder
         $names = [];
         foreach ($this->routes->flatten() as ['route' => $definition, 'path' => $path, 'middleware' => $middleware]) {
             $template = PathTemplate::parse($path);
-            $name = $definition->getName();
+            $name = $definition->routeName();
             if ($name !== null) {
                 if (isset($names[$name])) {
                     throw new InvalidApplication(sprintf('The route name "%s" is used by "%s" and "%s".', $name, $names[$name], $path));
@@ -221,6 +221,7 @@ final class AppBuilder
                 $names[$name] = $path;
             }
 
+            $access = $definition->access([...$this->middleware, ...$middleware], $path);
             foreach ($definition->methods as $method) {
                 $label = $method . ' ' . $path;
                 if ($lazy) {
@@ -254,6 +255,8 @@ final class AppBuilder
                     ],
                     $definition->isDocumented(),
                     RouteDescription::handlerName($definition->handler),
+                    $access,
+                    array_map(static fn (MiddlewareInterface $layer): string => $layer::class, [...$this->middleware, ...$middleware]),
                 );
             }
         }

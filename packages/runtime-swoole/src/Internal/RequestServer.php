@@ -62,7 +62,7 @@ final readonly class RequestServer
         $cancellation = new Cancellation();
         try {
             $response = $this->application instanceof Application
-                ? $this->application->handleWith($request, new RequestOptions($cancellation))
+                ? $this->application->handleWith($request, new RequestOptions($cancellation, worker: true))
                 : $this->application->handle($request);
         } catch (Throwable $e) {
             ($this->onError)($e);

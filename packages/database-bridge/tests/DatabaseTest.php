@@ -60,13 +60,13 @@ final class DatabaseTest extends TestCase
                 static fn (array $row): string => is_string($row['body'] ?? null) ? $row['body'] : '?',
                 $db->fetchAll('SELECT body FROM notes ORDER BY id'),
             ))),
-        );
-        $app->get('/count', static fn (#[Db] Reader $db): Text => new Text(var_export($db->fetchValue('SELECT COUNT(*) FROM notes'), true)));
+        )->public();
+        $app->get('/count', static fn (#[Db] Reader $db): Text => new Text(var_export($db->fetchValue('SELECT COUNT(*) FROM notes'), true)))->public();
         $app->post('/notes', static function (#[Db] Writer $db): Text {
             $db->execute('INSERT INTO notes (body) VALUES (?)', ['hello']);
 
             return new Text($db->lastInsertId());
-        });
+        })->public();
         $app->post(
             '/fail',
             static fn (#[Db] Writer $db): Text => new Text((string) $db->transaction(static function (Writer $db): int {
@@ -74,15 +74,15 @@ final class DatabaseTest extends TestCase
 
                 return $inserted === 1 ? throw new LogicException('rolled back') : $inserted;
             })),
-        );
+        )->public();
         $app->post('/abandon', static function (RequestScope $scope): Text {
             $pdo = RequestDatabase::connection($scope->get(Database::class), $scope)->pdo;
             $pdo->beginTransaction();
             $pdo->exec("INSERT INTO notes (body) VALUES ('abandoned')");
 
             return new Text('left a transaction open');
-        });
-        $app->get('/static', static fn (): Text => new Text('no database'));
+        })->public();
+        $app->get('/static', static fn (): Text => new Text('no database'))->public();
 
         return new TestClient($app->build());
     }
@@ -123,7 +123,7 @@ final class DatabaseTest extends TestCase
     public function testDbParametersAreInternalInDescriptions(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (#[Db] Reader $db): Text => new Text(''));
+        $app->get('/', static fn (#[Db] Reader $db): Text => new Text(''))->public();
 
         self::assertSame(ParameterDescription::INTERNAL, ($app->describe()->routes[0]->parameters[0] ?? null)?->source);
     }
@@ -131,7 +131,7 @@ final class DatabaseTest extends TestCase
     public function testDbNeedsReaderOrWriter(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (#[Db] PDO $db): Text => new Text(''));
+        $app->get('/', static fn (#[Db] PDO $db): Text => new Text(''))->public();
 
         $this->expectException(InvalidApplication::class);
         $app->build();

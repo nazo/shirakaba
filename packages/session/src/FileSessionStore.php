@@ -27,6 +27,7 @@ final readonly class FileSessionStore implements SessionStore
     public function __construct(
         private string $directory,
         private ClockInterface $clock = new SystemClock(),
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {
         if (!is_dir($directory)) {
             throw new InvalidArgumentException(sprintf('The session directory "%s" does not exist.', $directory));
@@ -66,7 +67,7 @@ final readonly class FileSessionStore implements SessionStore
     {
         $file = $this->file($id);
         $contents = JsonData::encode(['expires' => $this->clock->now()->getTimestamp() + $lifetime, 'data' => $data]);
-        $temporary = $file . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        $temporary = $file . '.' . bin2hex($this->random->getBytes(8)) . '.tmp';
         // Mode "x" refuses an existing file; chmod() runs before any data is written.
         $handle = @fopen($temporary, 'x');
         if ($handle === false) {

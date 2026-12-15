@@ -66,13 +66,16 @@ final class LoggingTest extends TestCase
                 return $time;
             },
         ));
-        $app->get('/users/{id}', static fn (#[Path] int $id): Text => $id === 0 ? throw HttpFailure::notFound('No user 0.') : new Text('user'));
-        $app->get('/boom', static fn (): Text => throw new LogicException('database password was wrong', previous: new RuntimeException('connection refused')));
+        $app->get('/users/{id}', static fn (#[Path] int $id): Text => $id === 0 ? throw HttpFailure::notFound('No user 0.') : new Text('user'))->public();
+        $app->get(
+            '/boom',
+            static fn (): Text => throw new LogicException('database password was wrong', previous: new RuntimeException('connection refused')),
+        )->public();
         $app->get('/cleanup', static function (RequestScope $scope): Text {
             $scope->defer(static fn () => throw new RuntimeException('lock not released'));
 
             return new Text('ok');
-        });
+        })->public();
 
         return new TestClient($app->build());
     }
@@ -131,7 +134,7 @@ final class LoggingTest extends TestCase
             $scope->record(new TestEvent('db.statement', 0.003));
 
             return new Text('ok');
-        });
+        })->public();
         new TestClient($app->build())->get('/');
         $record = $this->records()[0] ?? [];
 

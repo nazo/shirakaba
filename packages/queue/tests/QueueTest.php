@@ -217,6 +217,31 @@ final class QueueTest extends TestCase
         self::assertSame([], $queue->failed());
     }
 
+    public function testWelcomeRetryReusesTheProviderKeyAfterALostResponse(): void
+    {
+        $clock = new FrozenClock();
+        $jobs = new Jobs(new InMemoryQueue($clock));
+        $sent = new ArrayObject();
+        $attempts = new ArrayObject();
+        $jobs->handle(SendWelcome::class, static function (SendWelcome $job) use ($attempts, $sent): void {
+            $key = 'welcome-' . $job->userId;
+            $attempts->append($key);
+            if (!$sent->offsetExists($key)) {
+                $sent[$key] = $job->email;
+                throw new RuntimeException('Provider accepted the mail but the response was lost.');
+            }
+        });
+        $db = new Database(static fn (): \PDO => new \PDO('sqlite::memory:'))->connect()->writer();
+        $jobs->push(new SendWelcome(42, 'ada@example.org'), $db);
+        $runner = new JobRunner($jobs, new RetryPolicy(jitter: 0.0));
+        $first = $runner->runNext();
+        $clock->advance(10);
+        $retry = $runner->runNext();
+        self::assertSame([JobOutcome::Retried, JobOutcome::Succeeded], [$first[1] ?? null, $retry[1] ?? null]);
+        self::assertSame(['welcome-42', 'welcome-42'], $attempts->getArrayCopy());
+        self::assertSame(['welcome-42' => 'ada@example.org'], $sent->getArrayCopy());
+    }
+
     public function testInMemoryQueueWaitsForCommit(): void
     {
         $db = new Database(static fn (): \PDO => new \PDO('sqlite::memory:'))->connect()->writer();

@@ -52,6 +52,8 @@ jobs:
       SHIRAKABA_TEST_PGSQL_PASSWORD: shirakaba
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.5'
@@ -98,6 +100,24 @@ jobs:
           done
           exit 1
       - run: composer check
+      - run: python3 -B tools/evals/test_runner.py
+      - run: python3 -B tools/evals/teams.py
+      - name: Compare Teams verification conditions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            echo "::notice::Initial push has no comparison commit"
+          else
+            git rev-parse --verify "$BASE^{commit}"
+            if git cat-file -e "$BASE:templates/teams/tools/compare.php"; then
+              git show "$BASE:templates/teams/tools/compare.php" > "$RUNNER_TEMP/compare.php"
+              php "$RUNNER_TEMP/compare.php" "$BASE" HEAD templates/teams
+            else
+              php templates/teams/tools/compare.php "$BASE" HEAD templates/teams
+            fi
+          fi
+      - run: COMPOSER_PROCESS_TIMEOUT=1200 composer evals:reference -- --variant=both --controls
 
   standalone:
     name: Standalone packages

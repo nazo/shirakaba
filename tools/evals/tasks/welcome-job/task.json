@@ -1,0 +1,11 @@
+{
+    "level": 2,
+    "allowed": [
+        "src/App.php",
+        "src/Background.php",
+        "src/NewUser.php",
+        "src/SendWelcome.php",
+        "src/UserView.php",
+        "tests/*Test.php"
+    ]
+}

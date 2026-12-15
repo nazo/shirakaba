@@ -18,7 +18,7 @@ use Shirakaba\Time\SystemClock;
  * Keeps sessions in Redis, shared by every instance and removed by Redis when they
  * expire, so no scheduled job is needed:
  *
- *     $app->middleware(new SessionMiddleware(new RedisSessionStore(RedisClient::fromUrl($url))));
+ *     $app->middleware(new SessionMiddleware(new RedisSessionStore(RedisClient::fromUrl($url)), csrf: new \Shirakaba\Session\CsrfProtection([])));
  *
  * Keys are the prefix and the SHA-256 hash of the session ID, never the ID itself; values are
  * JSON with the expiry, which is also checked on load, so the application's clock decides as

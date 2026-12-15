@@ -53,13 +53,14 @@ final readonly class Database
     public function __construct(
         private Closure $connect,
         private ?Dialect $dialect = null,
-        private bool $reuse = false,
+        public bool $reuse = false,
         float $maxIdleSeconds = 300.0,
         float $maxLifetimeSeconds = 3600.0,
         int $maxUses = 10_000,
         public ?Database $replica = null,
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
     ) {
-        $this->pool = new ConnectionPool($maxIdleSeconds, $maxLifetimeSeconds, $maxUses);
+        $this->pool = new ConnectionPool($maxIdleSeconds, $maxLifetimeSeconds, $maxUses, monotonic: $monotonic);
     }
 
     /**
@@ -74,14 +75,14 @@ final readonly class Database
     {
         $idle = $this->reuse ? $this->pool->take() : null;
         if ($idle === null) {
-            $started = hrtime(true);
+            $started = $this->monotonic->nanoseconds();
             $connection = $this->open($events, true);
-            $opened = hrtime(true);
+            $opened = $this->monotonic->nanoseconds();
             $uses = 0;
             $events?->record(new ConnectionLeased(false, ($opened - $started) / 1e9, $connection->dialect->name()));
         } else {
             [$pdo, $dialect, $opened, $uses] = $idle;
-            $connection = new Connection($pdo, $dialect, $events, true);
+            $connection = new Connection($pdo, $dialect, $events, true, $this->monotonic);
             $events?->record(new ConnectionLeased(true, 0.0, $dialect->name(), $uses));
         }
 
@@ -118,6 +119,6 @@ final readonly class Database
             throw $this->dialect?->classify($e) ?? new DatabaseError($e);
         }
 
-        return new Connection($pdo, $dialect, $events, $leased);
+        return new Connection($pdo, $dialect, $events, $leased, $this->monotonic);
     }
 }

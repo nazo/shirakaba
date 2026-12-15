@@ -39,6 +39,37 @@ final class HttpClientTest extends TestCase
     private static $server = null;
     private static int $port = 0;
 
+    public function testScriptedRedirectSharesTheTimeout(): void
+    {
+        $clock = new \Shirakaba\Time\FrozenClock();
+        $factory = new HttpFactory();
+        $client = new HttpClient(
+            new HttpClientOptions(timeout: 1.0),
+            new class implements Resolver {
+                public function resolve(string $host): array
+                {
+                    return ['8.8.8.8'];
+                }
+            },
+            monotonic: $clock,
+            transport: static function (RequestInterface $request, string $address, float $remaining) use (
+                $clock,
+                $factory,
+            ): \Psr\Http\Message\ResponseInterface {
+                self::assertSame('8.8.8.8', $address);
+                $clock->sleep(600_000);
+                if ($request->getUri()->getPath() === '/first') {
+                    return $factory->createResponse(302)->withHeader('Location', '/next');
+                }
+                self::assertSame(0.4, $remaining);
+
+                return $factory->createResponse(200);
+            },
+        );
+        $this->expectException(NetworkError::class);
+        $client->sendRequest($factory->createRequest('GET', 'https://example.org/first'));
+    }
+
     public static function setUpBeforeClass(): void
     {
         $socket = stream_socket_server('tcp://127.0.0.1:0');
@@ -316,10 +347,10 @@ final class HttpClientTest extends TestCase
         self::assertSame($public, Addresses::isPublic($address));
     }
 
-    public function testReportsToTheRequestAndStopsWhenItIsCancelled(): void
+    /** @param \ArrayObject<int, Event> $events */
+    private static function observer(\ArrayObject $events): Observer
     {
-        $events = new \ArrayObject();
-        $observer = new class($events) implements Observer {
+        return new class($events) implements Observer {
             /** @param \ArrayObject<int, Event> $events */
             public function __construct(private \ArrayObject $events) {}
 
@@ -346,6 +377,48 @@ final class HttpClientTest extends TestCase
                 };
             }
         };
+    }
+
+    public function testScriptedFailuresHaveTheSameTimingAndCancellationContract(): void
+    {
+        foreach (['network', 'cancelled', 'timeout', 'response_too_large'] as $failure) {
+            $events = new \ArrayObject();
+            $clock = new \Shirakaba\Time\FrozenClock();
+            $cancel = new Cancellation();
+            $client = new HttpClient(
+                new HttpClientOptions(timeout: 0.25, maxResponseBytes: 3),
+                self::resolver(['example.org' => ['8.8.8.8']]),
+                monotonic: $clock,
+                transport: static function (RequestInterface $request) use ($clock, $cancel, $failure): \Psr\Http\Message\ResponseInterface {
+                    $clock->sleep($failure === 'timeout' ? 250_000 : 125_000);
+                    if ($failure === 'network') {
+                        throw new NetworkError('offline', $request);
+                    }
+                    if ($failure === 'cancelled') {
+                        $cancel->request();
+                    }
+                    $factory = new HttpFactory();
+
+                    return $factory->createResponse()->withBody($factory->createStream('body'));
+                },
+            );
+            $error = ScopedWork::run([self::observer($events)], 'TEST', 'http', $cancel, static function (RequestScope $scope) use ($client): void {
+                $client->in($scope)->sendRequest(self::request('GET', 'https://example.org/'));
+            });
+            self::assertInstanceOf(\Psr\Http\Client\ClientExceptionInterface::class, $error);
+            self::assertSame($failure === 'cancelled', $error instanceof RequestCancelled);
+            self::assertCount(1, $events);
+            $event = $events[0] ?? null;
+            self::assertInstanceOf(HttpRequestSent::class, $event);
+            self::assertSame($failure, $event->error);
+            self::assertSame($failure === 'timeout' ? 0.25 : 0.125, $event->duration());
+        }
+    }
+
+    public function testReportsToTheRequestAndStopsWhenItIsCancelled(): void
+    {
+        $events = new \ArrayObject();
+        $observer = self::observer($events);
         $cancellation = new Cancellation();
         $error = ScopedWork::run([$observer], 'TEST', 'http', $cancellation, static function (RequestScope $scope) use ($cancellation): void {
             $client = self::local()->in($scope);

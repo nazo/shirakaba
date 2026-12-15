@@ -72,7 +72,7 @@ final class JsonUnionTest extends TestCase
     private static function client(): TestClient
     {
         $app = new AppBuilder();
-        $app->post('/notifications', static fn (#[JsonBody] Notification $input): Json => new Json($input));
+        $app->post('/notifications', static fn (#[JsonBody] Notification $input): Json => new Json($input))->public();
 
         return new TestClient($app->build());
     }

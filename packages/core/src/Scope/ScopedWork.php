@@ -27,6 +27,7 @@ final readonly class ScopedWork
      * @param array<string, string> $propagation W3C propagation headers to continue a trace
      * @param Closure(?Throwable): int|null $status the status reported to observers; 200 on
      *                                       success and 500 on failure by default
+     * @param (Closure(?Throwable): \Shirakaba\Core\Observe\Event)|null $finish final operation after cleanup, before reporting status
      * @return Throwable|null what the work threw
      */
     public static function run(
@@ -37,6 +38,7 @@ final readonly class ScopedWork
         Closure $work,
         array $propagation = [],
         ?Closure $status = null,
+        ?Closure $finish = null,
     ): ?Throwable {
         $observation = SafeObservation::begin($observers, new RequestSummary($kind, '1.1', $propagation));
         $observation->matched(new RouteSummary($kind, $name, $name));
@@ -50,6 +52,15 @@ final readonly class ScopedWork
             $observation->failed($e);
         } finally {
             $scope->close();
+        }
+        if ($finish !== null) {
+            try {
+                $observation->recorded($finish($error));
+            } catch (Throwable $failure) {
+                $observation->failed($failure);
+                $observation->responseReady(500);
+                throw $failure;
+            }
         }
         $observation->responseReady($status === null ? ($error === null ? 200 : 500) : $status($error));
 

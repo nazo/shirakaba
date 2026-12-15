@@ -23,7 +23,7 @@ use Shirakaba\Time\SystemClock;
  * Keeps sessions in the application's database, so every instance behind a load balancer sees
  * the same session and no instance needs a writable file system:
  *
- *     $app->middleware(new SessionMiddleware(new DatabaseSessionStore($database)));
+ *     $app->middleware(new SessionMiddleware(new DatabaseSessionStore($database), csrf: new \Shirakaba\Session\CsrfProtection([])));
  *
  * Rows are keyed by the SHA-256 hash of the session ID, never the ID itself, so whoever reads
  * the table (a backup, a replica, an injected query) cannot take over a session. Data is JSON,

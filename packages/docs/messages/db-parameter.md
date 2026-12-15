@@ -1,5 +1,7 @@
 # db-parameter: #[Db] needs a Reader, a Writer or a class built from one
 
+Repair: decision.
+
 `#[Db]` gives a handler the request's database access ([database](../design/08-database.md)). It accepts `Reader`,
 `Writer`, or a class whose constructor takes exactly one `Reader` or `Writer` plus, optionally,
 services typed with classes or interfaces ([database](../design/08-database.md)). Anything else (`PDO`, `Database`,

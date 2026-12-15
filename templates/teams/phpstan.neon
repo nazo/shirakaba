@@ -1,0 +1,9 @@
+includes:
+    - vendor/shirakaba/phpstan/extension.neon
+parameters:
+    level: max
+    paths: [src, tests, public, bin/app]
+    shirakaba:
+        longRunningPaths: ['#/src/#']
+        clockPaths: ['#/src/#']
+        reportQueriesInLoops: true

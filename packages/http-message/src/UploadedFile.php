@@ -55,6 +55,7 @@ final class UploadedFile implements UploadedFileInterface
         private readonly int $error = UPLOAD_ERR_OK,
         private readonly ?string $clientFilename = null,
         private readonly ?string $clientMediaType = null,
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {
         if (!in_array($error, self::ERRORS, true)) {
             throw new InvalidArgumentException(sprintf('Invalid upload error code %d.', $error));
@@ -82,7 +83,7 @@ final class UploadedFile implements UploadedFileInterface
 
         if ($this->streamOrFile instanceof StreamInterface) {
             try {
-                self::copyStream($this->streamOrFile, $targetPath);
+                $this->copyStream($this->streamOrFile, $targetPath);
             } catch (Throwable $e) {
                 // A retry would silently store only the unread remainder.
                 $this->consumed = !$this->streamOrFile->isSeekable();
@@ -140,9 +141,9 @@ final class UploadedFile implements UploadedFileInterface
         }
     }
 
-    private static function copyStream(StreamInterface $source, string $targetPath): void
+    private function copyStream(StreamInterface $source, string $targetPath): void
     {
-        $temporaryPath = sprintf('%s.%s.part', $targetPath, bin2hex(random_bytes(8)));
+        $temporaryPath = sprintf('%s.%s.part', $targetPath, bin2hex($this->random->getBytes(8)));
         // Mode "x" refuses to follow a file planted at the temporary path.
         $target = Stream::fromFile($temporaryPath, 'x');
 

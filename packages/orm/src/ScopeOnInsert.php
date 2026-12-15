@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Shirakaba\Orm;
 
 /**
- * A Scope that can also tell whether a new entity belongs inside it, so that
- * Entities::insert() refuses an entity whose tenant was forged:
+ * A Scope that can also tell whether an entity belongs inside it on insert,
+ * update or patch, so a write cannot forge the tenant:
  *
  *     final readonly class InOrganization implements Scope, ScopeOnInsert
  *     {

@@ -325,7 +325,7 @@ final readonly class Select
     {
         $compiled = $this->toSql($db->dialect());
 
-        return $db->fetchAll($compiled->sql, $compiled->parameters);
+        return $db->fetchAll(new \Shirakaba\Database\Internal\GeneratedSql($compiled->sql), $compiled->parameters);
     }
 
     /**
@@ -336,7 +336,7 @@ final readonly class Select
     {
         $compiled = $this->limit(1)->toSql($db->dialect());
 
-        return $db->fetchOne($compiled->sql, $compiled->parameters);
+        return $db->fetchOne(new \Shirakaba\Database\Internal\GeneratedSql($compiled->sql), $compiled->parameters);
     }
 
     /**
@@ -346,7 +346,7 @@ final readonly class Select
     {
         $compiled = $this->limit(1)->toSql($db->dialect());
 
-        return $db->fetchValue($compiled->sql, $compiled->parameters);
+        return $db->fetchValue(new \Shirakaba\Database\Internal\GeneratedSql($compiled->sql), $compiled->parameters);
     }
 
     /**
@@ -357,7 +357,7 @@ final readonly class Select
     {
         $compiled = $this->toSql($db->dialect());
 
-        return $db->iterate($compiled->sql, $compiled->parameters);
+        return $db->iterate(new \Shirakaba\Database\Internal\GeneratedSql($compiled->sql), $compiled->parameters);
     }
 
     /**

@@ -20,11 +20,19 @@ $database = new Database(static fn (): PDO => PDO::connect($dsn, $user, $passwor
 $app->middleware(new DatabaseMiddleware($database));
 ```
 
+For FrankenPHP workers, RoadRunner and Swoole, pass `reuse: true` to each `Database`
+constructor, including replicas ([deployment](11-deployment.md)).
+
 Connections are leased on first use and released with the request scope; a transaction left
 open is rolled back ([runtimes and scopes](../design/03-runtimes-and-scopes.md)). `DatabaseMiddleware` also answers the ORM's errors:
 `EntityNotFound` becomes a 404 and `StaleEntity` a 409.
 
 ## Queries and commands
+
+Pass SQL as a `literal-string` and bind request values, for example
+`$reader->fetchOne('SELECT title FROM notes WHERE id = ?', [$id])`. PHPStan checks the SQL
+argument on reads, writes and `Sql::raw()`. For migration SQL, keep statements, default
+expressions, custom types and index expressions literal as well.
 
 Data access classes take a `Reader` or a `Writer` in their constructor, and handlers ask for
 them with `#[Db]`; they are built for each request ([database](../design/08-database.md)):
@@ -51,7 +59,8 @@ public function create(#[JsonBody] NewTask $input, #[Db] TaskCommands $tasks): J
 `Writer` can read too, and offers `transaction(fn (Writer $db) => ...)`. A transaction
 inside another runs in a savepoint, so an inner failure undoes only the inner work.
 `transaction($work, retries: 2)` reruns an outermost transaction that hit a deadlock or
-serialisation failure; `$work` must then be safe to repeat.
+serialisation failure. The work must be safe to repeat. Passing a nonzero retry count
+to a nested transaction throws `LogicException` before the callback runs.
 
 The constructor's other parameters take application services, such as a clock, a storage
 client or a `Publisher`, by type from the request scope. Put them there once with the
@@ -127,7 +136,7 @@ statement to completion. Bound searches that may scan a whole table:
 
 ```php
 try {
-    $notes = Entities::query(Note::class)->whereColumns(...)->limit(20)->fetch($db->withTimeout(0.5));
+    $notes = Entities::query(Note::class)->whereColumns(...)->limit(20)->fetchAll($db->withTimeout(0.5));
 } catch (QueryTimedOut) {
     throw new HttpFailure(503, 'The search took too long; try a longer search term.');
 }
@@ -208,7 +217,7 @@ final readonly class Post
 
 $post = Entities::insert(new Post($authorId, 'Hello'), $writer);      // id, createdAt, version filled
 $post = Entities::get(Post::class, $id, $reader);                      // 404 when missing
-$posts = Entities::query(Post::class)->where('status', '=', PostStatus::Published)->orderBy('id')->fetch($reader);
+$posts = Entities::query(Post::class)->where('status', '=', PostStatus::Published)->orderBy('id')->fetchAll($reader);
 $post = Entities::update(Entities::change($post, ['title' => 'Hi']), $writer); // 409 if stale
 Entities::patch(Post::class, $id, ['status' => PostStatus::Draft], $writer);   // named columns only
 Entities::delete($post, $writer);
@@ -229,8 +238,8 @@ Bulk changes go through a query and keep the managed columns right: versions inc
 `#[UpdatedAt]` is set, scopes and soft deletes apply.
 
 ```php
-Entities::query(Todo::class)->where('completed', '=', false)->update(['completed' => true], $writer);
-Entities::query(Todo::class)->where('completed', '=', true)->delete($writer);
+Entities::query(Todo::class)->where('completed', '=', false)->updateAll(['completed' => true], $writer);
+Entities::query(Todo::class)->where('completed', '=', true)->deleteAll($writer);
 ```
 
 Return entities from APIs through a response DTO or a projection, not as they are.
@@ -242,7 +251,7 @@ written; `#[JsonDto(name: 'Todo')]` fixes the public schema name independently o
 A response DTO needs no mapping code. Its constructor parameters take the entity
 properties of the same names, so it declares `int $id` where the entity has `?int $id`,
 and a null (an entity that was never inserted) fails instead of reaching the client.
-`into()` fills it from a query, `Entities::into()` from an entity in hand, such as the
+`projectAll()` fills it from a query, `Entities::project()` from an entity in hand, such as the
 result of `insert()` or `update()`:
 
 ```php
@@ -257,8 +266,8 @@ final readonly class TodoView
     ) {}
 }
 
-$views = Entities::query(Todo::class)->orderBy('id')->into(TodoView::class, $reader);
-$view = Entities::into(Entities::insert(new Todo('Write docs'), $writer), TodoView::class);
+$views = Entities::query(Todo::class)->orderBy('id')->projectAll(TodoView::class, $reader);
+$view = Entities::project(Entities::insert(new Todo('Write docs'), $writer), TodoView::class);
 return new Json($view, headers: ['Location' => '/todos/' . $view->id]);   // $view->id is an int
 ```
 
@@ -286,7 +295,7 @@ final readonly class PostView
     ) {}
 }
 
-$views = Entities::query(Post::class)->with('author', 'comments.author')->into(PostView::class, $reader);
+$views = Entities::query(Post::class)->with('author', 'comments.author')->projectAll(PostView::class, $reader);
 ```
 
 `withWhere('comments', fn (EntityQuery $c) => $c->where('approved', '=', true))` filters or
@@ -299,7 +308,7 @@ entity does not have, such as counts from a separate query. The callback receive
 loaded entities, so one query serves the page, and returns the values by index:
 
 ```php
-$views = Entities::query(Note::class)->with('user')->into(NoteView::class, $reader,
+$views = Entities::query(Note::class)->with('user')->projectAll(NoteView::class, $reader,
     static function (array $notes) use ($reactionCounts, $reader): array {
         $reactions = $reactionCounts->forNotes(array_map(static fn (Note $n): int => $n->id, $notes), $reader);
 
@@ -307,7 +316,7 @@ $views = Entities::query(Note::class)->with('user')->into(NoteView::class, $read
     });
 ```
 
-`Entities::into($note, NoteView::class, ['reactions' => $counts])` does the same for one
+`Entities::project($note, NoteView::class, ['reactions' => $counts])` does the same for one
 entity. A computed parameter with a default may be left out.
 
 Nested projections can have `#[Computed]` parameters too, such as the reply inside a note
@@ -342,7 +351,7 @@ Entities::query(Note::class)
         ->orWhereGroup(fn (PropertyConditions $g) => $g
             ->whereIn('userId', $followed)
             ->where('visibility', '=', Visibility::Public)))
-    ->fetch($db);
+    ->fetchAll($db);
 ```
 
 ### Scopes and soft deletes
@@ -357,9 +366,9 @@ must be passed by each query, so a forgotten tenant fails instead of leaking row
 #[SoftDelete]                                   // delete() sets deletedAt; queries skip such rows
 final readonly class Project { /* ... public ?DateTimeImmutable $deletedAt = null ... */ }
 
-Entities::query(Project::class)->scoped(new InTenant($tenantId))->fetch($reader);
+Entities::query(Project::class)->scoped(new InTenant($tenantId))->fetchAll($reader);
 Entities::get(Project::class, $id, $reader, [new InTenant($tenantId)]);
-Entities::query(Project::class)->scoped($tenant)->withoutScope(NotDeleted::class)->fetch($reader); // include deleted
+Entities::query(Project::class)->scoped($tenant)->withoutScope(NotDeleted::class)->fetchAll($reader); // include deleted
 ```
 
 Scopes also apply to related entities loaded with `with()`, to `whereHas()`, and to writes
@@ -371,8 +380,8 @@ switched off one by one with `withoutScope()`; there is no way to switch off all
 
 ### Multi-tenant applications
 
-Give every tenant-owned entity a required scope, and let the scope also check inserts, so a
-forged tenant id is refused:
+Give every tenant-owned entity a required scope, and check the tenant on insert, update and
+patch. A scoped patch loads the row in a transaction to check the proposed values:
 
 ```php
 final readonly class InOrganization implements Scope, ScopeOnInsert
@@ -424,9 +433,9 @@ final readonly class TenantSetting implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $scope = RequestScope::of($request);
-        $user = $scope->find(User::class);
-        if ($user !== null) {
+        $scope = RequestScope::from($request);
+        $user = $scope->find(\Shirakaba\Auth\Authentication::class)?->principal;
+        if ($user instanceof User) {
             RequestDatabase::setting($this->database, $scope, 'app.organization_id', $user->organizationId);
         }
 
@@ -435,7 +444,8 @@ final readonly class TenantSetting implements MiddlewareInterface
 }
 ```
 
-The setting applies to every statement of the request, is set again after a rollback, and is
+The setting applies on both the primary and the read replica, partitions cached results,
+is set again after a rollback, and is
 cleared before the connection serves another request. RLS binds only roles that do not own
 the table (or tables with `FORCE ROW LEVEL SECURITY`) and are not superusers, so connect as
 an application role; a pooler in transaction mode (PgBouncer) breaks session settings.
@@ -451,7 +461,7 @@ $cache = new QueryCache($psr16, 'shop');   // application-scoped; the namespace 
 
 $countries = $cache->fetchInto(Country::class, Select::from('countries')->orderBy('name'), $reader, ttl: 3600);
 $cache->execute(Update::table('countries')->set(['name' => $name])->where('code', '=', $code), $writer);
-$cache->invalidate($writer, 'pricing');   // a custom tag
+$cache->invalidate(['pricing'], $writer);   // a custom tag
 ```
 
 Writes through `execute()` and `invalidate()` retire tags after the transaction commits;
@@ -560,7 +570,7 @@ $database = new Database(static fn (): PDO => PDO::connect($dsn, $user, $passwor
 
 $lease = $database->lease();                    // borrow a pooled connection
 try {
-    $notes = Entities::query(Note::class)->where('done', '=', false)->fetch($lease->connection->reader());
+    $notes = Entities::query(Note::class)->where('done', '=', false)->fetchAll($lease->connection->reader());
 } finally {
     $lease->release();                          // roll back what is open, reset, return to the pool
 }

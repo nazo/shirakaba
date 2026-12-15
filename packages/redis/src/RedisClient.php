@@ -90,6 +90,7 @@ final class RedisClient
      *
      * @throws RedisError when Redis cannot be reached or answers with an error
      * @throws InvalidArgumentException for a command that would leave state on the connection
+     * @phpstan-impure io.network, io
      */
     public function command(string|int|float ...$arguments): mixed
     {
@@ -107,6 +108,7 @@ final class RedisClient
      * @param list<string> $keys
      * @param list<string|int|float> $arguments
      * @throws RedisError
+     * @phpstan-impure io.network, io
      */
     public function eval(string $script, array $keys = [], array $arguments = []): mixed
     {

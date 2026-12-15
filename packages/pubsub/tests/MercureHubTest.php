@@ -163,7 +163,7 @@ final class MercureHubTest extends TestCase
     public function testPublishesPublicUpdatesWithIssuedTokens(): void
     {
         $subscription = self::subscribe(self::PREFIX . 'notes');
-        self::publisher(self::tokens())->publish(self::writer(), 'notes', '{"id":1}');
+        self::publisher(self::tokens())->publish('notes', '{"id":1}', self::writer());
 
         self::assertSame('{"id":1}', self::nextData($subscription));
     }
@@ -173,7 +173,7 @@ final class MercureHubTest extends TestCase
         $topic = self::PREFIX . 'users_42';
         $authorised = self::subscribe($topic, self::tokens()->subscriber('user-42', [$topic]));
         $anonymous = self::subscribe($topic);
-        self::publisher(self::tokens())->publishTo(self::writer(), ['users_42'], 'secret', private: true);
+        self::publisher(self::tokens())->publishTo(['users_42'], 'secret', self::writer(), private: true);
 
         self::assertSame('secret', self::nextData($authorised));
         self::assertNull(self::nextData($anonymous, 1.0));
@@ -182,7 +182,7 @@ final class MercureHubTest extends TestCase
     public function testOneUpdateReachesSeveralTopics(): void
     {
         $second = self::subscribe(self::PREFIX . 'users_2');
-        self::publisher(self::tokens())->publishTo(self::writer(), ['users_1', 'users_2', 'users_3'], 'hello');
+        self::publisher(self::tokens())->publishTo(['users_1', 'users_2', 'users_3'], 'hello', self::writer());
 
         self::assertSame('hello', self::nextData($second));
     }
@@ -199,11 +199,11 @@ final class MercureHubTest extends TestCase
                 $this->messages[] = (string) $message;
             }
         };
-        self::publisher($narrow, $logger)->publish(self::writer(), 'notes', 'x');
+        self::publisher($narrow, $logger)->publish('notes', 'x', self::writer());
         self::assertSame(['The Mercure hub refused the update with status 403.'], $logger->messages);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('status 403');
-        self::publisher($narrow)->publish(self::writer(), 'notes', 'x');
+        self::publisher($narrow)->publish('notes', 'x', self::writer());
     }
 }

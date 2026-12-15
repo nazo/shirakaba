@@ -21,12 +21,18 @@ final readonly class App
     {
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
-        $app->get('/health', static fn (): Text => new Text('ok'))->name('health');
-        $app->get('/users/{id}', static function (#[Path] int $id, #[Db] Reader $db): Json {
-            $user = Entities::get(User::class, $id, $db);
+        $app
+            ->get('/health', static fn (): Text => new Text('ok'))
+            ->public()
+            ->name('health');
+        $app
+            ->get('/users/{id}', static function (#[Path] int $id, #[Db] Reader $db): Json {
+                $user = Entities::get(User::class, $id, $db);
 
-            return new Json(['id' => $user->id, 'name' => $user->name]);
-        })->name('users.show');
+                return new Json(['id' => $user->id, 'name' => $user->name]);
+            })
+            ->public()
+            ->name('users.show');
 
         return $app;
     }

@@ -43,6 +43,7 @@ final readonly class QueryCache
     public function __construct(
         private CacheInterface $cache,
         string $namespace,
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {
         if ($namespace === '' || preg_match('/^[A-Za-z0-9_.-]{1,64}$/D', $namespace) !== 1) {
             throw new \InvalidArgumentException('The query cache namespace must be 1 to 64 letters, digits, ".", "_" or "-".');
@@ -65,6 +66,7 @@ final readonly class QueryCache
             . 'q.'
             . hash('xxh128', json_encode([
                 $db->dialect()->name(),
+                $db->settingsHash(),
                 $compiled->sql,
                 array_map(self::parameter(...), $compiled->parameters),
                 $this->versions($tags),
@@ -117,7 +119,7 @@ final readonly class QueryCache
     public function execute(Insert|Update|Delete $statement, Writer $db, array $tags = []): int
     {
         $affected = $statement->execute($db);
-        $this->invalidate($db, $statement->tableName(), ...$tags);
+        $this->invalidate([$statement->tableName(), ...$tags], $db);
 
         return $affected;
     }
@@ -125,14 +127,15 @@ final readonly class QueryCache
     /**
      * Retires tags (table names or custom tags) once the current transaction commits, or at
      * once outside a transaction.
+     * @param list<string> $tags
      */
-    public function invalidate(Writer $db, string ...$tags): void
+    public function invalidate(array $tags, Writer $db): void
     {
         $tags = array_values($tags);
         $db->afterCommit(function () use ($tags): void {
             $values = [];
             foreach ($tags as $tag) {
-                $values[$this->tagKey($tag)] = bin2hex(random_bytes(8));
+                $values[$this->tagKey($tag)] = bin2hex($this->random->getBytes(8));
             }
             $this->cache->setMultiple($values);
         });
@@ -154,7 +157,7 @@ final readonly class QueryCache
             if (is_string($version)) {
                 $versions[(string) $key] = $version;
             } else {
-                $missing[(string) $key] = bin2hex(random_bytes(8));
+                $missing[(string) $key] = bin2hex($this->random->getBytes(8));
             }
         }
         if ($missing !== []) {

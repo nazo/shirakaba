@@ -27,7 +27,7 @@ use Throwable;
  * Checks ORM queries against entity mappings: property and relation names in
  * EntityQuery calls and Entities::patch(), the types of compared and patched values, and
  * projections against the relations requested in the same call chain (or, for
- * Entities::into(), against the entity alone). Names are only
+ * Entities::project(), against the entity alone). Names are only
  * checked when they are constant strings, given directly or spread from a constant array;
  * a projection is not checked when some relation in its chain is not constant.
  *
@@ -150,7 +150,7 @@ final readonly class EntityQueryRule implements Rule
 
             return $errors;
         }
-        if ($method === 'into') {
+        if ($method === 'projectall') {
             $projection = self::string($args[0] ?? null, $scope);
             if ($projection === null || !class_exists($projection)) {
                 return [];
@@ -188,7 +188,7 @@ final readonly class EntityQueryRule implements Rule
         }
         $method = strtolower($call->name->toString());
         $args = $call->getArgs();
-        if ($method === 'into') {
+        if ($method === 'project') {
             return $this->into($args, $scope);
         }
         if ($method !== 'patch') {
@@ -221,7 +221,7 @@ final readonly class EntityQueryRule implements Rule
     }
 
     /**
-     * Entities::into($entity, View::class): the projection must fit the entity alone.
+     * Entities::project($entity, View::class): the projection must fit the entity alone.
      *
      * @param array<Arg> $args
      * @return list<IdentifierRuleError>
@@ -463,6 +463,6 @@ final readonly class EntityQueryRule implements Rule
 
     private static function error(string $message): IdentifierRuleError
     {
-        return RuleErrorBuilder::message($message)->identifier('shirakaba.orm')->build();
+        return RuleErrorBuilder::message($message)->identifier('shirakaba.orm')->tip('See vendor/shirakaba/docs/fixes/shirakaba.orm.md')->build();
     }
 }

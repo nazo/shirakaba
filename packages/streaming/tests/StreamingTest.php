@@ -37,8 +37,8 @@ final class StreamingTest extends TestCase
             });
 
             return new Streamed($this->rows(), 'text/csv');
-        });
-        $app->get('/events', static fn (): Sse => new Sse([new SseEvent("line 1\nline 2", 'greeting', '1', 3000), null, new SseEvent('bye')]));
+        })->public();
+        $app->get('/events', static fn (): Sse => new Sse([new SseEvent("line 1\nline 2", 'greeting', '1', 3000), null, new SseEvent('bye')]))->public();
 
         return new TestClient($app->build());
     }

@@ -19,7 +19,12 @@ final class WelcomeEvalTest extends TestCase
 
         self::assertSame(201, $response->getStatusCode());
         self::assertCount(1, $app->queue->pendingTypes(), 'One job was queued.');
-        self::assertSame(1, new JobRunner($app->jobs)->runPending());
+        $delivery = $app->queue->reserve(['default'], 60);
+        self::assertNotNull($delivery);
+        self::assertTrue($app->queue->release($delivery, 0));
+        $writer = $app->database->connect()->writer();
+        $app->queue->push($delivery->type, $delivery->payload, $writer, new \Shirakaba\Queue\PushOptions());
+        self::assertSame(2, new JobRunner($app->jobs)->runPending());
 
         $reader = $app->database->connect()->reader();
         self::assertEquals(1, $reader->fetchValue("SELECT COUNT(*) FROM sent_mails WHERE kind = 'welcome'"));

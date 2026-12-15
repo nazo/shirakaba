@@ -186,7 +186,9 @@ final readonly class Generator
             }
             if ($parameter->source === self::BEARER) {
                 // Required authentication, or optional (an empty requirement means anonymous is allowed).
-                $security = $parameter->required ? [['bearerAuth' => []]] : [['bearerAuth' => []], new stdClass()];
+                $security = $parameter->required || str_contains($route->access, 'authenticated')
+                    ? [['bearerAuth' => []]]
+                    : [['bearerAuth' => []], new stdClass()];
                 $state->bearer = true;
                 continue;
             }
@@ -226,7 +228,11 @@ final readonly class Generator
             $operation['security'] = $security;
         }
         $operation['responses'] = $this->responses($route, $parameters !== [] || $body !== null, $body, $state);
-        if ($security !== null) {
+        $operation['x-shirakaba-access'] = $route->access;
+        if (str_contains($route->access, 'middleware')) {
+            $operation['responses']['403'] ??= ['$ref' => '#/components/responses/Problem'];
+        }
+        if ($security !== null || $route->access !== 'public') {
             $operation['responses']['401'] ??= ['$ref' => '#/components/responses/Problem'];
             ksort($operation['responses'], SORT_STRING);
         }

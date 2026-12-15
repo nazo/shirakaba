@@ -13,6 +13,7 @@ interface Mailer
 {
     /**
      * @throws MailError when the mail cannot be sent; $retryable says whether to try later
+     * @phpstan-impure io.network
      */
     public function send(Email $email): SentEmail;
 }

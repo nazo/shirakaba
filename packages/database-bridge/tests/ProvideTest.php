@@ -39,7 +39,7 @@ final class ProvideTest extends TestCase
         if ($provide) {
             $app->middleware(new Provide([ClockInterface::class => new FrozenClock('2026-11-12T00:00:00Z')]));
         }
-        $app->get('/summary', static fn (#[Db] StampedNotes $notes): Text => new Text($notes->summary()));
+        $app->get('/summary', static fn (#[Db] StampedNotes $notes): Text => new Text($notes->summary()))->public();
 
         return $app;
     }
@@ -64,7 +64,7 @@ final class ProvideTest extends TestCase
     public function testDbClassParametersMustBeTyped(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (#[Db] Fixtures\UntypedService $db): Text => new Text(''));
+        $app->get('/', static fn (#[Db] Fixtures\UntypedService $db): Text => new Text(''))->public();
 
         $this->expectException(InvalidApplication::class);
         $this->expectExceptionMessage('parameter $name must be typed with a class or interface');

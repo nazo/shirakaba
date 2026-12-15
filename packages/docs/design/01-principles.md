@@ -143,3 +143,7 @@ GitHub Pages; applications add one entry:
 
 Read-only split repositories per package and Packagist are planned for the release under the
 final name; moving to Packagist then means removing the `repositories` entry.
+
+The repository builder includes Composer projects under `templates/` alongside libraries
+under `packages/`. CI installs the Teams project from local archives to exercise the
+distribution boundary before publication.

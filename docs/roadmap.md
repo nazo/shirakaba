@@ -1,7 +1,23 @@
 # Roadmap
 
-Shirakaba is an experiment and has not been released. This page lists what exists and what is
-planned; the reasons behind each part are in the [design documents](../packages/docs/design/README.md).
+Shirakaba is an experiment and has not been released. This page lists what exists, what the
+evidence says so far and what comes next. The reasons behind each part are in the
+[design documents](../packages/docs/design/README.md); the record of completed phases and their
+measurements is in [evaluation records](research/evals/README.md).
+
+## The question
+
+Can a team implement and maintain the same business requirements safely with less money, time
+and human intervention using Shirakaba than using Laravel or Symfony?
+
+Coding agents have lowered the cost of writing code. Shirakaba aims to lower the cost of
+*verifying* it: make mistakes hard to write, detect them mechanically and explain how to repair
+them, so that inexpensive models can finish the work too. The research notes cover the
+alternatives and the reasons for these priorities:
+
+- [Verification and adoption](research/2026-12-verification-and-adoption.md) (V)
+- [Formal methods](research/2026-12-formal-methods.md) (F)
+- [Inexpensive models](research/2026-12-cheap-models.md) (M)
 
 ## Available
 
@@ -11,24 +27,28 @@ planned; the reasons behind each part are in the [design documents](../packages/
 - Application builder, router, typed argument extraction, Problem Details with stable codes,
   request scope with cleanup, cancellation and deadlines, observer interface and test client
   (`shirakaba/core`)
+- Access declared on every route, checked at build time and shown in route listings and OpenAPI
 - Runtimes for PHP-FPM, FrankenPHP worker mode, RoadRunner and Swoole, with a conformance suite
-  that checks for state leaking between requests and for client disconnects
+  that checks for state leaking between requests and for client disconnects; worker requests
+  reject database leases without reuse
 - Streaming bodies and Server-Sent Events (`shirakaba/streaming`)
 - Lazy builds for PHP-FPM and a benchmark baseline (`docs/benchmarks/`)
 
 **HTTP features**
 
 - JSON bodies and responses mapped to DTOs, maps, optional fields and tagged unions (`shirakaba/json`)
-- Constraint attributes (`shirakaba/validation`) and strict date and time types (`shirakaba/time`)
-- HTML forms and uploads (`shirakaba/form`), sessions and CSRF protection (`shirakaba/session`,
-  with database and Redis stores)
+- Constraint attributes (`shirakaba/validation`), strict date and time types, injectable clocks,
+  monotonic clocks and UUIDv7 and ULID generation (`shirakaba/time`)
+- HTML forms and uploads (`shirakaba/form`), sessions with a required CSRF policy or an explained
+  opt-out, session authentication (`shirakaba/session`, with database and Redis stores)
 - Bearer authentication and JWT verification (`shirakaba/auth`), CORS, trusted proxies, allowed
   hosts and canonical origins
 - Rate limits with 429 and RateLimit headers (`shirakaba/rate-limit`)
-- An SSRF-safe PSR-18 HTTP client (`shirakaba/http-client`)
+- An SSRF-safe PSR-18 HTTP client with scripted exchanges for tests (`shirakaba/http-client`)
 - OpenAPI 3.1 generated from route metadata, including typed event streams and hub channels
   (`shirakaba/openapi`)
-- Logging and OpenTelemetry tracing observers
+- Logging and OpenTelemetry tracing observers, which also receive transaction boundaries and
+  queue operations
 
 **Data**
 
@@ -47,187 +67,181 @@ planned; the reasons behind each part are in the [design documents](../packages/
   values in scripts, styles and event handlers, with includes and a `Page` response
 - A small Redis client
 
-**Tooling**
+**Verification and tooling**
 
-- PHPStan rules: long-running safety, no writes in GET and HEAD handlers, explicit clocks, ORM
-  queries, required scopes, queries in loops
-- Documentation for coding agents (`shirakaba/docs`, `agents:sync`, `llms.txt`, error and problem
-  pages, Skills, introspection commands) and agent evaluation tasks (`tools/evals/`)
+- PHPStan rules: long-running safety, no writes in GET and HEAD handlers, explicit clocks, no
+  ambient randomness, literal SQL, ORM queries, required scopes, queries in loops and public API
+  naming ([API naming](../packages/docs/design/14-api-naming.md))
+- [`verify`](../packages/docs/guide/20-verification.md) with four output formats
+- Documentation for coding agents (`shirakaba/docs`, `agents:sync`, `llms.txt`, Markdown and JSON
+  API catalogues, checked examples, API discovery, error, problem and repair pages, Skills,
+  introspection commands)
+- The [Teams](../templates/teams/README.md) reference application, installed with Composer, with
+  CI that compares verification settings, tests, route access and scopes across commits
+- An [evaluation runner](../tools/evals/README.md) with tasks at three levels, offline containers,
+  allowed files and separate acceptance and security grading, and an
+  [offline comparison](../tools/evals/comparison/README.md) with Laravel and Symfony
 - Steins as a pinned, non-blocking CI job
 - PHPStan bleeding edge and unused code detection, dependency checks of every package, mutation
   testing of the security packages as a non-blocking CI job, and Mago as the formatter
 - A Composer repository on GitHub Pages until the packages are published on Packagist
 
-## Planned
+## What the evidence says so far
 
-Shirakaba's aim is to lower the cost of *verifying* code, now that coding agents lower the cost of
-writing it: mistakes should be hard to write, caught by machines when written, and fixable without
-much reasoning, so that inexpensive models succeed too. The reasons and alternatives behind the
-items below are in three research notes:
+| Question | Evidence | Status |
+| --- | --- | --- |
+| Do the implementations agree on common HTTP contracts? | All three passed ten cases; Laravel and Symfony were routing components only | Measured |
+| Where does Shirakaba catch a missing identity? | At build time, after explicit route access | Measured offline |
+| Where does it catch a missing tenant predicate? | Only in an HTTP test | Measured offline; a known gap |
+| Where does it catch a write in a GET handler? | In analysis | Measured offline |
+| Do Laravel and Symfony catch the same defects, and when? | No defects injected into them yet | Not measured |
+| Do the Phase 0 and 1 changes lower the cost of a safe change? | No model runs yet | Not measured |
+| How much complexity did they add? | No baseline yet | Not measured |
 
-- [verification and adoption](research/2026-12-verification-and-adoption.md) (§V below)
-- [formal methods](research/2026-12-formal-methods.md) (§F)
-- [inexpensive models](research/2026-12-cheap-models.md) (§M)
+Every recorded result came from a modified tree, so none of them can be tied to exact code.
+Until the open measurements exist, the features above are plausible, not proven.
 
-Work is measured before it is kept: each change aimed at agents is compared against a baseline of
-the evaluation environment, one change at a time, and dropped when it does not lower the cost of a
-correct and safe change.
+## How decisions are made
 
-### Phase 0: measure, and fix what is wrong today
+- **One agent-facing change at a time.** Compare it with the recorded baseline and keep it only
+  if it lowers the cost of a correct, safe change. Rerun the baseline when the model, toolchain
+  or task changes.
+- **Safety defects first.** Fix confirmed correctness and security defects immediately, without
+  waiting for measurements.
+- **Results tied to commits.** Record measurements from a clean commit, with the commit, settings,
+  individual results and spread. A dirty tree is only good for exploration.
+- **Two kinds of comparison.** A controlled comparison with matched tools and budgets, and a
+  realistic one with each framework's usual tooling. Keep the business requirements and acceptance
+  criteria the same, and report the two separately (V §12, M §18–21).
 
-- **A trustworthy evaluation environment** (M §18):
-  - runs in disposable containers, with packages installed from archives rather than symlinks, so
-    solutions, hidden tests and (for the no-documentation variant) documentation are unreachable;
-  - grading after restoring the PHPStan and test configuration;
-  - timeouts, parallel runs, and token and cost capture through the agent's output or a proxy;
-  - recording of failure causes;
-  - committed results;
-  - `evals:reference` in CI.
-- **Evaluation tasks at three levels**, each with hidden acceptance and security tests:
-  - adding an endpoint, a column, an authorized update, a tenant-scoped read, a transactional
-    operation and a job;
-  - fixing an analysis error.
-- **A baseline** with a strong, an inexpensive and a local model, several runs each, with and without
-  the documentation.
-- **Defects found in the surveys**:
-  - `Entities::update()` and `patch()` do not check `ScopeOnInsert::admits()`;
-  - row-level security settings are not applied to replica connections;
-  - query cache keys ignore session settings;
-  - the guide's tenant middleware and idempotent job examples are wrong;
-  - nothing turns a session login into an `Authentication`;
-  - the evaluation template lacks the `openapi` command;
-  - evaluation tests accept either of two statuses;
-  - `RequiredScopeRule` misses `forceDelete()`;
-  - nested `retries` are silently ignored.
-- **Safe defaults** (V §1, M §7):
-  - `SessionMiddleware` requires an explicit CSRF decision;
-  - worker runtimes refuse connections that are not reused;
-  - raw SQL is typed `literal-string`.
-- **Determinism seams** (F §4):
-  - a `Random\Randomizer` wherever randomness is used;
-  - a monotonic clock;
-  - generated IDs;
-  - a transport seam for the HTTP client;
-  - a PHPStan rule for ambient randomness.
-- **Effect labels and semantic events** (V §3, F §7):
-  - `io.net.http` and labels for the mail, Redis and Mercure clients;
-  - observer events for transaction boundaries and queue operations.
+What is measured:
 
-### Phase 1: foundations
+- **Agent tasks.** First-attempt, final and safe success rates by model and task. A safe change
+  passes analysis, acceptance and security tests, preserves the checks and stays within the
+  allowed files. Cost per safe success divides the cost of all attempts, failures and escalations
+  included; zero successes are reported explicitly. Elapsed time, tokens, human interventions and
+  failure causes are tracked alongside.
+- **Defect detection without agents.** One known defect at a time in a passing application, in
+  every framework compared. Record the earliest stage that catches it (analysis, build, tests or
+  runtime), missed defects and false alarms on correct variants.
+- **Maintenance.** Tasks that change existing behaviour alongside new features: make a required
+  field optional, evolve a response compatibly, introduce tenancy, move work to a queue, change
+  an authorization policy, migrate a column in stages. Check existing clients and data.
+- **Complexity budget.** Files needed for CRUD, files touched per change, public API size,
+  concepts a developer must learn, minimal dependencies, PHPStan and `verify` runtime, and tokens
+  read per task. An increase needs a matching reduction in defects or effort.
 
-- **API consistency, as one breaking change before the release** (M §2), checked by a PHPStan rule
-  over the packages:
-  - one set of read verbs (`fetchAll`, `fetchOne`, `fetchValue`, `find`, `get`);
-  - projections named apart from `Insert::into`;
-  - bulk `updateAll` and `deleteAll`;
-  - the connection argument always after the subject;
-  - `get` always throws;
-  - `of` only for constructing values.
-- **A naming guideline** and a checklist for new public APIs.
-- **An API index with signatures** generated through PHPStan's reflection (`api.json`, `api.md`), and
-  `api search`, `api describe` and `api example`, version-matched by construction (M §11).
-- **Verified documentation** (M §16): examples included from checked files, labelled pseudo-code, and
-  shell commands run in CI.
-- **Errors that say how to fix them** (M §12):
-  - a fix page for every build-time error and Shirakaba PHPStan rule;
-  - `tip()` with the installed path;
-  - `explain <code>`;
-  - a repair class (mechanical, choice or decision);
-  - root causes listed first.
-- **Skills as recipes**, installed by `agents:sync` with a task-to-skill table, each one also an
-  evaluation task (M §15).
-- **Access declarations on every route** (V §1):
-  - `->public()`, an `#[Authenticated]` parameter, or middleware that declares access;
-  - shown in `describe()`, `routes` and OpenAPI with 401 and 403.
-- **A `Transaction` type** for code that must run inside a transaction, and a `Writer` that knows its
-  database (V §3).
-- **`Secret` and typed environment access** (`Env`) (V §6, design 01).
-- **Banned APIs** that bypass the framework's safe abstractions, with per-application allow-lists
-  (V §5).
-- **`verify`** (V §8, F §13):
-  - aggregates the existing checks with scoped verdicts, never a bare PASS;
-  - text, JSON, SARIF and GitHub annotations;
-  - a **guardrail manifest** that makes any weakening of analysis, tests, scopes, access declarations
-    or specifications a reviewable diff (V §9, M §23).
-- **Quint proof of concept** on the queue contract shared by the database, Redis and in-memory
-  queues (F, minimal proof of concept):
-  - a model with invariants;
-  - model-based traces replayed against all three implementations.
+## Next: establish the baseline
 
-### Phase 2: what only Shirakaba offers
+These steps come before new safety features, because Phase 2 cannot be judged without them.
 
-Each item is kept only if the evaluation supports it.
+1. **Commit the current work.** Commit Phases 0 and 1 in reviewable pieces and rerun the offline
+   comparison from the clean commit, replacing the records taken on a dirty tree.
+2. **Complexity baseline.** Record the complexity budget for the Teams application and the
+   framework as it is now.
+3. **Symmetric defect injection.** Inject the same defects into Laravel and Symfony applications
+   built with their usual tools (Larastan, policies, Pest or PHPUnit), not only routing components.
+   Start with a missing authentication check, a missing tenant predicate and a write in a GET handler.
+4. **A first model baseline.** Run one inexpensive model on the Level 1 to 3 tasks, with and
+   without documentation, five times per configuration. Include the API discovery and repair tasks.
+   Add a strong model and a local model once the inexpensive run is stable.
 
-- **Authorization**: an `#[Authorize]` extractor and `Permit` types that only policies create (V §1).
-- **Tenancy kit** (V §2):
-  - `withoutScope` limited to configured namespaces;
-  - tenant context carried into jobs;
-  - partitioned cache and storage keys;
-  - checks for composite foreign keys.
-- **Side effects and transactions** (V §3):
-  - a rule against irreversible effects inside transactions, and a runtime guard for tests;
-  - `Inbox::once()`, a job context, and an `Idempotency-Key` middleware.
-- **Tests derived from declarations** (`ApplicationChecks`, V §7):
-  - unauthenticated access;
-  - invalid bodies;
-  - response contracts;
-  - state leaks;
-  - idempotent jobs.
+**Done when** each result is recorded from a clean commit with reproduction instructions, and
+the table above has no "Not measured" row, or states why a row cannot be measured yet.
 
-  Typed test factories come first.
-- **Code generation** (M §3):
-  - a wiring convention (feature folders listed in one builder);
-  - `make:*` commands that edit explicit wiring code through the AST, with dry runs, JSON output and
-    no overwrites.
-- **Task context, local checks and fixes** (M §9, §13, §14):
-  - `context <task>`, `check --changed` and `fix` over existing tools;
-  - Rector sets for upgrades.
-- **Entity sets bound to the request's connection, clock and scopes**, if measurement shows they
-  lower cost (M §6).
-- **Task cards** shared by evaluation tasks and real work, with escalation reported as data
-  (M §22).
-- **`shirakaba/quint`** if the proof of concept pays off (F §5, §6):
-  - an ITF reader and a PHPUnit harness with shrinking;
-  - `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and Quint exports.
-- **Consistency checks** (V §4):
-  - column types and lengths in `entities:check`;
-  - `openapi --check` and `openapi:diff`;
-  - migration lint that reads the mapping.
+## Phase 2: business application safety
 
-### Phase 3: evidence and depth
+Extend Teams with orders, inventory, payment requests, confirmation mail and an audit trail, one
+part at a time. Each part ends with the measurements above repeated, so that its effect can be
+told apart from the others.
 
-- A reference application (organisations, projects, tasks; orders, payments and inventory), grown
-  with each feature (V §11, F §15).
-- **Comparisons with Laravel and Symfony** (V §12, M §21):
-  - bug injection without agents;
-  - agent tasks in realistic and in controlled settings.
-- **More formal methods** (F §7, §8, §11):
-  - trace validation;
-  - concurrency and fault harnesses;
-  - models of the connection, outbox and schedule.
-- Contracts and property-based tests, after the Quint proof of concept (F §2).
-- Architecture examples (phpat, Deptrac) included in `verify` (V §5).
+### 2A. Authorization and tenant isolation
 
-### Features for business applications
+The offline comparison shows the gap: a missing tenant predicate reaches the tests.
 
-Alongside the phases (V §10):
+- An `#[Authorize]` extractor and `Permit` types that only policies create (V §1).
+- `withoutScope` restricted to configured namespaces, tenant context carried into jobs, cache and
+  storage keys partitioned by tenant, and composite foreign keys checked (V §2).
 
-- OpenID Connect and JWKS verification.
-- A PSR-16 cache with locks.
-- Health checks.
-- Storage with partitioned paths.
-- Webhook verification.
-- Translation with a catalogue check, and an audit log.
-- Signed URLs.
-- An application template for `composer create-project`.
+**Done when** tests show that unauthorised users cannot change orders and tenants cannot see each
+other's data, and the missing tenant predicate is caught before HTTP tests, or the reason it
+cannot be is documented.
 
-### Before the first stable release
+### 2B. Transactions and side effects
+
+- A `Transaction` type and a database-aware `Writer`.
+- Irreversible effects inside transactions checked statically and at runtime in tests.
+- `Inbox::once()`, a job context and `Idempotency-Key` middleware (V §3).
+
+**Done when** a rollback leaves no queued work or sent mail, and replaying a payment request
+cannot charge twice. Document which guarantees depend on the external provider.
+
+### 2C. Secrets, bypasses and consistency
+
+- `Secret` and typed environment access through `Env` (V §6).
+- Checks for APIs that bypass safe abstractions, with application-specific allow-lists (V §5).
+- Column types and lengths in `entities:check`, migration plans compared with mappings, and
+  `openapi --check` and `openapi:diff` (V §4).
+
+**Done when** schema and OpenAPI drift and secret leaks injected into Teams are detected, with
+no false alarms on the correct application.
+
+## Phase 3: agent productivity
+
+Use recurring failures and expensive steps from the model runs to select experiments. Measure
+each tool on its own before adding it to the default workflow.
+
+- Typed test factories, then `ApplicationChecks` derived from declarations for unauthenticated
+  access, invalid bodies, response contracts, state leaks and job idempotency (V §7).
+- A wiring convention with feature folders listed in one builder, and `make:*` commands that edit
+  explicit wiring through the AST, with dry runs, JSON output and no overwrites (M §3).
+- `context <task>`, `check --changed`, `fix` and Rector sets for upgrades (M §9, §13–14).
+- Task recipes installed through `agents:sync`, with a task-to-skill table and an evaluation for
+  each recipe; task cards shared between evaluations and real work, with escalations recorded
+  (M §15, §22).
+- Entity sets bound to the request's connection, clock and scopes, if they reduce cost (M §6).
+
+**Done when** each retained tool has a measured benefit on new features or maintenance tasks,
+reported with its impact on safety, human intervention and complexity.
+
+## Phase 4: advanced verification
+
+Start with a bounded Quint experiment on the queue contract (F §5–6): model reservation, lease
+expiry, retries and acknowledgement, and replay the same traces against the database, Redis and
+in-memory implementations.
+
+Expand only if the experiment finds a defect that was missed, makes checking the implementations
+against each other cheaper or catches regressions when the contract changes.
+
+- If justified, `shirakaba/quint` with an ITF reader and a PHPUnit harness with shrinking, and an
+  evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
+  Quint exports.
+- Contracts and property-based tests (F §2), trace validation, concurrency and fault injection,
+  and models for connections, the outbox and the scheduler (F §7–8, §11).
+- Architecture examples using phpat and Deptrac in `verify` (V §5).
+
+**Done when** the queue experiment is reproducible and its findings, maintenance cost and decision
+on further investment are documented. A decision to stop is a valid outcome.
+
+## Features for business applications
+
+Added when Teams needs them (V §10), each with a working use case and regression tests there.
+
+- OpenID Connect and JWKS verification
+- A PSR-16 cache with locks
+- Health checks
+- Storage with partitioned paths
+- Webhook verification
+- Translation with a catalogue check, and an audit log
+- Signed URLs
+
+## Before the first stable release
 
 - A compatibility and deprecation policy, a CHANGELOG, a PHP version policy and a supported-versions
   table (V §13).
 - Release under the final name: split repositories per package and Packagist.
 
-### Later or conditional
+## Later or conditional
 
 - WebSocket and gRPC as runtime packages (Swoole first for WebSocket, RoadRunner for gRPC).
 - Attribute-based routing as a separate package, if it does not conflict with the wiring convention
@@ -241,7 +255,7 @@ Alongside the phases (V §10):
 - SMT-based checks of contract expressions or a restricted PHP subset, as a separate project if at
   all (F §9).
 
-### Not planned
+## Not planned
 
 - General taint analysis: Psalm exists, and types cover the main cases.
 - Proving that authorization policies are right for the business.

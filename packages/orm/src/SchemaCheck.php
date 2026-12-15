@@ -88,7 +88,7 @@ final readonly class SchemaCheck
                         (int) (is_numeric($row['notnull'] ?? null) ? $row['notnull'] : 0) === 0
                             && (int) (is_numeric($row['pk'] ?? null) ? $row['pk'] : 0) === 0,
                 ],
-                $db->fetchAll(sprintf('PRAGMA table_info(%s)', $db->dialect()->quoteIdentifier($table))),
+                $db->fetchAll(new \Shirakaba\Database\Internal\GeneratedSql(sprintf('PRAGMA table_info(%s)', $db->dialect()->quoteIdentifier($table)))),
             ),
             'mysql'
                 => $db->fetchAll("SELECT column_name AS name, is_nullable = 'YES' AS nullable FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ?", [

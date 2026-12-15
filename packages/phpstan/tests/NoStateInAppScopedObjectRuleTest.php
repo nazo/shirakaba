@@ -14,6 +14,8 @@ use Shirakaba\PHPStan\PackageSource;
  */
 final class NoStateInAppScopedObjectRuleTest extends RuleTestCase
 {
+    private const string TIP = 'See vendor/shirakaba/docs/fixes/shirakaba.appScopedState.md';
+
     protected function getRule(): Rule
     {
         return new NoStateInAppScopedObjectRule(new PackageSource(['#/packages/[^/]+/src/#']));
@@ -24,9 +26,9 @@ final class NoStateInAppScopedObjectRuleTest extends RuleTestCase
         $message = 'Demo\StatefulMiddleware lives for the whole application; writing to its properties after construction leaks state between requests (design/03-runtimes-and-scopes.md).';
 
         $this->analyse([__DIR__ . '/data/packages/demo/src/StatefulMiddleware.php'], [
-            [$message, 28],
-            [$message, 29],
-            [$message, 30],
+            [$message, 28, self::TIP],
+            [$message, 29, self::TIP],
+            [$message, 30, self::TIP],
         ]);
     }
 

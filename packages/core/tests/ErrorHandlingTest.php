@@ -50,7 +50,7 @@ final class ErrorHandlingTest extends TestCase
     public function testUnexpectedExceptionIsABare500(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Text => throw new LogicException('secret database password'));
+        $app->get('/', static fn (): Text => throw new LogicException('secret database password'))->public();
 
         $response = new TestClient($app->build())->get('/');
 
@@ -81,10 +81,10 @@ final class ErrorHandlingTest extends TestCase
         $app = new AppBuilder();
         $app->translateFailures($translator);
         $app->middleware($middleware);
-        $app->get('/missing', static fn (): Text => throw new \DomainException('No such widget.'));
-        $app->get('/stock', static fn (): Text => throw new \UnderflowException('internal detail'));
-        $app->get('/other', static fn (): Text => throw new LogicException('internal detail'));
-        $app->get('/failure', static fn (): Text => throw new HttpFailure(418, 'Teapot.'));
+        $app->get('/missing', static fn (): Text => throw new \DomainException('No such widget.'))->public();
+        $app->get('/stock', static fn (): Text => throw new \UnderflowException('internal detail'))->public();
+        $app->get('/other', static fn (): Text => throw new LogicException('internal detail'))->public();
+        $app->get('/failure', static fn (): Text => throw new HttpFailure(418, 'Teapot.'))->public();
         $client = new TestClient($app->build());
 
         self::assertSame(
@@ -112,7 +112,7 @@ final class ErrorHandlingTest extends TestCase
                 'Expired token',
                 ['WWW-Authenticate' => 'Bearer error="invalid_token"'],
             ),
-        );
+        )->public();
 
         $response = new TestClient($app->build())->get('/');
 
@@ -139,7 +139,7 @@ final class ErrorHandlingTest extends TestCase
                 'Invalid fields.',
                 extensions: ['errors' => [['pointer' => '/name', 'detail' => 'is required']], 'status' => 200, 'title' => 'x'],
             ),
-        );
+        )->public();
 
         self::assertSame(
             [
@@ -163,8 +163,8 @@ final class ErrorHandlingTest extends TestCase
                 return $request->getUri()->getPath() === '/limited' ? throw new HttpFailure(429, 'Slow down.') : $handler->handle($request);
             }
         });
-        $app->get('/boom', static fn (): Text => throw new LogicException('secret'));
-        $app->get('/users/{id}', static fn (#[Path] int $id): Text => new Text('user'));
+        $app->get('/boom', static fn (): Text => throw new LogicException('secret'))->public();
+        $app->get('/users/{id}', static fn (#[Path] int $id): Text => new Text('user'))->public();
         $client = new TestClient($app->build());
 
         $notFound = $client->get('/missing');
@@ -202,7 +202,7 @@ final class ErrorHandlingTest extends TestCase
     {
         $app = new AppBuilder();
         $app->middleware(self::headerMiddleware('X-Global', 'yes'));
-        $app->get('/', static fn (): Text => throw new LogicException('boom'));
+        $app->get('/', static fn (): Text => throw new LogicException('boom'))->public();
         $client = new TestClient($app->build());
 
         self::assertSame('yes', $client->get('/')->getHeaderLine('X-Global'));
@@ -220,7 +220,7 @@ final class ErrorHandlingTest extends TestCase
                 throw new HttpFailure(429, 'Slow down.');
             }
         });
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
 
         $response = new TestClient($app->build())->get('/');
 
@@ -241,8 +241,11 @@ final class ErrorHandlingTest extends TestCase
         $observer = new RecordingObserver();
         $app = new AppBuilder();
         $app->observe($observer);
-        $app->get('/users/{id}', static fn (#[Path] int $id): Text => new Text('user'))->name('users.show');
-        $app->get('/boom', static fn (): Text => throw new LogicException('boom'));
+        $app
+            ->get('/users/{id}', static fn (#[Path] int $id): Text => new Text('user'))
+            ->public()
+            ->name('users.show');
+        $app->get('/boom', static fn (): Text => throw new LogicException('boom'))->public();
         $client = new TestClient($app->build());
 
         $client->get('/users/1');
@@ -283,7 +286,7 @@ final class ErrorHandlingTest extends TestCase
         $second = new RecordingObserver();
         $app = new AppBuilder();
         $app->observe($first, $broken)->observe($second);
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
 
         new TestClient($app->build())->get('/');
 
@@ -297,7 +300,7 @@ final class ErrorHandlingTest extends TestCase
         $observer = new RecordingObserver(explode: true);
         $app = new AppBuilder();
         $app->observe($observer);
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
 
         $response = new TestClient($app->build())->get('/');
 

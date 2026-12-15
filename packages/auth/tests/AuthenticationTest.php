@@ -46,7 +46,7 @@ final class AuthenticationTest extends TestCase
             new class implements MiddlewareInterface {
                 public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
                 {
-                    RequestScope::of($request)->set(new User('stored-user'));
+                    RequestScope::from($request)->set(new User('stored-user'));
 
                     return $handler->handle($request);
                 }
@@ -54,9 +54,17 @@ final class AuthenticationTest extends TestCase
             new BearerAuthentication($verifier),
         );
         $app->get('/me', static fn (#[Authenticated] User $user): Text => new Text('hello ' . $user->id));
-        $app->get('/maybe', static fn (#[Authenticated] ?User $user): Text => new Text($user === null ? 'anonymous' : $user->id));
+        $app->get('/maybe', static fn (#[Authenticated] ?User $user): Text => new Text($user === null ? 'anonymous' : $user->id))->public();
 
         return $app;
+    }
+
+    public function testOptionalIdentityDoesNotDeclareAccess(): void
+    {
+        $app = new AppBuilder();
+        $app->get('/maybe', static fn (#[Authenticated] ?User $user): Text => new Text('ok'));
+        $this->expectException(\Shirakaba\Core\InvalidApplication::class);
+        $app->build();
     }
 
     public function testAuthenticatedRequest(): void

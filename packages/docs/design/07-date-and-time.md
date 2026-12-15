@@ -12,8 +12,14 @@ below remove these mistakes.
 - **Instants are `DateTimeImmutable`.** `DateTime` and `DateTimeInterface` parameters and DTO fields
   are rejected when the application is built.
 - **The wall clock is a PSR-20 clock.** `Shirakaba\Time\SystemClock` always answers in UTC;
-  `FrozenClock` serves tests. Durations and deadlines use `hrtime()`. A PHPStan rule reports other
+  `FrozenClock` serves tests. Durations and deadlines use `MonotonicClock`. Its system implementation
+  uses `hrtime()`. The test clock counts elapsed nanoseconds from zero. Forward advances and
+  simulated sleeps move both clocks, while setting or moving UTC backwards leaves elapsed
+  time unchanged. A PHPStan rule reports other
   reads of the wall clock (`time()`, `new DateTimeImmutable()`).
+- **Identifiers.** `Ids` takes a PSR-20 clock and a `Random\Randomizer`. UUIDv7 and ULID use
+  the instant in milliseconds and independent random suffixes. IDs within a millisecond have
+  no guaranteed order. Keep the secure default engine in production and seed tests only.
 - **Nothing depends on `date.timezone`.** Instants are normalised to UTC when parsed and formatted in
   UTC. Where a timezone matters (what day it is for a user), it is an explicit argument.
 - **Input is strict RFC 3339 with an offset**: `2026-11-11T09:30:00+09:00` or `...Z`. A value without

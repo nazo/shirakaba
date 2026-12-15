@@ -36,12 +36,13 @@ final class RequestScope
         private readonly Cancellation $cancellation,
         private readonly ?Deadline $deadline,
         private readonly SafeObservation $observation,
+        public readonly bool $worker = false,
     ) {}
 
     /**
      * @throws LogicException when the request did not come through a Shirakaba application
      */
-    public static function of(ServerRequestInterface $request): self
+    public static function from(ServerRequestInterface $request): self
     {
         $scope = $request->getAttribute(self::class);
         if (!$scope instanceof self) {

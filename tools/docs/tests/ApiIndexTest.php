@@ -15,8 +15,10 @@ final class ApiIndexTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
 
+        $catalogue = ApiIndex::catalogue($root . '/packages');
+        self::assertSame($catalogue, json_decode((string) file_get_contents($root . '/packages/docs/api.json'), true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(
-            ApiIndex::generate($root . '/packages'),
+            ApiIndex::markdown($catalogue),
             (string) file_get_contents($root . '/packages/docs/api.md'),
             'packages/docs/api.md is stale; run composer docs:generate.',
         );

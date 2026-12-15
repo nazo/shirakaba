@@ -80,6 +80,7 @@ final readonly class SmtpTransport implements Mailer
         );
     }
 
+    /** @phpstan-impure io.network */
     public function send(Email $email): SentEmail
     {
         $messageId = $this->writer->messageId($email);

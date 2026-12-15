@@ -19,7 +19,7 @@ final class MapSchemaTest extends TestCase
     public function testMapsAreObjectsWithAdditionalProperties(): void
     {
         $app = new AppBuilder();
-        $app->get('/tally', #[JsonResponse(200, Tally::class)] static fn (): Json => new Json(new Tally([], [])));
+        $app->get('/tally', #[JsonResponse(200, Tally::class)] static fn (): Json => new Json(new Tally([], [])))->public();
         $json = json_decode(
             new Generator(new Info('Tally', '1'))
                 ->generate($app->describe())

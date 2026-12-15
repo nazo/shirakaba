@@ -20,7 +20,10 @@ final readonly class App
     {
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
-        $app->get('/health', static fn (): Text => new Text('ok'))->name('health');
+        $app
+            ->get('/health', static fn (): Text => new Text('ok'))
+            ->public()
+            ->name('health');
 
         return $app;
     }

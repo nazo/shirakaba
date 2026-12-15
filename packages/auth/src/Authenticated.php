@@ -11,7 +11,7 @@ use Shirakaba\Core\Description\MixedType;
 use Shirakaba\Core\Description\ParameterDescription;
 use Shirakaba\Core\Extraction\ArgumentResolver;
 use Shirakaba\Core\Extraction\HandlerParameter;
-use Shirakaba\Core\Extraction\ParameterExtractor;
+use Shirakaba\Core\Extraction\RequiresIdentity;
 use Shirakaba\Core\InvalidApplication;
 
 /**
@@ -20,7 +20,7 @@ use Shirakaba\Core\InvalidApplication;
  * makes authentication optional.
  */
 #[Attribute(Attribute::TARGET_PARAMETER)]
-final readonly class Authenticated implements ParameterExtractor, DescribesParameter
+final readonly class Authenticated implements RequiresIdentity, DescribesParameter
 {
     public const string SOURCE = 'bearer';
 

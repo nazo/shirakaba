@@ -36,12 +36,12 @@ final class MercurePublisherTest extends TestCase
         $db = self::writer();
 
         $db->transaction(static function (Writer $db) use ($publisher, $client): void {
-            $publisher->publish($db, 'notes', '{"id":1}');
+            $publisher->publish('notes', '{"id":1}', $db);
             self::assertSame([], $client->sent, 'Nothing is sent before commit.');
         });
         try {
             $db->transaction(static function (Writer $db) use ($publisher): void {
-                $publisher->publish($db, 'notes', 'rolled back');
+                $publisher->publish('notes', 'rolled back', $db);
                 throw new RuntimeException('abort');
             });
         } catch (RuntimeException) {
@@ -60,19 +60,19 @@ final class MercurePublisherTest extends TestCase
     public function testPrivateUpdatesAndRefusals(): void
     {
         $client = new RecordingClient();
-        self::publisher($client, private: true)->publish(self::writer(), 'notes', 'x');
+        self::publisher($client, private: true)->publish('notes', 'x', self::writer());
         parse_str((string) ($client->sent[0] ?? self::fail('Nothing was sent.'))->getBody(), $fields);
         self::assertSame('on', $fields['private'] ?? null);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('refused the update with status 401');
-        self::publisher(new RecordingClient(401))->publish(self::writer(), 'notes', 'x');
+        self::publisher(new RecordingClient(401))->publish('notes', 'x', self::writer());
     }
 
     public function testOneUpdateForSeveralChannelsWithAnEventType(): void
     {
         $client = new RecordingClient();
-        self::publisher($client)->publishTo(self::writer(), ['users_1', 'users_2'], '{"id":1}', private: true, event: 'note');
+        self::publisher($client)->publishTo(['users_1', 'users_2'], '{"id":1}', self::writer(), private: true, event: 'note');
 
         self::assertSame(
             'topic=https%3A%2F%2Fexample.com%2Fstreams%2Fusers_1&topic=https%3A%2F%2Fexample.com%2Fstreams%2Fusers_2&data=%7B%22id%22%3A1%7D&private=on&type=note',
@@ -80,6 +80,6 @@ final class MercurePublisherTest extends TestCase
         );
 
         $this->expectException(\InvalidArgumentException::class);
-        self::publisher($client)->publishTo(self::writer(), ['users_1'], 'x', event: 'mercure');
+        self::publisher($client)->publishTo(['users_1'], 'x', self::writer(), event: 'mercure');
     }
 }

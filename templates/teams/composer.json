@@ -1,0 +1,31 @@
+{
+    "name": "shirakaba/teams",
+    "type": "project",
+    "description": "A tenant-scoped project and task API using Shirakaba.",
+    "license": "MIT",
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require": {
+        "php": "^8.5",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*",
+        "shirakaba/core": "^0.1",
+        "shirakaba/auth": "^0.1",
+        "shirakaba/console": "^0.1",
+        "shirakaba/database": "^0.1",
+        "shirakaba/database-bridge": "^0.1",
+        "shirakaba/json": "^0.1",
+        "shirakaba/openapi": "^0.1",
+        "shirakaba/runtime-fpm": "^0.1"
+    },
+    "require-dev": {
+        "nikic/php-parser": "^5.4",
+        "phpstan/phpstan": "^2.3",
+        "phpunit/phpunit": "^13.4",
+        "shirakaba/docs": "^0.1",
+        "shirakaba/phpstan": "^0.1"
+    },
+    "autoload": {"psr-4": {"Teams\\": "src/"}},
+    "scripts": {"verify": "php bin/app verify"},
+    "config": {"allow-plugins": false}
+}

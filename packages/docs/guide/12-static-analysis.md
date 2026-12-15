@@ -21,6 +21,8 @@ parameters:
 
 `shirakaba/phpstan` reports:
 
+- direct calls to random functions in `longRunningPaths`. Inject a `Random\Randomizer`
+  so tests can replay the same sequence with a seeded engine.
 - static properties, `global` and static variables in `longRunningPaths`, which would
   leak between requests under worker runtimes;
 - middleware, handlers, extractors and resolvers that write to their own properties after

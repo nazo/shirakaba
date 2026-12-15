@@ -78,6 +78,7 @@ final readonly class SafeMethodHandlerRule implements Rule
                         $parameter->getName(),
                     ))
                         ->identifier('shirakaba.safeMethodWrites')
+                        ->tip('See vendor/shirakaba/docs/fixes/shirakaba.safeMethodWrites.md')
                         ->build();
                 }
             }

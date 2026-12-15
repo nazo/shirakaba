@@ -39,17 +39,22 @@ Add the table to your migrations: `'2026_11_12_create_jobs' => new CreateJobsTab
 
 Delivery is at least once. A worker holds a job with a lease; if it crashes, the lease
 expires and another worker runs the job again. Write handlers so that running twice is
-harmless, for example by recording a unique key of the work done:
+harmless. For mail, use a provider that deduplicates requests by a stable key such as
+`welcome-{$job->userId}`. Pass the same key on every attempt, including after a timeout.
+For example, if the provider accepts an idempotency key, the handler can pass it directly
+(provider-specific pseudo-code):
 
 ```php
 public function sendWelcome(SendWelcome $job): void
 {
-    if (!Insert::into('sent_mails')->values(['key' => 'welcome-' . $job->userId])->onConflict(['key'])->execute($this->db)) {
-        return; // already sent
-    }
-    // send
+    $this->provider->sendWelcome($job->userId, idempotencyKey: 'welcome-' . $job->userId);
 }
 ```
+
+Let failures propagate to the worker. The provider must retain the key throughout the retry window.
+Recording a key before sending can lose mail on failure. Recording it after sending can
+duplicate mail if the worker crashes between the two operations. SMTP alone cannot
+guarantee exactly-once delivery.
 
 A handler that throws is retried with exponential backoff and jitter (`RetryPolicy`); after
 the last attempt the job is kept as failed with the exception's class and message. Jobs of

@@ -38,6 +38,7 @@ final class Session
         private string $id,
         private array $data,
         private readonly bool $new,
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {
         $flashed = $data[self::FLASH] ?? [];
         $this->flashed = is_array($flashed) ? self::stringKeys($flashed) : [];
@@ -50,9 +51,9 @@ final class Session
     /**
      * @throws LogicException when the request has no session (SessionMiddleware did not run)
      */
-    public static function of(RequestScope|ServerRequestInterface $source): self
+    public static function in(RequestScope|ServerRequestInterface $source): self
     {
-        $scope = $source instanceof RequestScope ? $source : RequestScope::of($source);
+        $scope = $source instanceof RequestScope ? $source : RequestScope::from($source);
 
         return $scope->get(self::class);
     }
@@ -66,9 +67,15 @@ final class Session
      * @internal
      * @phpstan-impure nondeterministic.random
      */
-    public static function newId(): string
+    public static function newId(\Random\Randomizer $random = new \Random\Randomizer()): string
     {
-        return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode($random->getBytes(32)), '+/', '-_'), '=');
+    }
+
+    /** @internal */
+    public function newToken(): string
+    {
+        return self::newId($this->random);
     }
 
     public function id(): string
@@ -76,7 +83,7 @@ final class Session
         return $this->id;
     }
 
-    public function get(string $key, mixed $default = null): mixed
+    public function value(string $key, mixed $default = null): mixed
     {
         return array_key_exists($key, $this->data) ? $this->data[$key] : $default;
     }

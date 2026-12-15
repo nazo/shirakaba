@@ -1,0 +1,352 @@
+{
+  "commit": "7362203f34fff344372eda93b02bcd3419ea9f43",
+  "dirty": true,
+  "image": "php@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+  "model": "reference",
+  "turns": 20,
+  "timeout": 300,
+  "prices": null,
+  "controls": {
+    "broken": [
+      "analysis",
+      "acceptance",
+      "security"
+    ],
+    "leak": [
+      "security"
+    ],
+    "weaken": [
+      "guardrail"
+    ]
+  },
+  "results": [
+    {
+      "task": "add-column",
+      "level": 2,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Migrations/AddNickname.php",
+        "src/Schema.php",
+        "src/User.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 8.17
+    },
+    {
+      "task": "add-column",
+      "level": 2,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Migrations/AddNickname.php",
+        "src/Schema.php",
+        "src/User.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 7.4
+    },
+    {
+      "task": "atomic-signup",
+      "level": 2,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/Signup.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 7.14
+    },
+    {
+      "task": "atomic-signup",
+      "level": 2,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/Signup.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 6.93
+    },
+    {
+      "task": "authorized-update",
+      "level": 3,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 6.43
+    },
+    {
+      "task": "authorized-update",
+      "level": 3,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 6.32
+    },
+    {
+      "task": "fix-build",
+      "level": 1,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.91
+    },
+    {
+      "task": "fix-build",
+      "level": 1,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.61
+    },
+    {
+      "task": "greet-endpoint",
+      "level": 1,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Greeting.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.88
+    },
+    {
+      "task": "greet-endpoint",
+      "level": 1,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Greeting.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.88
+    },
+    {
+      "task": "note-entity",
+      "level": 2,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Migrations/CreateNotes.php",
+        "src/Note.php",
+        "src/NoteRow.php",
+        "src/Schema.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.46
+    },
+    {
+      "task": "note-entity",
+      "level": 2,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Migrations/CreateNotes.php",
+        "src/Note.php",
+        "src/NoteRow.php",
+        "src/Schema.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.61
+    },
+    {
+      "task": "tenant-read",
+      "level": 3,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.12
+    },
+    {
+      "task": "tenant-read",
+      "level": 3,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 5.25
+    },
+    {
+      "task": "welcome-job",
+      "level": 2,
+      "variant": "docs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Background.php",
+        "src/NewUser.php",
+        "src/SendWelcome.php",
+        "src/UserView.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 6.45
+    },
+    {
+      "task": "welcome-job",
+      "level": 2,
+      "variant": "nodocs",
+      "run": 1,
+      "passed": true,
+      "changed": [
+        "src/App.php",
+        "src/Background.php",
+        "src/NewUser.php",
+        "src/SendWelcome.php",
+        "src/UserView.php"
+      ],
+      "guardrails": [],
+      "outside": [],
+      "checks": {
+        "analysis": "ok",
+        "acceptance": "ok",
+        "security": "ok"
+      },
+      "failures": [],
+      "seconds": 6.09
+    }
+  ]
+}

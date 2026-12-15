@@ -24,7 +24,7 @@ use Shirakaba\Core\Extraction\Path;
 use Shirakaba\Core\Http\Text;
 
 $app = new AppBuilder();
-$app->get('/hello/{name}', static fn (#[Path] string $name): Text => new Text('Hello, ' . $name));
+$app->get('/hello/{name}', static fn (#[Path] string $name): Text => new Text('Hello, ' . $name))->public();
 
 return $app;
 ```

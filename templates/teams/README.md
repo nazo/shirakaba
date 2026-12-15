@@ -1,0 +1,27 @@
+# Teams
+
+Teams uses PHP 8.5 and PDO SQLite. Once the template is published, install it with
+development dependencies from the project repository.
+
+```sh
+composer create-project --repository=https://nazo.github.io/shirakaba/ --add-repository --stability=dev shirakaba/teams teams dev-main
+cd teams
+php bin/app setup
+php bin/app verify
+```
+
+Before publication, run `python3 -B tools/evals/teams.py` in the framework checkout
+with its development dependencies installed. It creates a temporary project from
+local archives, runs setup twice and checks the local build and the CI comparison
+against temporary Git commits.
+
+For local HTTP requests set NORTH_TOKEN and SOUTH_TOKEN to distinct nonempty secrets
+and run `php -S 127.0.0.1:8080 public/index.php`. GET /health is public.
+Supply the organisation's bearer token for GET /projects and GET or POST
+/projects/{id}/tasks. North owns project 1 (Docs), South owns project 2 (Design).
+POST accepts a JSON object such as `{"title":"Review the guide"}`.
+
+The included GitHub Actions workflow verifies the app and compares committed tests,
+analysis settings, route access and scope checks with the previous revision. To compare
+two commits locally, run `php tools/compare.php origin/main HEAD` after fetching main.
+See vendor/shirakaba/docs/guide/20-verification.md for details. The seeded identities are for local development.

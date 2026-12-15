@@ -36,6 +36,7 @@ final class Worker
         private readonly array $queues,
         private readonly int $leaseSeconds,
         private readonly array $rates = [],
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
     ) {
         foreach ($rates as $queue => $rate) {
             if ($rate <= 0) {
@@ -61,12 +62,12 @@ final class Worker
             if (memory_get_usage(true) > $maxMemoryBytes) {
                 return 'memory limit reached';
             }
-            $now = hrtime(true);
+            $now = $this->monotonic->nanoseconds();
             $open = array_values(array_filter($this->queues, fn (string $queue): bool => ($this->nextStart[$queue] ?? 0) <= $now));
             if ($open === []) {
                 // Every queue is at its rate limit: wait for the first to open.
                 $first = $this->nextStart === [] ? $now : min($this->nextStart);
-                self::pause($first - $now, $cancellation);
+                $this->pause($first - $now, $cancellation);
                 continue;
             }
             $result = $this->runner->runNext($open, $this->leaseSeconds, $cancellation);
@@ -78,7 +79,7 @@ final class Worker
                 if ($queue instanceof WaitsForJobs) {
                     $queue->waitForJobs($open, $sleepSeconds, $cancellation);
                 } else {
-                    self::pause($sleepSeconds * 1_000_000_000, $cancellation);
+                    $this->pause($sleepSeconds * 1_000_000_000, $cancellation);
                 }
                 continue;
             }
@@ -108,11 +109,11 @@ final class Worker
     /**
      * Sleeps in short steps, so a signal stops the worker promptly.
      */
-    private static function pause(int|float $nanoseconds, Cancellation $cancellation): void
+    private function pause(int|float $nanoseconds, Cancellation $cancellation): void
     {
-        $until = hrtime(true) + $nanoseconds;
-        while (!$cancellation->isRequested() && hrtime(true) < $until) {
-            usleep((int) min(100_000, max(1, ($until - hrtime(true)) / 1000)));
+        $until = $this->monotonic->nanoseconds() + $nanoseconds;
+        while (!$cancellation->isRequested() && $this->monotonic->nanoseconds() < $until) {
+            $this->monotonic->sleep(max(1, (int) min(100_000, ($until - $this->monotonic->nanoseconds()) / 1000)));
         }
     }
 }

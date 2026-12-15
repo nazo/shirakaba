@@ -22,7 +22,7 @@ final readonly class TaskCommands
 
     public function add(string $title, string $description): TaskView
     {
-        return Entities::into(Entities::insert(new Task($title, $description), $this->db), TaskView::class);
+        return Entities::project(Entities::insert(new Task($title, $description), $this->db), TaskView::class);
     }
 
     /**
@@ -37,7 +37,7 @@ final readonly class TaskCommands
     {
         $task = Entities::get(Task::class, $id, $this->db);
 
-        return Entities::into(Entities::update(Entities::change($task, $changes), $this->db), TaskView::class);
+        return Entities::project(Entities::update(Entities::change($task, $changes), $this->db), TaskView::class);
     }
 
     /**
@@ -48,7 +48,7 @@ final readonly class TaskCommands
      */
     public function completeAll(): int
     {
-        return Entities::query(Task::class)->where('status', '=', TaskStatus::Open)->update(['status' => TaskStatus::Done], $this->db);
+        return Entities::query(Task::class)->where('status', '=', TaskStatus::Open)->updateAll(['status' => TaskStatus::Done], $this->db);
     }
 
     /**
@@ -56,6 +56,6 @@ final readonly class TaskCommands
      */
     public function delete(int $id): bool
     {
-        return Entities::query(Task::class)->where('id', '=', $id)->delete($this->db) > 0;
+        return Entities::query(Task::class)->where('id', '=', $id)->deleteAll($this->db) > 0;
     }
 }

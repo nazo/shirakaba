@@ -92,6 +92,7 @@ final readonly class RedisQueue implements Queue
         private RedisClient $redis,
         private ClockInterface $clock = new SystemClock(),
         private string $prefix = 'shirakaba:queue:',
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {
         if (preg_match('/[\s\0]/', $prefix) === 1) {
             throw new InvalidArgumentException('A queue key prefix cannot contain whitespace.');
@@ -105,7 +106,7 @@ final readonly class RedisQueue implements Queue
     {
         $now = $this->clock->now();
         $available = $options->availableAt ?? $now->modify(sprintf('+%d seconds', $options->delay));
-        $id = bin2hex(random_bytes(16));
+        $id = bin2hex($this->random->getBytes(16));
         $trace = TraceContext::current() ?? '';
         $db->afterCommit(function () use ($id, $type, $payload, $options, $available, $trace): void {
             $this->redis->eval(
@@ -129,7 +130,7 @@ final readonly class RedisQueue implements Queue
      */
     public function reserve(array $queues, int $leaseSeconds): ?ReservedJob
     {
-        $token = bin2hex(random_bytes(16));
+        $token = bin2hex($this->random->getBytes(16));
         $reply = $this->redis->eval(self::RESERVE, [], [$this->prefix, self::milliseconds($this->clock->now()), $leaseSeconds * 1000, $token, ...$queues]);
         if (!is_array($reply) || count($reply) < 7) {
             return null;

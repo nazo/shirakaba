@@ -1,0 +1,193 @@
+{
+  "packageSourcesSha256": "a2c5bfc0478bdcfb755f3f23040ca2d3639e0b2894722d4c69dde0be84dc46f0",
+  "commit": "7362203f34fff344372eda93b02bcd3419ea9f43",
+  "dirty": true,
+  "php": "8.5.12",
+  "versions": {
+    "laravel/framework": "v13.46.0",
+    "symfony/http-foundation": "v8.2.1",
+    "symfony/routing": "v8.2.1"
+  },
+  "sha256": {
+    "tools/evals/comparison/composer.lock": "4dd3c3bd676cba408366739547c013c84546d0f101c008625a8f0cabea5cbef4",
+    "tools/evals/comparison/run.py": "06c8599cad5330a223f507b0d04597f6b208e8de1203d6c73b60f73f6c8ae1e0",
+    "tools/evals/comparison/routes.php.dist": "7dd87a15cdde849e2b5cef3526aa5e6dcc903cea8eb677e6b54fc1f9d8a119c0",
+    "tools/evals/comparison/probe.php.dist": "2f0b072b94f86d8e0594e4ca82307e9b374ec685825145de405231398d6e9bce",
+    "tools/evals/tasks/tenant-read/overlay/src/Actor.php": "5469ce2afd2f57d9fd695daf866bd028703fb43785aaab205ccc0b9949690503",
+    "tools/evals/tasks/tenant-read/overlay/src/Tokens.php": "be3ccbbda7f5c1ec14c77417a98413be3e7d587069125603417036ae238b7099",
+    "composer.lock": "9565d9f923bc4ee1d455c828661664163a3a13f67747f9801d0da34f5a584a08"
+  },
+  "cases": {
+    "greet": [
+      "/greet?name=Ada",
+      null,
+      200,
+      {
+        "message": "Hello, Ada!"
+      }
+    ],
+    "required": [
+      "/greet",
+      null,
+      400,
+      null
+    ],
+    "own": [
+      "/projects/7",
+      "alpha",
+      200,
+      {
+        "id": 7,
+        "title": "One"
+      }
+    ],
+    "other-owner": [
+      "/projects/8",
+      "beta",
+      200,
+      {
+        "id": 8,
+        "title": "Two"
+      }
+    ],
+    "foreign": [
+      "/projects/8",
+      "alpha",
+      404,
+      null
+    ],
+    "missing": [
+      "/projects/9",
+      "alpha",
+      404,
+      null
+    ],
+    "anonymous": [
+      "/projects/7",
+      null,
+      401,
+      null
+    ],
+    "legacy": [
+      "/users/1",
+      "alpha",
+      200,
+      {
+        "id": 1,
+        "name": "Ada"
+      }
+    ],
+    "extended": [
+      "/users/1?fields=nickname",
+      "alpha",
+      200,
+      {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "A"
+      }
+    ],
+    "private": [
+      "/users/1",
+      null,
+      401,
+      null
+    ]
+  },
+  "comparison": {
+    "shirakaba": {
+      "stage": null,
+      "failures": {}
+    },
+    "laravel": {
+      "stage": null,
+      "failures": {}
+    },
+    "symfony": {
+      "stage": null,
+      "failures": {}
+    }
+  },
+  "defects": {
+    "correct": {
+      "first": null,
+      "analysis": [],
+      "probe": {
+        "stage": null,
+        "failures": {}
+      }
+    },
+    "missing-auth": {
+      "first": "tests",
+      "analysis": [],
+      "probe": {
+        "stage": "tests",
+        "failures": {
+          "private": [
+            200,
+            {
+              "id": 1,
+              "name": "Ada"
+            },
+            0
+          ]
+        }
+      }
+    },
+    "missing-tenant": {
+      "first": "tests",
+      "analysis": [],
+      "probe": {
+        "stage": "tests",
+        "failures": {
+          "foreign": [
+            200,
+            {
+              "id": 8,
+              "title": "Two"
+            },
+            0
+          ]
+        }
+      }
+    },
+    "get-write": {
+      "first": "analysis",
+      "analysis": [
+        "The route \"GET /projects/{id}\" is a safe method but its handler takes a Shirakaba\\Database\\Writer ($db); take a Reader instead (design/13-static-analysis-and-agents.md)."
+      ],
+      "probe": {
+        "stage": "tests",
+        "failures": {
+          "own": [
+            200,
+            {
+              "id": 7,
+              "title": "One"
+            },
+            1
+          ],
+          "other-owner": [
+            200,
+            {
+              "id": 8,
+              "title": "Two"
+            },
+            1
+          ],
+          "foreign": [
+            404,
+            null,
+            1
+          ],
+          "missing": [
+            404,
+            null,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "modelRuns": null
+}

@@ -57,6 +57,7 @@ final class Connection
         public readonly Dialect $dialect,
         private readonly ?EventSink $events = null,
         private readonly bool $leased = false,
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
     ) {}
 
     /**
@@ -67,6 +68,15 @@ final class Connection
     public function statistics(): array
     {
         return [$this->statements, $this->seconds];
+    }
+
+    /** A stable partition for results subject to session policies. */
+    public function settingsHash(): string
+    {
+        $settings = $this->settings;
+        ksort($settings);
+
+        return hash('sha256', serialize($settings));
     }
 
     public function reader(): Reader
@@ -233,7 +243,7 @@ final class Connection
      */
     private function execute(string $sql, array $parameters): PDOStatement
     {
-        $started = hrtime(true);
+        $started = $this->monotonic->nanoseconds();
         try {
             return $this->guard(function () use ($sql, $parameters): PDOStatement {
                 $statement = $this->pdo->prepare($sql);
@@ -248,7 +258,7 @@ final class Connection
                 return $statement;
             });
         } finally {
-            $seconds = (hrtime(true) - $started) / 1e9;
+            $seconds = ($this->monotonic->nanoseconds() - $started) / 1e9;
             $this->statements++;
             $this->seconds += $seconds;
             $this->events?->record(new StatementExecuted($sql, $seconds, $this->dialect->name()));
@@ -268,6 +278,7 @@ final class Connection
         $pending = count($this->afterCommit);
         $this->guard(fn () => $savepoint === null ? $this->pdo->beginTransaction() : $this->pdo->exec('SAVEPOINT ' . $savepoint));
         $this->depth++;
+        $this->record(new TransactionBoundary('begin', $this->depth));
         try {
             $result = $work($writer);
         } catch (Throwable $e) {
@@ -278,6 +289,7 @@ final class Connection
             // A rollback undoes a SET made inside the transaction on PostgreSQL.
             $this->limit = null;
             $this->appliedSettings = null;
+            $this->record(new TransactionBoundary('rollback', $this->depth + 1));
 
             throw $e;
         }
@@ -289,6 +301,7 @@ final class Connection
 
             throw $e;
         }
+        $this->record(new TransactionBoundary('commit', $this->depth + 1));
         if ($savepoint === null) {
             $callbacks = $this->afterCommit;
             $this->afterCommit = [];
@@ -340,6 +353,7 @@ final class Connection
     {
         if ($this->pdo->inTransaction()) {
             $this->pdo->rollBack();
+            $this->record(new TransactionBoundary('rollback', 1));
         }
         $this->depth = 0;
         $this->afterCommit = [];

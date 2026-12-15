@@ -3,12 +3,16 @@
 ## Routes
 
 ```php
-$app->get('/users', $handlers->list(...));
+$app->get('/users', $handlers->list(...))->public();
 $app->post('/users', $handlers->create(...));
-$app->get('/users/{id}', $handlers->show(...))->name('users.show');
+$app->get('/users/{id}', $handlers->show(...))->public()->name('users.show');
 $app->route(['PUT', 'PATCH'], '/users/{id}', $handlers->update(...));
-$app->get('/files/{path...}', $files->download(...)); // catch-all, last segment only
+$app->get('/files/{path...}', $files->download(...))->public(); // catch-all, last segment only
 ```
+
+The create and update handlers above require a non-null `#[Authenticated]` parameter.
+The group below uses an access check implementing `RequiresAccess`. A nullable identity
+allows anonymous callers and needs an explicit access declaration.
 
 Groups share a prefix and middleware; `''` is the group's own path:
 
@@ -43,7 +47,7 @@ final readonly class UserHandlers
 }
 
 $handlers = new UserHandlers($mailer);
-$app->get('/users/{id}', $handlers->show(...));
+$app->get('/users/{id}', $handlers->show(...))->public();
 ```
 
 Handlers are built once and, under worker runtimes, serve many requests: never store
@@ -77,7 +81,7 @@ callbacks, cancellation and an optional deadline ([runtimes and scopes](../desig
 ```php
 public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 {
-    RequestScope::of($request)->set($this->tenants->resolve($request));
+    RequestScope::from($request)->set($this->tenants->resolve($request));
 
     return $handler->handle($request);
 }

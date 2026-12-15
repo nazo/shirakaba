@@ -43,34 +43,76 @@ final class SessionTest extends TestCase
         $this->store = new InMemorySessionStore();
     }
 
+    public function testOptOutRequiresAnExplanation(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        CsrfProtection::none("  \t");
+    }
+
+    public function testExplicitOptOutStillProvidesTheSession(): void
+    {
+        $app = new AppBuilder();
+        $app->middleware(new SessionMiddleware($this->store, CsrfProtection::none('The gateway validates every form token.')));
+        $app->post('/', static function (RequestScope $scope): NoContent {
+            Session::in($scope)->set('saved', true);
+
+            return new NoContent();
+        })->public();
+        $response = new TestClient($app->build())->post('/');
+        self::assertSame(204, $response->getStatusCode());
+        self::assertNotNull(self::sessionId($response));
+    }
+
+    public function testSessionLoginRestoresOnlyTheCurrentPrincipal(): void
+    {
+        $app = new AppBuilder();
+        $app->middleware(
+            new SessionMiddleware($this->store, csrf: new CsrfProtection([])),
+            new \Shirakaba\Session\SessionAuthentication(static fn (int|string $id): ?object => $id === 42 ? new \stdClass() : null),
+        );
+        $app->post('/login', static function (RequestScope $scope): NoContent {
+            Session::in($scope)->regenerate();
+            Session::in($scope)->set('user', 42);
+
+            return new NoContent();
+        })->public();
+        $app->get('/me', static fn (#[\Shirakaba\Auth\Authenticated] \stdClass $user): Text => new Text('ok'));
+        $client = new TestClient($app->build());
+        self::assertSame(403, $client->post('/login')->getStatusCode());
+        $id = self::sessionId($client->post('/login', '', ['Sec-Fetch-Site' => 'same-origin']));
+        self::assertNotNull($id);
+        self::assertSame(200, $client->get('/me', ['Cookie' => '__Host-session=' . $id])->getStatusCode());
+        self::assertSame(401, $client->get('/me')->getStatusCode());
+    }
+
     private function client(): TestClient
     {
         $app = new AppBuilder();
-        $app->middleware(new SessionMiddleware($this->store), new CsrfProtection(['https://app.example.com']));
+        $app->middleware(new SessionMiddleware($this->store, csrf: new CsrfProtection(['https://app.example.com'])));
         $app->get('/count', static function (RequestScope $scope): Text {
-            $session = Session::of($scope);
-            $count = $session->get('count', 0);
+            $session = Session::in($scope);
+            $count = $session->value('count', 0);
             $session->set('count', is_int($count) ? $count + 1 : 1);
 
-            $updated = $session->get('count');
+            $updated = $session->value('count');
 
             return new Text(is_int($updated) ? (string) $updated : '?');
-        });
-        $app->get('/peek', static fn (RequestScope $scope): Text => new Text(var_export(Session::of($scope)->flashed('notice'), true)));
+        })->public();
+        $app->get('/peek', static fn (RequestScope $scope): Text => new Text(var_export(Session::in($scope)->flashed('notice'), true)))->public();
         $app->post('/login', static function (RequestScope $scope): NoContent {
-            $session = Session::of($scope);
+            $session = Session::in($scope);
             $session->regenerate();
             $session->set('user', 'alice');
             $session->flash('notice', 'Welcome');
 
             return new NoContent();
-        });
+        })->public();
         $app->post('/logout', static function (RequestScope $scope): NoContent {
-            Session::of($scope)->invalidate();
+            Session::in($scope)->invalidate();
 
             return new NoContent();
-        });
-        $app->get('/token', static fn (RequestScope $scope): Text => new Text(CsrfProtection::token(Session::of($scope))));
+        })->public();
+        $app->get('/token', static fn (RequestScope $scope): Text => new Text(CsrfProtection::token(Session::in($scope))))->public();
 
         return new TestClient($app->build());
     }

@@ -41,7 +41,7 @@ final readonly class DatabaseMiddleware implements MiddlewareInterface, Translat
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $scope = RequestScope::of($request);
+        $scope = RequestScope::from($request);
         $scope->set($this->database);
         $scope->set($this->databases);
 

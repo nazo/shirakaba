@@ -24,6 +24,7 @@ final class InMemoryQueue implements Queue
 
     public function __construct(
         private readonly ClockInterface $clock = new SystemClock(),
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {}
 
     public function push(string $type, string $payload, Writer $db, PushOptions $options): bool
@@ -71,7 +72,7 @@ final class InMemoryQueue implements Queue
             ) {
                 continue;
             }
-            $token = bin2hex(random_bytes(16));
+            $token = bin2hex($this->random->getBytes(16));
             $attempt = $job['attempts'] + 1;
             $this->jobs[$id] = [...$job, 'attempts' => $attempt, 'reservation' => $token, 'until' => $now + $leaseSeconds];
 

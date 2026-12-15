@@ -19,7 +19,7 @@ use Shirakaba\Time\LocalDate;
  * missing columns. It never drops or changes anything; review the generated class, add
  * indexes, and lint it before running it.
  *
- *     $source = SchemaDiff::migration([Post::class, Author::class], $reader, 'AddPosts', 'App\Migrations');
+ *     $source = SchemaDiff::migration([Post::class, Author::class], 'AddPosts', $reader, 'App\Migrations');
  */
 final readonly class SchemaDiff
 {
@@ -28,7 +28,7 @@ final readonly class SchemaDiff
      * @return string|null PHP source of a migration class, or null when nothing is missing
      * @throws DatabaseError
      */
-    public static function migration(array $entities, Reader $db, string $className, string $namespace = ''): ?string
+    public static function migration(array $entities, string $className, Reader $db, string $namespace = ''): ?string
     {
         $maps = [];
         foreach ($entities as $entity) {

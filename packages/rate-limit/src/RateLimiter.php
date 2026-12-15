@@ -16,7 +16,7 @@ use Shirakaba\Time\SystemClock;
  * name and key.
  *
  *     $limiter = new RateLimiter(new DatabaseRateLimitStore($database));
- *     $app->post('/signin', $auth->signIn(...))->middleware($limiter->limit('sign-in', 10, 60, RateKey::address()));
+ *     $app->post('/signin', $auth->signIn(...))->public()->middleware($limiter->limit('sign-in', 10, 60, RateKey::address()));
  *     $limiter->hit($scope, 'sign-in-user', 5, 300, $username);   // inside a handler, before any transaction
  *
  * Keys are stored as digests, never as given.

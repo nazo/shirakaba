@@ -20,12 +20,18 @@ final readonly class App
     {
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
-        $app->get('/health', static fn (): Text => new Text('ok'))->name('health');
-        $app->get(
-            '/greet',
-            #[JsonResponse(200, Greeting::class)] static fn (#[Query]
-                #[Length(min: 1, max: 50)] string $name): Json => new Json(new Greeting(sprintf('Hello, %s!', $name))),
-        )->name('greet');
+        $app
+            ->get('/health', static fn (): Text => new Text('ok'))
+            ->public()
+            ->name('health');
+        $app
+            ->get(
+                '/greet',
+                #[JsonResponse(200, Greeting::class)] static fn (#[Query]
+                    #[Length(min: 1, max: 50)] string $name): Json => new Json(new Greeting(sprintf('Hello, %s!', $name))),
+            )
+            ->public()
+            ->name('greet');
 
         return $app;
     }
