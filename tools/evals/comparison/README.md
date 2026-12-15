@@ -12,8 +12,10 @@ composer install -d tools/evals/comparison/symfony --no-plugins --no-scripts
 python3 -B tools/evals/comparison/run.py > /tmp/offline.json
 ```
 
-Record a run from a clean commit; the report says whether the tree was dirty, and lists
-the hashes of the fixtures, the lock files and the package sources. The
+`--compare docs/research/evals/baseline-defects.json` also fails when an earliest stage differs
+from the recorded run; CI runs it that way, so a change that moves a stage updates the record in
+the same commit. Record a run from a clean commit; the report says whether the tree was dirty,
+and lists the hashes of the fixtures, the lock files and the package sources. The
 [Phase 0C](../../../docs/research/evals/phase-0c-offline.json) and
 [Phase 1](../../../docs/research/evals/phase-1-offline.json) records come from an earlier
 version of this experiment, in which Laravel and Symfony were routing components sharing

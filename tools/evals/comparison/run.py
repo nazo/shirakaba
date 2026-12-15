@@ -5,6 +5,7 @@ of each must pass the ten HTTP cases; each defect is injected into a fresh copy,
 earliest stage that detects it is recorded: analysis, build or tests.
 """
 
+import argparse
 import hashlib
 import json
 import os
@@ -318,7 +319,33 @@ def versions():
     return found
 
 
+def differences(defects, record):
+    """Earliest stages that differ from a recorded run, as readable lines."""
+    recorded = {
+        (framework, name): outcome["first"]
+        for framework, results in record["defects"].items()
+        for name, outcome in results.items()
+    }
+    current = {
+        (framework, name): outcome["first"]
+        for framework, results in defects.items()
+        for name, outcome in results.items()
+    }
+    return [
+        f"{framework} {name}: recorded {recorded.get((framework, name))}, now {current.get((framework, name))}"
+        for framework, name in sorted(recorded.keys() | current.keys())
+        if recorded.get((framework, name)) != current.get((framework, name))
+    ]
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--compare",
+        type=Path,
+        help="fail when an earliest stage differs from this recorded run",
+    )
+    args = parser.parse_args()
     for framework in ("laravel", "symfony"):
         if not (vendor(framework) / "autoload.php").is_file():
             raise SystemExit(
@@ -349,6 +376,13 @@ def main():
     for name, outcome in defects["shirakaba"].items():
         if name != "correct" and not outcome["first"]:
             raise SystemExit(f"Missed defect: shirakaba {name}")
+    # A change that moves a detection stage updates the record in the same commit.
+    if args.compare:
+        changed = differences(defects, json.loads(args.compare.read_text()))
+        if changed:
+            raise SystemExit(
+                f"Detection differs from {args.compare}:\n" + "\n".join(changed)
+            )
 
 
 if __name__ == "__main__":
