@@ -120,10 +120,14 @@ final readonly class BypassedAbstractionRule implements Rule
             return null;
         }
         $pdo = 'use Database from shirakaba/database, which leases connections per request';
-        if ($node instanceof Expr\New_ && $node->class instanceof Name && is_a($scope->resolveName($node->class), \PDO::class, true)) {
-            return ['PDO', $pdo];
-        }
-        if ($node instanceof Expr\StaticCall && $node->class instanceof Name && is_a($scope->resolveName($node->class), \PDO::class, true)) {
+        if (
+            (
+                $node instanceof Expr\New_
+                || $node instanceof Expr\StaticCall
+            )
+            && $node->class instanceof Name
+            && self::isPdo($scope->resolveName($node->class))
+        ) {
             return ['PDO', $pdo];
         }
         if ($node instanceof Expr\Exit_) {
@@ -131,6 +135,16 @@ final readonly class BypassedAbstractionRule implements Rule
         }
 
         return null;
+    }
+
+    /**
+     * PDO and its driver subclasses (Pdo\Sqlite, Pdo\Mysql, ...).
+     */
+    private static function isPdo(string $class): bool
+    {
+        $class = strtolower(ltrim($class, '\\'));
+
+        return $class === 'pdo' || str_starts_with($class, 'pdo\\');
     }
 
     /**
