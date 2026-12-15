@@ -158,6 +158,135 @@
                 },
                 "x-shirakaba-access": "authenticated"
             }
+        },
+        "/orders": {
+            "get": {
+                "operationId": "orders",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OrderView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                },
+                "x-shirakaba-access": "authenticated"
+            },
+            "post": {
+                "operationId": "orders.create",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewOrder"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderView"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "415": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                },
+                "x-shirakaba-access": "authenticated"
+            }
+        },
+        "/orders/{id}/cancel": {
+            "post": {
+                "operationId": "orders.cancel",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderView"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                },
+                "x-shirakaba-access": "authenticated",
+                "x-shirakaba-policy": [
+                    "Teams\\CancelOrder"
+                ]
+            }
         }
     },
     "components": {
@@ -174,6 +303,37 @@
             }
         },
         "schemas": {
+            "NewOrder": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "title"
+                ],
+                "additionalProperties": false
+            },
+            "OrderView": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "status"
+                ]
+            },
             "Problem": {
                 "type": "object",
                 "description": "RFC 9457 Problem Details.",

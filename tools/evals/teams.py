@@ -124,6 +124,8 @@ def check_comparison(app, php):
     )
     change("src/App.php", "AND organisation = ?", "", "tenant predicate")
     change("src/App.php", "#[Authenticated]", "", "access attribute")
+    change("src/App.php", "#[Authorize(CancelOrder::class)] ", "", "access attribute")
+    change("src/Order.php", "#[RequiredScope(InOrganisation::class)]", "", "access attribute")
     change("openapi.json", '"authenticated"', '"public"', "GET /projects access")
     change(
         "tests/TeamsTest.php",
@@ -177,12 +179,7 @@ def check(app):
             check=True,
         )
     routes = json.loads(run("routes", "--json"))
-    assert [r["access"] for r in routes] == [
-        "public",
-        "authenticated",
-        "authenticated",
-        "authenticated",
-    ]
+    assert [r["access"] for r in routes] == ["public"] + ["authenticated"] * 6
     assert (app / ".github/workflows/verify.yml").is_file()
     check_comparison(app, php)
     print(run("verify"))

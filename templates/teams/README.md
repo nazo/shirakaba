@@ -15,11 +15,19 @@ with its development dependencies installed. It creates a temporary project from
 local archives, runs setup twice and checks the local build and the CI comparison
 against temporary Git commits.
 
-For local HTTP requests set NORTH_TOKEN and SOUTH_TOKEN to distinct nonempty secrets
-and run `php -S 127.0.0.1:8080 public/index.php`. GET /health is public.
+For local HTTP requests set NORTH_TOKEN, SOUTH_TOKEN and NORTH_ADMIN_TOKEN to distinct
+nonempty secrets and run `php -S 127.0.0.1:8080 public/index.php`. GET /health is public.
 Supply the organisation's bearer token for GET /projects and GET or POST
 /projects/{id}/tasks. North owns project 1 (Docs), South owns project 2 (Design).
 POST accepts a JSON object such as `{"title":"Review the guide"}`.
+
+Orders show the recommended structure for tenant data and authorization. `Order` is an
+entity with `#[RequiredScope(InOrganisation::class)]`, so every query names the organisation.
+Members list and create their organisation's orders with GET and POST /orders. Only an
+administrator (NORTH_ADMIN_TOKEN) cancels one, with POST /orders/{id}/cancel: the handler takes
+`#[Authorize(CancelOrder::class)] Permit $permit` and passes it to `Orders::cancel()`, which cannot
+be called without that permit. Another organisation's order answers 404, and a member's request
+403. `src/Setup.php` creates the tables with SQL, so `phpstan.neon` lists it in `unscopedPaths`.
 
 The included GitHub Actions workflow verifies the app and compares committed tests,
 analysis settings, route access and scope checks with the previous revision. To compare

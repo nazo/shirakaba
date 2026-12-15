@@ -16,6 +16,7 @@
         "shirakaba/database-bridge": "^0.1",
         "shirakaba/json": "^0.1",
         "shirakaba/openapi": "^0.1",
+        "shirakaba/orm": "^0.1",
         "shirakaba/runtime-fpm": "^0.1"
     },
     "require-dev": {

@@ -90,7 +90,7 @@ function conditions(string $commit, string $prefix): array
             }
         }
         foreach ($finder->findInstanceOf($nodes, Node\Attribute::class) as $attribute) {
-            if (in_array($attribute->name->getLast(), ['RequiredScope', 'Authenticated'], true)) {
+            if (in_array($attribute->name->getLast(), ['RequiredScope', 'Authenticated', 'Authorize'], true)) {
                 $record('access attribute ' . $printer->prettyPrint([$attribute]), $attribute);
             }
         }

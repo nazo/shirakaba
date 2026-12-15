@@ -12,15 +12,16 @@ use Shirakaba\OpenApi\Generator;
 use Shirakaba\OpenApi\Info;
 use Shirakaba\OpenApi\OpenApiCommand;
 use Teams\App;
+use Teams\Setup;
 use Teams\Tokens;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $cli = new ConsoleBuilder('app');
-$builder = static fn (): AppBuilder => App::builder(App::database(), new Tokens('', ''));
+$builder = static fn (): AppBuilder => App::builder(App::database(), new Tokens('', '', ''));
 $generator = static fn (): Generator => new Generator(new Info('Teams', '1.0'));
 $cli->command('setup', static function (): void {
-    App::setup(App::database());
+    Setup::run(App::database());
 });
 RouteCommands::register($cli, $builder);
 OpenApiCommand::register($cli, $builder, $generator);
