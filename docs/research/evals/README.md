@@ -64,7 +64,8 @@ transaction in `555e917`, after `EffectInTransactionRule`.
 
 Phase 2C injects defects into Teams and records the first `bin/app verify` check that reports
 each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The baseline is from
-`e5be3c8`; the current record from `64efb97`, after `Secret` and the schema check in `verify`.
+`e5be3c8`; the current record from `740c248`, after `Secret`, the schema check in `verify` and
+`BypassedAbstractionRule`.
 
 | Defect | Baseline | Now |
 | --- | --- | --- |
@@ -74,7 +75,10 @@ each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The 
 | A column type that differs from the entity | Missed (SQLite stores the value anyway) | Schema check |
 | An entity property without a column | Tests | Schema check |
 | A declared response that differs from `openapi.json` | OpenAPI | OpenAPI |
-| Configuration read with `getenv()` in a handler | Missed | Missed |
+
+Every injected defect is now reported before the tests, and the correct application passes every
+check.
+| Configuration read with `getenv()` in a handler | Missed | Analysis (`BypassedAbstractionRule`) |
 
 ## Complexity baseline
 
