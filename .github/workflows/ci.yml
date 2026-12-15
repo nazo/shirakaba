@@ -183,7 +183,7 @@ jobs:
           -e SHIRAKABA_TEST_PGSQL_USER=postgres -e SHIRAKABA_TEST_PGSQL_PASSWORD=shirakaba
           shirakaba-swoole
           php -d memory_limit=1G -d zend.assertions=1 -d allow_url_fopen=0 vendor/bin/phpunit -c phpunit.dist.xml
-          --do-not-record-test-run-history
+          --do-not-record-test-run-history --cache-directory /tmp/phpunit
           tests/conformance packages/runtime-swoole/tests packages/database/tests packages/pubsub/tests packages/queue/tests
 
   offline:
