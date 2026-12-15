@@ -16,15 +16,18 @@ final readonly class VerifyCommand
     /**
      * @param Closure(): AppBuilder $app
      * @param (Closure(AppBuilder): string)|null $specification
+     * @param array<string, Closure(): list<string>> $extra more checks by name, run after the build,
+     *                                                  each returning its problems (none passes),
+     *                                                  such as 'schema' => fn () => SchemaCheck::entities(...)
      */
-    public static function register(ConsoleBuilder $cli, string $root, Closure $app, ?Closure $specification = null): void
+    public static function register(ConsoleBuilder $cli, string $root, Closure $app, ?Closure $specification = null, array $extra = []): void
     {
         $cli->command(
             'verify',
             static function (
                 Output $output,
                 #[Option('text, json, sarif or github')] string $format = 'text',
-            ) use ($root, $app, $specification): int {
+            ) use ($root, $app, $specification, $extra): int {
                 if (!in_array($format, ['text', 'json', 'sarif', 'github'], true)) {
                     throw new UsageError('Expected text, json, sarif or github.');
                 }
@@ -35,6 +38,14 @@ final readonly class VerifyCommand
                     $checks['build'] = ['passed', 'All declared routes, eager planning'];
                 } catch (Throwable $error) {
                     $checks['build'] = ['failed', self::cause($error)];
+                }
+                foreach ($extra as $name => $check) {
+                    try {
+                        $problems = $check();
+                        $checks[$name] = $problems === [] ? ['passed', 'No problems'] : ['failed', implode("\n", $problems)];
+                    } catch (Throwable $error) {
+                        $checks[$name] = ['failed', self::cause($error)];
+                    }
                 }
                 if ($checks['build'][0] === 'passed' && $specification !== null && isset($builder)) {
                     try {

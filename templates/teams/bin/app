@@ -12,7 +12,10 @@ use Shirakaba\Docs\AgentCommands;
 use Shirakaba\OpenApi\Generator;
 use Shirakaba\OpenApi\Info;
 use Shirakaba\OpenApi\OpenApiCommand;
+use Shirakaba\Orm\SchemaCheck;
 use Teams\App;
+use Teams\Order;
+use Teams\Payment;
 use Teams\Setup;
 use Teams\Tokens;
 
@@ -26,7 +29,13 @@ $cli->command('setup', static function (): void {
 });
 RouteCommands::register($cli, $builder);
 OpenApiCommand::register($cli, $builder, $generator);
-VerifyCommand::register($cli, dirname(__DIR__), $builder, static fn (AppBuilder $app): string => $generator()->generate($app->describe())->toJson());
+VerifyCommand::register(
+    $cli,
+    dirname(__DIR__),
+    $builder,
+    static fn (AppBuilder $app): string => $generator()->generate($app->describe())->toJson(),
+    extra: ['schema' => static fn (): array => SchemaCheck::entities([Order::class, Payment::class], App::database()->connect()->reader())],
+);
 if (class_exists(AgentCommands::class)) {
     AgentCommands::register($cli, dirname(__DIR__));
 }

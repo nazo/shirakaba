@@ -586,7 +586,11 @@ express (GIN on MySQL, operator classes outside PostgreSQL) fails when the migra
 Searches whose pattern is too short for trigrams still scan; bound them with `withTimeout()`.
 
 After migrating, `SchemaCheck::entities([Task::class, ...], $reader)` lists entity
-properties whose columns are missing or nullable when the property is not, for a CI step.
+properties whose columns are missing, nullable when the property is not, or of a type that
+cannot hold the property (a string over INTEGER, an int over text). Types are compared by family,
+so an int over BIGINT passes. Register it as a `verify` check
+([verification](20-verification.md)); SQLite accepts any value in any column, so nothing else
+catches such a mismatch there.
 
 ```sh
 vendor/bin/shirakaba-migrate lint --config=migrations.php            # risky changes in pending migrations

@@ -48,6 +48,14 @@ final class SchemaCheckTest extends TestCase
             SchemaCheck::entities([Tag::class], $db),
         );
         $db->execute('DROP TABLE orm_tags');
+        $db->execute('CREATE TABLE orm_tags (id INTEGER PRIMARY KEY, name INTEGER NOT NULL)');
+        $problems = SchemaCheck::entities([Tag::class], $db);
+        self::assertCount(1, $problems);
+        self::assertMatchesRegularExpression('/^Tag: column "name" is INT(EGER)?, which cannot hold \$name \(string\)\.$/', $problems[0]);
+        $db->execute('DROP TABLE orm_tags');
+        $db->execute('CREATE TABLE orm_tags (id BIGINT PRIMARY KEY, name TEXT NOT NULL)');
+        self::assertSame([], SchemaCheck::entities([Tag::class], $db), 'An int over BIGINT and a string over TEXT fit.');
+        $db->execute('DROP TABLE orm_tags');
         self::assertSame(['Tag: table "orm_tags" does not exist.'], SchemaCheck::entities([Tag::class], $db));
     }
 }

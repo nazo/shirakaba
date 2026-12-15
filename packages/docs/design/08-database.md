@@ -266,6 +266,17 @@ constant strings only; SQL built at run time is left to row-level security and t
 list bounds `withoutScope()`: outside it, switching off a required scope is reported, while a
 default scope such as `NotDeleted` may be switched off anywhere.
 
+### Mappings and the live schema
+
+`SchemaCheck::entities()` compares mappings with the database: missing tables and columns,
+nullable columns under non-nullable properties, and column types that cannot hold the property.
+Types are compared by family (integer, float, numeric, text, bool, datetime, json), read from
+SQLite's affinity rules or `information_schema.data_type`, so a compatible representation such
+as an int over BIGINT or an instant over SQLite text is not reported, and fields with a custom
+column type are skipped. Lengths and precision are not compared yet. SQLite stores any value in
+any column, so a mismatch there shows up nowhere else; applications register the check with
+`verify`.
+
 ### Alternatives not taken
 
 - **Unit of work with an identity map**: per-request state that must be reset reliably in worker

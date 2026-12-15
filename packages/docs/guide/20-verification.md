@@ -23,8 +23,16 @@ PHP files in the docs package. Only some symbols have examples. Follow the first
 cause of a failure and use the diagnostic page to distinguish a mechanical edit from
 a choice about application behaviour.
 
-Verification builds the app, compares the rendered specification with openapi.json,
-runs PHPStan and runs PHPUnit. A skipped check prevents success. Use `--format=json`,
+Verification builds the app, runs the application's extra checks, compares the rendered
+specification with openapi.json, runs PHPStan and runs PHPUnit. Extra checks are closures that
+return a list of problems; Teams compares its entities with the database:
+
+```php
+VerifyCommand::register($cli, $root, $builder, $openApi, extra: [
+    'schema' => static fn (): array => SchemaCheck::entities([Order::class, Payment::class], App::database()->connect()->reader()),
+]);
+```
+ A skipped check prevents success. Use `--format=json`,
 `--format=sarif` or `--format=github` for automation. Local verification needs no Git
 history. For intentional API changes, regenerate and review the specification.
 

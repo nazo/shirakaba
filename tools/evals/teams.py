@@ -188,7 +188,7 @@ def check(app):
     config = app / "phpstan.neon"
     config.write_text(config.read_text().replace("level: max", "level: 8"))
     result = json.loads(run("verify", "--format=json"))
-    assert set(result["checks"]) == {"build", "openapi", "phpstan", "phpunit"}
+    assert set(result["checks"]) == {"build", "schema", "openapi", "phpstan", "phpunit"}
     assert result["checks"]["phpstan"]["status"] == "passed"
     assert result["checks"]["phpunit"]["status"] == "passed"
     config.write_text(config.read_text().replace("level: 8", "level: max"))

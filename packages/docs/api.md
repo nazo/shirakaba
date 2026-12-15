@@ -182,7 +182,7 @@ class · `console/src/UsageError.php` The command line was wrong: an unknown com
 class · `console/src/VerifyCommand.php` Eager build, specification comparison and local analysis and tests.
 
 ```text
-static register(Shirakaba\Console\ConsoleBuilder $cli, string $root, Closure $app, (Closure)|null $specification = null): void
+static register(Shirakaba\Console\ConsoleBuilder $cli, string $root, Closure $app, (Closure)|null $specification = null, array<string, Closure> $extra = array{}): void
 ```
 
 ## shirakaba/core

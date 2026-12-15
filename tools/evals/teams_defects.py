@@ -21,6 +21,7 @@ import teams
 STAGES = {
     "phpstan": "analysis",
     "build": "build",
+    "schema": "schema",
     "openapi": "openapi",
     "phpunit": "tests",
 }
@@ -121,6 +122,11 @@ def run(app, php):
                 if code.count(old) != 1:
                     raise ValueError(f"{name}: {old}")
                 path.write_text(code.replace(old, new))
+            # A fresh database, so the schema check sees what Setup creates.
+            (app / "teams.sqlite").unlink(missing_ok=True)
+            subprocess.run(
+                [php, "bin/app", "setup"], cwd=app, check=True, capture_output=True
+            )
             results[name] = verify(app, php)
         finally:
             for path, code in originals.items():
