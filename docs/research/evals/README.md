@@ -12,7 +12,7 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
-| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `9e44dc2` |
+| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `581bb14` |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
 
 The Phase 1 offline comparison, the defect baseline and the complexity baseline were recorded
@@ -22,20 +22,25 @@ committed, so they cannot be rerun. No model has been run yet.
 
 ## Defect baseline
 
-The [offline comparison](../../../tools/evals/comparison/README.md) injected three defects into
+The [offline comparison](../../../tools/evals/comparison/README.md) injected five defects into
 a Shirakaba, a Laravel 13 and a Symfony 8 application, each written with its framework's usual
 tools, and recorded the earliest stage that reported each one. All three correct applications
-passed the ten HTTP cases with no analysis error.
+passed the fifteen HTTP cases with no analysis error. The first three were recorded from `9e44dc2`
+with the same results; the two tenant isolation defects were added in `581bb14`.
 
 | Defect | Shirakaba | Laravel (Larastan) | Symfony (phpstan-symfony, phpstan-doctrine) |
 | --- | --- | --- | --- |
 | Missing authentication | Build | Tests | Tests |
-| Missing tenant check | Tests | Tests | Tests |
+| Missing tenant check in raw SQL, a policy or a voter | Tests | Tests | Tests |
 | Write on GET | Analysis | Tests | Tests |
+| Missing tenant isolation (required scope, global scope, Doctrine filter) | Analysis | Tests | Tests |
+| Tenant isolation switched off | Tests | Tests | Tests |
 
-- Laravel and Symfony reported none of the three before the HTTP tests. Their analysis
+- Laravel and Symfony reported none of the five before the HTTP tests. Their analysis
   passed every defective copy, and their build steps (`optimize`, `lint:container`) passed too.
-- The missing tenant check reached the tests in all three. It is the gap Phase 2A addresses.
+- Shirakaba's `RequiredScopeRule` reports a query of a `#[RequiredScope]` entity without the
+  scope. A tenant predicate written in raw SQL, and a `withoutScope()` that switches the scope
+  off, still reach the tests; they are the gaps Phase 2A addresses first.
 - "Tests" means the experiment's own cases, which request another tenant's project, call
   without a token and count audit rows. An application without such tests would ship these
   defects; for Laravel and Symfony that covers all three.

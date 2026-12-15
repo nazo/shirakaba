@@ -91,15 +91,15 @@ alternatives and the reasons for these priorities:
 
 | Question | Evidence | Status |
 | --- | --- | --- |
-| Do the implementations agree on common HTTP contracts? | All three passed ten cases as full applications | Measured |
+| Do the implementations agree on common HTTP contracts? | All three passed fifteen cases as full applications | Measured |
 | Where does Shirakaba catch a missing identity? | At build time, after explicit route access | Measured offline |
-| Where does it catch a missing tenant predicate? | Only in an HTTP test | Measured offline; a known gap |
+| Where does it catch a missing tenant predicate? | In analysis with `#[RequiredScope]`; only in an HTTP test in raw SQL or when `withoutScope()` switches the scope off | Measured offline; known gaps |
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
 | Do Laravel and Symfony catch the same defects, and when? | [Only in HTTP tests](research/evals/README.md#defect-baseline), with Larastan or phpstan-symfony and their build steps | Measured offline |
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model is available to run the tasks | Cannot be measured yet |
 | How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
-The offline comparison was recorded from the clean commit `9e44dc2`; the earlier Phase 0 records
+The offline comparison was recorded from the clean commit `581bb14`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until a model runs the tasks, whether the
 features above lower the cost of a safe change is plausible, not proven.
 
@@ -169,7 +169,9 @@ others.
 
 ### 2A. Authorization and tenant isolation
 
-The offline comparison shows the gap: a missing tenant predicate reaches the tests.
+The offline comparison shows the gaps: with `#[RequiredScope]` a forgotten scope fails in
+analysis, but a tenant predicate in raw SQL and a scope switched off with `withoutScope()` reach
+the tests. In Laravel and Symfony every tenant defect reaches the tests.
 
 - An `#[Authorize]` extractor and `Permit` types that only policies create (V §1).
 - `withoutScope` restricted to configured namespaces, tenant context carried into jobs, cache and
