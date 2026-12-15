@@ -9,6 +9,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Shirakaba\Database\Connection;
 use Shirakaba\Database\Database;
 use Shirakaba\Database\Dialect\Instants;
@@ -200,6 +201,31 @@ final class DialectConformanceTest extends TestCase
         }
 
         self::assertSame(['immediately', 'before commit', 'outer', 'inner'], $log->getArrayCopy());
+    }
+
+    /**
+     * One failing callback, such as a push to a queue that is down, must not keep the others,
+     * such as a mail, from running after the commit (found by fault injection,
+     * docs/research/evals/phase-3-faults.md). The first failure is rethrown after all ran.
+     */
+    #[DataProvider('databases')]
+    public function testEveryAfterCommitCallbackRunsWhenOneFails(Database $database): void
+    {
+        $db = $database->connect()->writer();
+        $log = new \ArrayObject();
+        try {
+            $db->transaction(static function (Writer $db) use ($log): void {
+                $db->afterCommit(static fn () => $log->append('first'));
+                $db->afterCommit(static fn () => throw new RuntimeException('queue down'));
+                $db->afterCommit(static fn () => $log->append('mail'));
+                $db->afterCommit(static fn () => throw new LogicException('second failure'));
+            });
+            self::fail('The failure of a callback is reported.');
+        } catch (RuntimeException $error) {
+            self::assertSame('queue down', $error->getMessage());
+        }
+
+        self::assertSame(['first', 'mail'], $log->getArrayCopy());
     }
 
     #[DataProvider('databases')]

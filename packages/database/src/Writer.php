@@ -42,7 +42,8 @@ class Writer extends Reader
 
     /**
      * Runs $callback after the outermost transaction commits, or at once outside one; a
-     * rollback discards it.
+     * rollback discards it. Every callback runs even when an earlier one throws, and
+     * transaction() then throws the first failure.
      *
      * @param Closure(): mixed $callback
      */

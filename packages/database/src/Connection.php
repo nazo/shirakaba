@@ -318,8 +318,19 @@ final class Connection
         if ($savepoint === null) {
             $callbacks = $this->afterCommit;
             $this->afterCommit = [];
+            // Each callback is its own effect of the commit: one that fails (a queue that is
+            // down) must not keep the others (a mail) from running. The first failure is
+            // rethrown once all have run.
+            $failure = null;
             foreach ($callbacks as $callback) {
-                $callback();
+                try {
+                    $callback();
+                } catch (Throwable $e) {
+                    $failure ??= $e;
+                }
+            }
+            if ($failure !== null) {
+                throw $failure;
             }
         }
 
@@ -344,7 +355,8 @@ final class Connection
     /**
      * Runs $callback once the outermost transaction commits, or at once outside a
      * transaction. A rollback discards it, so work that must follow committed data (cache
-     * invalidation, messages) never follows data that was rolled back.
+     * invalidation, messages) never follows data that was rolled back. After a commit every
+     * callback runs even when an earlier one throws; transaction() then throws the first failure.
      *
      * @param \Closure(): mixed $callback
      */

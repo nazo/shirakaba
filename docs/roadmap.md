@@ -294,14 +294,18 @@ without changes. A fourth model (`packages/queue/specifications/schedule.qnt`) d
 which is fixed, and the replay against the fixed code passes on the three databases. A fifth
 model (`packages/database/specifications/leases.qnt`) describes leases, reuse and session
 settings; it showed that a failed commit left a row-level security setting believed applied when
-the server had undone it, which is fixed, and its replay passes on PostgreSQL. The trace reader
-stays in
+the server had undone it, which is fixed, and its replay passes on PostgreSQL. Fault injection
+([phase-3-faults.md](research/evals/phase-3-faults.md)) fails each database operation of a request,
+a job and a scheduled run in turn; they held everywhere, and extending the question to effects
+after a commit showed that one failing `afterCommit()` callback cancelled the rest, which is fixed.
+The trace reader stays in
 `tests/conformance/Itf.php` rather than a `shirakaba/quint` package, until something outside the
 repository replays a model. Next, when they are worth it:
 
 - An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
-  Quint exports; contracts and property-based tests (F §2); trace validation, concurrency and
-  fault injection.
+  Quint exports; contracts and property-based tests (F §2); trace validation and concurrency.
+- Fault injection into Redis, the mailer's transport and the HTTP client, when a component
+  depends on them for correctness.
 - Architecture examples using phpat and Deptrac in `verify` (V §5).
 
 ## Features for business applications

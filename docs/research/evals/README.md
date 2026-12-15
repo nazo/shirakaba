@@ -13,6 +13,7 @@ steps; this page describes how the project got there.
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
 | [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `6eaf160` |
+| [phase-3-faults.md](phase-3-faults.md) | Fault injection into database operations of three scenarios, two planted defects caught, and the after-commit defect found at the boundary |
 | [phase-3-quint.md](phase-3-quint.md) | The Quint model of the queue, its replay against three queues, six findings and the decision |
 | [teams-defects.json](teams-defects.json) | Drift, secret and bypass defects injected into Teams, and the `verify` check that reported each |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
