@@ -13,6 +13,7 @@ steps; this page describes how the project got there.
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
 | [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `555e917` |
+| [teams-defects.json](teams-defects.json) | Drift, secret and bypass defects injected into Teams, and the `verify` check that reported each |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
 
 The Phase 1 offline comparison, the defect baseline and the complexity baseline were recorded
@@ -58,6 +59,20 @@ transaction in `555e917`, after `EffectInTransactionRule`.
   defects; for Laravel and Symfony that covers all three.
 - The write on GET failed only the two successful lookups in Laravel and Symfony, where the
   handler ran; Shirakaba's handler wrote before its lookup, so all four lookups failed.
+
+## Teams defects
+
+Phase 2C injects defects into Teams and records the first `bin/app verify` check that reports
+each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). Baseline from `e5be3c8`:
+
+| Defect | First check |
+| --- | --- |
+| None (the correct application) | None, no false alarm |
+| A configured token in a response | Missed |
+| A column type that differs from the entity | Missed (SQLite stores the value anyway) |
+| An entity property without a column | Tests |
+| A declared response that differs from `openapi.json` | OpenAPI |
+| Configuration read with `getenv()` in a handler | Missed |
 
 ## Complexity baseline
 
