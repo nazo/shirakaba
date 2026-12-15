@@ -44,6 +44,16 @@ class Reader
         return new static($this->connection, $seconds);
     }
 
+    /**
+     * The connection statements run on; Transaction refuses once its transaction has ended.
+     *
+     * @internal
+     */
+    protected function statements(): Connection
+    {
+        return $this->connection;
+    }
+
     public function settingsHash(): string
     {
         return $this->connection->settingsHash();
@@ -72,7 +82,10 @@ class Reader
     public function fetchAll(string|Internal\GeneratedSql $sql, array $parameters = []): array
     {
         $rows = [];
-        foreach ($this->connection->run((string) $sql, $parameters, $this->timeout)->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        foreach ($this
+            ->statements()
+            ->run((string) $sql, $parameters, $this->timeout)
+            ->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             if (is_array($row)) {
                 $rows[] = self::stringKeys($row);
             }
@@ -92,7 +105,7 @@ class Reader
      */
     public function iterate(string|Internal\GeneratedSql $sql, array $parameters = []): \Generator
     {
-        $statement = $this->connection->run((string) $sql, $parameters, $this->timeout);
+        $statement = $this->statements()->run((string) $sql, $parameters, $this->timeout);
         while (is_array($row = $statement->fetch(\PDO::FETCH_ASSOC))) {
             yield self::stringKeys($row);
         }
@@ -108,7 +121,7 @@ class Reader
      */
     public function fetchOne(string|Internal\GeneratedSql $sql, array $parameters = []): ?array
     {
-        $statement = $this->connection->run((string) $sql, $parameters, $this->timeout);
+        $statement = $this->statements()->run((string) $sql, $parameters, $this->timeout);
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
         $statement->closeCursor();
 
@@ -123,7 +136,7 @@ class Reader
      */
     public function fetchValue(string|Internal\GeneratedSql $sql, array $parameters = []): mixed
     {
-        $statement = $this->connection->run((string) $sql, $parameters, $this->timeout);
+        $statement = $this->statements()->run((string) $sql, $parameters, $this->timeout);
         $value = $statement->fetchColumn();
         $statement->closeCursor();
 

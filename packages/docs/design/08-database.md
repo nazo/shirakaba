@@ -88,6 +88,22 @@ nothing is constructed, and provided services must be safe to share between requ
 typed `class-string-map<T of object, T>`, so PHPStan reports a service that is not an instance of its
 key; the constructor checks the same at run time for code that is not analysed.
 
+## Transactions
+
+`Writer::transaction($work)` commits when `$work` returns and rolls back when it throws; inside
+another transaction it uses a savepoint, so an inner failure undoes only the inner work. Retries
+apply to the outermost transaction only, on a `TransientFailure`, and a nested call that asks for
+them throws. `afterCommit()` callbacks run after the outermost commit and are dropped with a
+rollback.
+
+`$work` receives a `Transaction`, the `Writer` of that transaction, which only `transaction()`
+creates. It is a type, not a flag: a function that takes a `Transaction` states that it must be
+atomic with its caller's other writes, PHPStan refuses a plain `Writer` there, and static checks
+of what runs inside a transaction have a type to look for. The connection numbers its open
+transactions, and a `Transaction` checks that its own is still open before each statement, so one
+kept after its work returns throws instead of writing outside any transaction, or inside a later
+one it was not given. `Writer` is therefore not final; its methods are.
+
 ## Connections in worker runtimes
 
 A request leases one connection per `Database` object, kept in the scope by object, so any number of

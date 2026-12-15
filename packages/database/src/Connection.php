@@ -26,6 +26,11 @@ use Throwable;
 final class Connection
 {
     private int $depth = 0;
+
+    /** @var list<int> the open transactions, outermost first, for Transaction to check */
+    private array $frames = [];
+
+    private int $nextFrame = 0;
     private bool $released = false;
 
     /**
@@ -267,21 +272,24 @@ final class Connection
 
     /**
      * @template T
-     * @param \Closure(Writer): T $work
+     * @param \Closure(Transaction): T $work
      * @return T
      * @internal
      * @phpstan-impure io.db
      */
-    public function transaction(\Closure $work, Writer $writer): mixed
+    public function transaction(\Closure $work, Transaction $writer): mixed
     {
         $savepoint = $this->depth === 0 ? null : 'shirakaba_' . $this->depth;
         $pending = count($this->afterCommit);
         $this->guard(fn () => $savepoint === null ? $this->pdo->beginTransaction() : $this->pdo->exec('SAVEPOINT ' . $savepoint));
         $this->depth++;
+        $this->frames[] = $frame = ++$this->nextFrame;
+        $writer->bind($frame);
         $this->record(new TransactionBoundary('begin', $this->depth));
         try {
             $result = $work($writer);
         } catch (Throwable $e) {
+            array_pop($this->frames);
             $this->depth--;
             // Callbacks registered by the rolled-back work are dropped with it.
             $this->afterCommit = array_slice($this->afterCommit, 0, $pending);
@@ -293,6 +301,7 @@ final class Connection
 
             throw $e;
         }
+        array_pop($this->frames);
         $this->depth--;
         try {
             $this->guard(fn () => $savepoint === null ? $this->pdo->commit() : $this->pdo->exec('RELEASE SAVEPOINT ' . $savepoint));
@@ -316,6 +325,16 @@ final class Connection
     public function inTransaction(): bool
     {
         return $this->depth > 0;
+    }
+
+    /**
+     * Whether the transaction numbered $frame is still open.
+     *
+     * @internal
+     */
+    public function isOpen(int $frame): bool
+    {
+        return in_array($frame, $this->frames, true);
     }
 
     /**
@@ -356,6 +375,7 @@ final class Connection
             $this->record(new TransactionBoundary('rollback', 1));
         }
         $this->depth = 0;
+        $this->frames = [];
         $this->afterCommit = [];
         $this->released = $this->leased;
     }

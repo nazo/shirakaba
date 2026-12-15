@@ -584,11 +584,23 @@ public function show(#[Path] TaskId $id, #[Db] TaskQueries $tasks): Json
 public function create(#[JsonBody] NewTask $input, #[Db] TaskCommands $tasks): Json
 ```
 
-`Writer` can read too, and offers `transaction(fn (Writer $db) => ...)`. A transaction
+`Writer` can read too, and offers `transaction(fn (Transaction $tx) => ...)`. A transaction
 inside another runs in a savepoint, so an inner failure undoes only the inner work.
 `transaction($work, retries: 2)` reruns an outermost transaction that hit a deadlock or
 serialisation failure. The work must be safe to repeat. Passing a nonzero retry count
 to a nested transaction throws `LogicException` before the callback runs.
+
+The work receives a `Transaction`, a `Writer` that only `transaction()` creates. Code that must
+run inside a transaction takes one, so it cannot be called with a plain `Writer`:
+
+```php
+public static function transfer(Transaction $tx, int $from, int $to, int $amount): void { ... }
+
+$db->transaction(static fn (Transaction $tx) => Accounts::transfer($tx, 1, 2, 500));
+```
+
+A `Transaction` used after its transaction ended throws `LogicException` rather than writing
+outside it. Closures written as `fn (Writer $db) => ...` keep working.
 
 The constructor's other parameters take application services, such as a clock, a storage
 client or a `Publisher`, by type from the request scope. Put them there once with the
@@ -3654,6 +3666,22 @@ nothing is constructed, and provided services must be safe to share between requ
 typed `class-string-map<T of object, T>`, so PHPStan reports a service that is not an instance of its
 key; the constructor checks the same at run time for code that is not analysed.
 
+## Transactions
+
+`Writer::transaction($work)` commits when `$work` returns and rolls back when it throws; inside
+another transaction it uses a savepoint, so an inner failure undoes only the inner work. Retries
+apply to the outermost transaction only, on a `TransientFailure`, and a nested call that asks for
+them throws. `afterCommit()` callbacks run after the outermost commit and are dropped with a
+rollback.
+
+`$work` receives a `Transaction`, the `Writer` of that transaction, which only `transaction()`
+creates. It is a type, not a flag: a function that takes a `Transaction` states that it must be
+atomic with its caller's other writes, PHPStan refuses a plain `Writer` there, and static checks
+of what runs inside a transaction have a type to look for. The connection numbers its open
+transactions, and a `Transaction` checks that its own is still open before each statement, so one
+kept after its work returns throws instead of writing outside any transaction, or inside a later
+one it was not given. `Writer` is therefore not final; its methods are.
+
 ## Connections in worker runtimes
 
 A request leases one connection per `Database` object, kept in the scope by object, so any number of
@@ -6170,6 +6198,14 @@ class · `database/src/Testing/TestDatabases.php` The databases a test suite can
 
 ```text
 static available(): array<string, array<int, Shirakaba\Database\Database>>
+```
+
+### `Shirakaba\Database\Transaction`
+
+class · `database/src/Transaction.php` The Writer of a transaction, which only Writer::transaction() creates (design/08-database.md).
+
+```text
+withTimeout(float $seconds): static(Shirakaba\Database\Transaction)
 ```
 
 ### `Shirakaba\Database\TransactionBoundary`

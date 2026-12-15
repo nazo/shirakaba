@@ -66,11 +66,23 @@ public function show(#[Path] TaskId $id, #[Db] TaskQueries $tasks): Json
 public function create(#[JsonBody] NewTask $input, #[Db] TaskCommands $tasks): Json
 ```
 
-`Writer` can read too, and offers `transaction(fn (Writer $db) => ...)`. A transaction
+`Writer` can read too, and offers `transaction(fn (Transaction $tx) => ...)`. A transaction
 inside another runs in a savepoint, so an inner failure undoes only the inner work.
 `transaction($work, retries: 2)` reruns an outermost transaction that hit a deadlock or
 serialisation failure. The work must be safe to repeat. Passing a nonzero retry count
 to a nested transaction throws `LogicException` before the callback runs.
+
+The work receives a `Transaction`, a `Writer` that only `transaction()` creates. Code that must
+run inside a transaction takes one, so it cannot be called with a plain `Writer`:
+
+```php
+public static function transfer(Transaction $tx, int $from, int $to, int $amount): void { ... }
+
+$db->transaction(static fn (Transaction $tx) => Accounts::transfer($tx, 1, 2, 500));
+```
+
+A `Transaction` used after its transaction ended throws `LogicException` rather than writing
+outside it. Closures written as `fn (Writer $db) => ...` keep working.
 
 The constructor's other parameters take application services, such as a clock, a storage
 client or a `Publisher`, by type from the request scope. Put them there once with the

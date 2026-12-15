@@ -1072,6 +1072,14 @@
             "static available(): array<string, array<int, Shirakaba\\Database\\Database>>"
         ]
     },
+    "Shirakaba\\Database\\Transaction": {
+        "kind": "class",
+        "summary": "The Writer of a transaction, which only Writer::transaction() creates (design/08-database.md).",
+        "path": "database/src/Transaction.php",
+        "signatures": [
+            "withTimeout(float $seconds): static(Shirakaba\\Database\\Transaction)"
+        ]
+    },
     "Shirakaba\\Database\\TransactionBoundary": {
         "kind": "class",
         "summary": "",

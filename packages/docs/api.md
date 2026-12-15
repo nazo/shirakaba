@@ -1063,6 +1063,14 @@ class · `database/src/Testing/TestDatabases.php` The databases a test suite can
 static available(): array<string, array<int, Shirakaba\Database\Database>>
 ```
 
+### `Shirakaba\Database\Transaction`
+
+class · `database/src/Transaction.php` The Writer of a transaction, which only Writer::transaction() creates (design/08-database.md).
+
+```text
+withTimeout(float $seconds): static(Shirakaba\Database\Transaction)
+```
+
 ### `Shirakaba\Database\TransactionBoundary`
 
 class · `database/src/TransactionBoundary.php`

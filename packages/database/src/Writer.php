@@ -9,9 +9,10 @@ use Shirakaba\Database\Error\DatabaseError;
 use Shirakaba\Database\Error\TransientFailure;
 
 /**
- * Read and write access, including transactions.
+ * Read and write access, including transactions. Inside transaction(), the work receives a
+ * Transaction, the Writer of that transaction: code that must run in one takes a Transaction.
  */
-final class Writer extends Reader
+class Writer extends Reader
 {
     /**
      * @param literal-string|Internal\GeneratedSql $sql
@@ -20,9 +21,12 @@ final class Writer extends Reader
      * @throws DatabaseError when the statement fails
      * @phpstan-impure io.db
      */
-    public function execute(string|Internal\GeneratedSql $sql, array $parameters = []): int
+    final public function execute(string|Internal\GeneratedSql $sql, array $parameters = []): int
     {
-        return $this->connection->run((string) $sql, $parameters, $this->timeout)->rowCount();
+        return $this
+            ->statements()
+            ->run((string) $sql, $parameters, $this->timeout)
+            ->rowCount();
     }
 
     /**
@@ -30,7 +34,7 @@ final class Writer extends Reader
      *
      * @phpstan-impure io.db
      */
-    public function lastInsertId(): string
+    final public function lastInsertId(): string
     {
         return (string) $this->connection->pdo->lastInsertId();
     }
@@ -41,9 +45,9 @@ final class Writer extends Reader
      *
      * @param Closure(): void $callback
      */
-    public function afterCommit(Closure $callback): void
+    final public function afterCommit(Closure $callback): void
     {
-        $this->connection->afterCommit($callback);
+        $this->statements()->afterCommit($callback);
     }
 
     /**
@@ -55,21 +59,24 @@ final class Writer extends Reader
      * failure) is run again up to $retries times; $work must then be safe to repeat.
      * Whatever $work throws is rethrown; failing statements and commits throw DatabaseError.
      *
+     * $work receives a Transaction. Code that must not run outside a transaction, or that keeps
+     * effects out of one (design/08-database.md), takes a Transaction instead of a Writer.
+     *
      * @template T
-     * @param Closure(Writer): T $work
+     * @param Closure(Transaction): T $work
      * @param int<0, max> $retries
      * @return T
      * @phpstan-impure io.db
      */
-    public function transaction(Closure $work, int $retries = 0): mixed
+    final public function transaction(Closure $work, int $retries = 0): mixed
     {
-        $outermost = !$this->connection->inTransaction();
+        $outermost = !$this->statements()->inTransaction();
         if (!$outermost && $retries !== 0) {
             throw new \LogicException('Only the outermost transaction can be retried.');
         }
         for ($attempt = 0;; $attempt++) {
             try {
-                return $this->connection->transaction($work, $this);
+                return $this->connection->transaction($work, new Transaction($this->connection, $this->timeout));
             } catch (TransientFailure $e) {
                 if (!$outermost || $attempt >= $retries) {
                     throw $e;
