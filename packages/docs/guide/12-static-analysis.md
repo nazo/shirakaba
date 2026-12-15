@@ -41,6 +41,9 @@ parameters:
   query;
 - queries of a `#[RequiredScope]` entity without the scope, and, outside `unscopedPaths`, SQL
   text or query builder calls that reach its table and `withoutScope()` switching the scope off;
+- with `tenantColumns`, tables that have such a column in the analysed migrations or
+  `CREATE TABLE` statements and no scoped entity: SQL and query builder chains that filter their
+  rows without comparing the column, and entities that map them without `#[RequiredScope]`;
 - network calls (mail, HTTP, Redis, Mercure) made directly inside a database transaction, outside
   `afterCommit()`;
 - a `Secret`'s `reveal()` passed straight into a response, an exception, a log call or `echo`;

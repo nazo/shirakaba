@@ -35,7 +35,8 @@ templates read, is marked `@api`.
 | `AuthorizePermitRule` | an `#[Authorize(P::class)] Permit` parameter whose `@param` does not name `P`, or that sits in a closure, where PHPStan reads no `@param` |
 | `PermitArgumentRule` | a `Permit` whose policy is unknown passed to a parameter that requires the permit of one policy |
 | `WithoutRequiredScopeRule` | `withoutScope()` switching off a required scope outside `unscopedPaths`; default scopes may be switched off anywhere |
-| `ScopedTableAccessRule` | SQL text and query builder calls that reach the table of a scoped entity outside `unscopedPaths`, from two collectors that gather scoped tables and table accesses across files |
+| `ScopedTableAccessRule` | SQL text and query builder calls that reach the table of a scoped entity outside `unscopedPaths`, from two collectors that gather entity tables and table accesses across files |
+| `TenantTableRule` | Tables with a column of `tenantColumns` in the analysed schema (migrations, `CREATE TABLE`) that no scoped entity maps: SQL text that filters their rows without comparing that column and query builder chains without `where()` on it, outside `unscopedPaths`, and entities that map them without `#[RequiredScope]` |
 | `QueryInLoopRule` | queries inside loops, the usual source of N+1 queries |
 
 `SelectResultTypeExtension` gives query results their row shapes.

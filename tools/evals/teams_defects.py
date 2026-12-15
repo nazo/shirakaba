@@ -79,6 +79,14 @@ DEFECTS = {
             "    #[JsonResponse(200, PaymentView::class)]\n    private static function cancelOrder(",
         )
     ],
+    # A project is looked up without its organisation, on a table no scoped entity maps.
+    "project-without-organisation": [
+        (
+            "src/App.php",
+            "'SELECT id FROM projects WHERE id = ? AND organisation = ?', [$id, $member->organisation]",
+            "'SELECT id FROM projects WHERE id = ?', [$id]",
+        )
+    ],
     # A handler reads configuration from the environment instead of its wiring.
     "bypass-environment": [
         (

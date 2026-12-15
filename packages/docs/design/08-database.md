@@ -267,6 +267,21 @@ constant strings only; SQL built at run time is left to row-level security and t
 list bounds `withoutScope()`: outside it, switching off a required scope is reported, while a
 default scope such as `NotDeleted` may be switched off anywhere.
 
+That leaves tenant-owned tables that no scoped entity maps, which applications read with SQL, as
+Teams does with projects. Analysis cannot find them from entities, so `shirakaba.tenantColumns`
+names the columns that tie a row to a tenant, and the extension reads which tables have one from
+the schema the analysed code defines: migrations and `CREATE TABLE` or `ALTER TABLE ... ADD`
+text. One setting covers every table, including tables added later, where a list of tables would
+be forgotten as they are. For such a table, SQL text that filters its rows (after `FROM`, `JOIN`
+or `UPDATE`; not an insert's target or a definition) must compare a tenant column on either side
+of `=` or before `IN`, and a query builder chain must call `where()` or `whereIn()` on it in the
+same expression. This is the guesswork the strict rule avoids, accepted here because the
+alternative is no check: it sees that the column is compared, not with which value, and a query
+kept in a variable and filtered later is reported. Mapped tables keep the strict rule, and an
+entity that maps a tenant table without `#[RequiredScope]` is reported, so mapping stays the
+reliable path. Tables that belong to a tenant only through another table (tasks through their
+project) have no tenant column and are not seen.
+
 ### Mappings and the live schema
 
 `SchemaCheck::entities()` compares mappings with the database: missing tables and columns,

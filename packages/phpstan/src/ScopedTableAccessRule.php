@@ -32,9 +32,11 @@ final readonly class ScopedTableAccessRule implements Rule
     public function processNode(Node $node, Scope $scope): array
     {
         $entities = [];
-        foreach ($node->get(ScopedTableCollector::class) as $collected) {
+        foreach ($node->get(EntityTableCollector::class) as $collected) {
             foreach ($collected as [$table, $class, $scopes]) {
-                $entities[strtolower($table)] = [$class, $scopes];
+                if ($scopes !== []) {
+                    $entities[strtolower($table)] = [$class, $scopes];
+                }
             }
         }
         $errors = [];

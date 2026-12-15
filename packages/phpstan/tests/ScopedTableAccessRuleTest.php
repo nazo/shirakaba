@@ -6,8 +6,8 @@ namespace Shirakaba\PHPStan\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Shirakaba\PHPStan\EntityTableCollector;
 use Shirakaba\PHPStan\ScopedTableAccessRule;
-use Shirakaba\PHPStan\ScopedTableCollector;
 use Shirakaba\PHPStan\TableAccessCollector;
 
 /**
@@ -27,7 +27,7 @@ final class ScopedTableAccessRuleTest extends RuleTestCase
 
     protected function getCollectors(): array
     {
-        return [new ScopedTableCollector(), new TableAccessCollector($this->unscopedPaths)];
+        return [new EntityTableCollector(), new TableAccessCollector($this->unscopedPaths)];
     }
 
     public function testReportsSqlAndQueryBuilderCallsOnScopedTables(): void

@@ -2353,6 +2353,15 @@ getNodeType(): class-string<PhpParser\Node\Expr>
 processNode(PhpParser\Node\Expr $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
+### `Shirakaba\PHPStan\EntityTableCollector`
+
+class · `phpstan/src/EntityTableCollector.php` Collects the tables of entities, for ScopedTableAccessRule and TenantTableRule: the table, the entity class, the classes of its #[RequiredScope]s (none for an entity without one) and the line of the class.
+
+```text
+getNodeType(): class-string<PHPStan\Node\InClassNode>
+processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string>|null
+```
+
 ### `Shirakaba\PHPStan\NoAmbientClockRule`
 
 class · `phpstan/src/NoAmbientClockRule.php` Reports reads of the wall clock outside a PSR-20 clock: time(), microtime(), date() and friends without a timestamp, and DateTime objects for "now".
@@ -2468,15 +2477,6 @@ getNodeType(): class-string<PHPStan\Node\CollectedDataNode>
 processNode(PHPStan\Node\CollectedDataNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
-### `Shirakaba\PHPStan\ScopedTableCollector`
-
-class · `phpstan/src/ScopedTableCollector.php` Collects the tables of entities with a #[RequiredScope], for ScopedTableAccessRule: the table, the entity class and the scope classes.
-
-```text
-getNodeType(): class-string<PHPStan\Node\InClassNode>
-processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<string>|string>|null
-```
-
 ### `Shirakaba\PHPStan\SelectResultTypeExtension`
 
 class · `phpstan/src/SelectResultTypeExtension.php` Types the rows of `Select::fetchAll()` and `fetchOne()` as array shapes when the query is built in one chain from `Select::from()` with literal column names:
@@ -2489,13 +2489,46 @@ getTypeFromMethodCall(PHPStan\Reflection\MethodReflection $methodReflection, Php
 
 ### `Shirakaba\PHPStan\TableAccessCollector`
 
-class · `phpstan/src/TableAccessCollector.php` Collects the tables that code reaches without the ORM, for ScopedTableAccessRule: SQL text given to a Reader or Writer, and tables given to the query builder.
+class · `phpstan/src/TableAccessCollector.php` Collects the tables that code reaches without the ORM, for ScopedTableAccessRule and TenantTableRule: SQL text given to a Reader or Writer, and tables given to the query builder.
 
 ```text
-__construct(list<string> $unscopedPaths = array{})
+__construct(list<string> $unscopedPaths = array{}, list<string> $tenantColumns = array{})
 getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
-processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string>|null
+processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<bool|int|list<string>|string|null>|null
 static tablesIn(string $sql): list<string>
+static filteredTablesIn(string $sql): list<string>
+static compares(string $sql, list<string> $columns): bool
+```
+
+### `Shirakaba\PHPStan\TenantConditionCollector`
+
+class · `phpstan/src/TenantConditionCollector.php` Collects where() and whereIn() calls on a column of `shirakaba.tenantColumns`, for TenantTableRule: the query builder call their chain starts from, which TableAccessCollector records with the table.
+
+```text
+__construct(list<string> $tenantColumns = array{})
+getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
+processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): string|null
+static root(PhpParser\Node\Expr $call, PHPStan\Analyser\Scope $scope): string|null
+```
+
+### `Shirakaba\PHPStan\TenantTableCollector`
+
+class · `phpstan/src/TenantTableCollector.php` Collects the tables that have a column of `shirakaba.tenantColumns`, for TenantTableRule, from the schema the analysed code defines: migrations (`$schema->create('projects', fn (Blueprint $table) => $table->integer('organisation'))`, or alter()) and SQL text that creates a table or adds a column.
+
+```text
+__construct(list<string> $tenantColumns = array{})
+getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
+processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<string>|string>|null
+definedIn(string $sql): list<list<string>|string>|null
+```
+
+### `Shirakaba\PHPStan\TenantTableRule`
+
+class · `phpstan/src/TenantTableRule.php` Reports tenant tables reached without a tenant condition (design/08-database.md).
+
+```text
+getNodeType(): class-string<PHPStan\Node\CollectedDataNode>
+processNode(PHPStan\Node\CollectedDataNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
 ### `Shirakaba\PHPStan\WithoutRequiredScopeRule`

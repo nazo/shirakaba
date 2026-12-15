@@ -10,12 +10,13 @@ use PHPStan\Collectors\Collector;
 use PHPStan\Node\InClassNode;
 
 /**
- * Collects the tables of entities with a #[RequiredScope], for ScopedTableAccessRule: the table,
- * the entity class and the scope classes.
+ * Collects the tables of entities, for ScopedTableAccessRule and TenantTableRule: the table, the
+ * entity class, the classes of its #[RequiredScope]s (none for an entity without one) and the
+ * line of the class.
  *
- * @implements Collector<InClassNode, array{string, string, list<string>}>
+ * @implements Collector<InClassNode, array{string, string, list<string>, int}>
  */
-final readonly class ScopedTableCollector implements Collector
+final readonly class EntityTableCollector implements Collector
 {
     private const string TABLE = 'Shirakaba\Orm\Attribute\Table';
     private const string REQUIRED_SCOPE = 'Shirakaba\Orm\Attribute\RequiredScope';
@@ -26,7 +27,7 @@ final readonly class ScopedTableCollector implements Collector
     }
 
     /**
-     * @return array{string, string, list<string>}|null
+     * @return array{string, string, list<string>, int}|null
      */
     public function processNode(Node $node, Scope $scope): ?array
     {
@@ -51,6 +52,6 @@ final readonly class ScopedTableCollector implements Collector
             }
         }
 
-        return $table === null || $scopes === [] ? null : [$table, $node->getClassReflection()->getName(), $scopes];
+        return $table === null ? null : [$table, $node->getClassReflection()->getName(), $scopes, $node->getStartLine()];
     }
 }

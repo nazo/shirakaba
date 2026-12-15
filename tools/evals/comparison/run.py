@@ -373,6 +373,9 @@ def analyse(framework, app):
     config = "includes:\n" + "".join(f"    - {path}\n" for path in includes)
     config += "parameters:\n    level: max\n    paths:\n"
     config += "".join(f"        - {path}\n" for path in paths)
+    if settings is None:
+        # The tables with tenant_id come from shirakaba/CreateTables.php.
+        config += "    shirakaba:\n        tenantColumns: [tenant_id]\n"
     if container and (app / container).is_file():
         config += f"    symfony:\n        containerXmlPath: {app / container}\n"
     (app / "phpstan.neon").write_text(config)

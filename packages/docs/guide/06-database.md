@@ -460,7 +460,16 @@ must reach every tenant's rows, such as administration or test fixtures, goes in
 parameters:
     shirakaba:
         unscopedPaths: ['#/src/Admin/#', '#/tests/#']
+        tenantColumns: ['organisation_id']
 ```
+
+Tables that no scoped entity maps are covered by `tenantColumns`. Every table that has one of
+these columns in your migrations or `CREATE TABLE` statements is a tenant table: an entity that
+maps it must have a `#[RequiredScope]`, SQL that reads, updates or deletes its rows must compare
+the column (`WHERE id = ? AND organisation_id = ?`), and a query builder chain must call
+`where('organisation_id', ...)` in the same expression. The check sees that the column is
+compared, not with which value, so mapping the table to a scoped entity remains the better fix.
+Keep migrations in the analysed paths, since that is where the tables are found.
 
 On PostgreSQL, row-level security adds a second line of defence that also covers raw queries
 ([database](../design/08-database.md)). Set the tenant on the request's connection right after authentication:
