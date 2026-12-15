@@ -6,7 +6,9 @@ namespace Shirakaba\PHPStan\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Shirakaba\PHPStan\CallCollector;
 use Shirakaba\PHPStan\EntityTableCollector;
+use Shirakaba\PHPStan\FunctionCollector;
 use Shirakaba\PHPStan\TableAccessCollector;
 use Shirakaba\PHPStan\TenantConditionCollector;
 use Shirakaba\PHPStan\TenantTableCollector;
@@ -35,9 +37,11 @@ final class TenantTableRuleTest extends RuleTestCase
     {
         return [
             new EntityTableCollector(),
-            new TableAccessCollector($this->unscopedPaths, $this->tenantColumns),
+            new TableAccessCollector($this->unscopedPaths),
             new TenantTableCollector($this->tenantColumns),
-            new TenantConditionCollector($this->tenantColumns),
+            new TenantConditionCollector(),
+            new FunctionCollector(),
+            new CallCollector(self::createReflectionProvider()),
         ];
     }
 
@@ -55,12 +59,16 @@ final class TenantTableRuleTest extends RuleTestCase
                 10,
                 self::TIP,
             ],
+            [self::child('SQL text', 'cards', 'cards.project_id → projects'), 28, self::TIP],
+            [self::child('SQL text', 'cards', 'cards.project_id → projects'), 36, self::TIP],
+            [self::child('The query builder', 'comments', 'comments.card_id → cards'), 57, self::TIP],
+            [self::child('SQL text', 'cards', 'cards.project_id → projects'), 64, self::TIP],
         ]);
     }
 
     public function testAllowsUnscopedPaths(): void
     {
-        $this->unscopedPaths = ['#/data/tenants/queries\.php$#'];
+        $this->unscopedPaths = ['#/data/tenants/(queries|Cards)\.php$#'];
 
         $this->analyse($this->files(), [[
             'Shirakaba\PHPStan\Tests\Tenants\Label maps the tenant table labels (column organisation_id) without #[RequiredScope], so its queries are not limited to a tenant; add #[RequiredScope] with a scope on that column.',
@@ -91,7 +99,12 @@ final class TenantTableRuleTest extends RuleTestCase
     {
         $collector = new TenantTableCollector(self::COLUMNS);
 
-        self::assertSame(['t', ['organisation_id']], $collector->definedIn('create table "t" ("organisation_id" integer, n numeric(10, 2))'));
+        self::assertSame(['t', ['organisation_id'], []], $collector->definedIn('create table "t" ("organisation_id" integer, n numeric(10, 2))'));
+        self::assertSame(
+            ['c', [], [['p', 'projects'], ['u', 'users']]],
+            $collector->definedIn('CREATE TABLE c (id INTEGER, p INTEGER REFERENCES "projects" (id), u INTEGER, FOREIGN KEY (u) REFERENCES users)'),
+        );
+        self::assertSame(['c', [], [['p', 'projects']]], $collector->definedIn('ALTER TABLE c ADD COLUMN p INTEGER REFERENCES projects(id)'));
         self::assertNull($collector->definedIn('CREATE TABLE t (id INTEGER, CONSTRAINT c CHECK (organisation_id > 0))'));
         self::assertNull($collector->definedIn('SELECT organisation_id FROM t'));
     }
@@ -106,6 +119,7 @@ final class TenantTableRuleTest extends RuleTestCase
             __DIR__ . '/data/tenants/queries.php',
             __DIR__ . '/data/tenants/Label.php',
             __DIR__ . '/data/tenants/Board.php',
+            __DIR__ . '/data/tenants/Cards.php',
         ];
     }
 
@@ -114,6 +128,17 @@ final class TenantTableRuleTest extends RuleTestCase
         return sprintf(
             'SQL text reaches the tenant table %s without comparing its tenant column organisation_id, so it can return or change rows of every tenant; add the condition, map the table to an entity with #[RequiredScope], or allow this path in shirakaba.unscopedPaths.',
             $table,
+        );
+    }
+
+    private static function child(string $kind, string $table, string $through): string
+    {
+        return sprintf(
+            '%s reaches the table %s, which belongs to a tenant through %s, without a tenant condition, so it can return or change rows of every tenant; compare a tenant column %s, filter on the foreign key in code that also reads the parent row with a tenant condition, or allow this path in shirakaba.unscopedPaths.',
+            $kind,
+            $table,
+            $through,
+            $kind === 'SQL text' ? 'in the same statement' : 'with where() in the same chain',
         );
     }
 

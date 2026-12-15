@@ -471,6 +471,21 @@ the column (`WHERE id = ? AND organisation_id = ?`), and a query builder chain m
 compared, not with which value, so mapping the table to a scoped entity remains the better fix.
 Keep migrations in the analysed paths, since that is where the tables are found.
 
+A table without the column that references a tenant table through a foreign key, such as tasks
+with `project REFERENCES projects(id)`, belongs to the tenant through its parent. Read it either
+with a join that compares the tenant column, or by its foreign key in a function that checks the
+parent first:
+
+```php
+$app->get('/projects/{id}/tasks', static function (#[Authenticated] Member $member, #[Path] int $id, #[Db] Reader $db): Json {
+    self::requireProject($member, $id, $db); // SELECT id FROM projects WHERE id = ? AND organisation = ?
+    return new Json($db->fetchAll('SELECT title FROM tasks WHERE project = ?', [$id]));
+});
+```
+
+The check follows calls by name (`self::`, `$this->`, functions) from the handler, but not into
+its caller, and it cannot tell which key was checked, so keep the check and the query together.
+
 On PostgreSQL, row-level security adds a second line of defence that also covers raw queries
 ([database](../design/08-database.md)). Set the tenant on the request's connection right after authentication:
 

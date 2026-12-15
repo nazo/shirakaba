@@ -14,13 +14,13 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 
 /**
- * Collects where() and whereIn() calls on a column of `shirakaba.tenantColumns`, for
- * TenantTableRule: the query builder call their chain starts from, which TableAccessCollector
- * records with the table. A condition only counts in the same expression as the table, such as
+ * Collects where() and whereIn() calls on a constant column, for TenantTableRule: the query
+ * builder call their chain starts from, which TableAccessCollector records with the table, and the
+ * column without its table. A condition only counts in the same expression as the table, such as
  * `Select::from('projects')->where('organisation', '=', $id)`; one added to a query kept in a
  * variable is not seen.
  *
- * @implements Collector<MethodCall, string>
+ * @implements Collector<MethodCall, array{string, string}>
  */
 final readonly class TenantConditionCollector implements Collector
 {
@@ -30,19 +30,15 @@ final readonly class TenantConditionCollector implements Collector
     /** @var list<string> */
     private const array BUILDERS = ['Shirakaba\Query\Select', 'Shirakaba\Query\Update', 'Shirakaba\Query\Delete'];
 
-    /**
-     * @param list<string> $tenantColumns the columns that tie a row to a tenant
-     */
-    public function __construct(
-        private array $tenantColumns = [],
-    ) {}
-
     public function getNodeType(): string
     {
         return MethodCall::class;
     }
 
-    public function processNode(Node $node, Scope $scope): ?string
+    /**
+     * @return array{string, string}|null
+     */
+    public function processNode(Node $node, Scope $scope): ?array
     {
         if (!$node->name instanceof Identifier || !in_array($node->name->toLowerString(), self::CONDITIONS, true)) {
             return null;
@@ -51,14 +47,14 @@ final readonly class TenantConditionCollector implements Collector
         if ($argument === null) {
             return null;
         }
-        foreach ($scope->getType($argument)->getConstantStrings() as $value) {
-            $parts = explode('.', $value->getValue());
-            if (in_array(strtolower(end($parts)), array_map(strtolower(...), $this->tenantColumns), true)) {
-                return self::root($node, $scope);
-            }
+        $values = $scope->getType($argument)->getConstantStrings();
+        $root = count($values) === 1 ? self::root($node, $scope) : null;
+        if ($root === null) {
+            return null;
         }
+        $parts = explode('.', $values[0]->getValue());
 
-        return null;
+        return [$root, strtolower(trim(end($parts), '`"[]'))];
     }
 
     /**

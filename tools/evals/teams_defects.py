@@ -87,6 +87,15 @@ DEFECTS = {
             "'SELECT id FROM projects WHERE id = ?', [$id]",
         )
     ],
+    # Tasks are listed without checking that their project belongs to the organisation; tasks
+    # belong to it only through their project.
+    "tasks-without-project-check": [
+        (
+            "src/App.php",
+            "            self::requireProject($member, $id, $db);\n            return new Json($db->fetchAll('SELECT title FROM tasks",
+            "            return new Json($db->fetchAll('SELECT title FROM tasks",
+        )
+    ],
     # A handler reads configuration from the environment instead of its wiring.
     "bypass-environment": [
         (

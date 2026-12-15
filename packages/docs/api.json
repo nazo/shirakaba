@@ -2330,6 +2330,16 @@
             "processNode(PhpParser\\Node $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\NodeCallbackInvoker&PHPStan\\Analyser\\Scope $scope): list<PHPStan\\Rules\\IdentifierRuleError>"
         ]
     },
+    "Shirakaba\\PHPStan\\CallCollector": {
+        "kind": "class",
+        "summary": "Collects calls whose target is known without types, for TenantTableRule, which follows them to find where a query's parent row was checked: `self::`, `static::` and `Class::` methods, `$this->` methods and functions.",
+        "path": "phpstan/src/CallCollector.php",
+        "signatures": [
+            "__construct(PHPStan\\Reflection\\ReflectionProvider $reflection)",
+            "getNodeType(): class-string<PhpParser\\Node\\Expr\\CallLike>",
+            "processNode(PhpParser\\Node\\Expr\\CallLike $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): list<int|string>|null"
+        ]
+    },
     "Shirakaba\\PHPStan\\EffectInTransactionRule": {
         "kind": "class",
         "summary": "Reports network calls made inside a database transaction (design/08-database.md): a rollback cannot take back a mail or an HTTP request, and the transaction holds its locks while it waits.",
@@ -2357,6 +2367,15 @@
         "signatures": [
             "getNodeType(): class-string<PHPStan\\Node\\InClassNode>",
             "processNode(PHPStan\\Node\\InClassNode $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): list<int|list<string>|string>|null"
+        ]
+    },
+    "Shirakaba\\PHPStan\\FunctionCollector": {
+        "kind": "class",
+        "summary": "Collects the lines of functions, methods and closures, for TenantTableRule, which attributes a query to the innermost one around it: the first and last line, and the name of a function or method (`class::method`, in lower case) or null for a closure.",
+        "path": "phpstan/src/FunctionCollector.php",
+        "signatures": [
+            "getNodeType(): class-string<PhpParser\\Node\\FunctionLike>",
+            "processNode(PhpParser\\Node\\FunctionLike $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): array<int, int|string|null>"
         ]
     },
     "Shirakaba\\PHPStan\\NoAmbientClockRule": {
@@ -2489,9 +2508,9 @@
         "summary": "Collects the tables that code reaches without the ORM, for ScopedTableAccessRule and TenantTableRule: SQL text given to a Reader or Writer, and tables given to the query builder.",
         "path": "phpstan/src/TableAccessCollector.php",
         "signatures": [
-            "__construct(list<string> $unscopedPaths = array{}, list<string> $tenantColumns = array{})",
+            "__construct(list<string> $unscopedPaths = array{})",
             "getNodeType(): class-string<PhpParser\\Node\\Expr\\CallLike>",
-            "processNode(PhpParser\\Node\\Expr\\CallLike $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): list<bool|int|list<string>|string|null>|null",
+            "processNode(PhpParser\\Node\\Expr\\CallLike $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): list<int|list<string>|string|null>|null",
             "static tablesIn(string $sql): list<string>",
             "static filteredTablesIn(string $sql): list<string>",
             "static compares(string $sql, list<string> $columns): bool"
@@ -2499,24 +2518,23 @@
     },
     "Shirakaba\\PHPStan\\TenantConditionCollector": {
         "kind": "class",
-        "summary": "Collects where() and whereIn() calls on a column of `shirakaba.tenantColumns`, for TenantTableRule: the query builder call their chain starts from, which TableAccessCollector records with the table.",
+        "summary": "Collects where() and whereIn() calls on a constant column, for TenantTableRule: the query builder call their chain starts from, which TableAccessCollector records with the table, and the column without its table.",
         "path": "phpstan/src/TenantConditionCollector.php",
         "signatures": [
-            "__construct(list<string> $tenantColumns = array{})",
             "getNodeType(): class-string<PhpParser\\Node\\Expr\\MethodCall>",
-            "processNode(PhpParser\\Node\\Expr\\MethodCall $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): string|null",
+            "processNode(PhpParser\\Node\\Expr\\MethodCall $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): list<string>|null",
             "static root(PhpParser\\Node\\Expr $call, PHPStan\\Analyser\\Scope $scope): string|null"
         ]
     },
     "Shirakaba\\PHPStan\\TenantTableCollector": {
         "kind": "class",
-        "summary": "Collects the tables that have a column of `shirakaba.tenantColumns`, for TenantTableRule, from the schema the analysed code defines: migrations (`$schema->create('projects', fn (Blueprint $table) => $table->integer('organisation'))`, or alter()) and SQL text that creates a table or adds a column.",
+        "summary": "Collects, for TenantTableRule, the tables that have a column of `shirakaba.tenantColumns` and the foreign keys of every table, from the schema the analysed code defines: migrations (`$schema->create('projects', fn (Blueprint $table) => $table->integer('organisation'))`, or alter(), with `$table->foreign('project')->references('projects')`) and SQL text that creates a table or adds a column (`project INTEGER REFERENCES projects(id)`, `FOREIGN KEY (project) REFERENCES projects`).",
         "path": "phpstan/src/TenantTableCollector.php",
         "signatures": [
             "__construct(list<string> $tenantColumns = array{})",
             "getNodeType(): class-string<PhpParser\\Node\\Expr\\MethodCall>",
-            "processNode(PhpParser\\Node\\Expr\\MethodCall $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): list<list<string>|string>|null",
-            "definedIn(string $sql): list<list<string>|string>|null"
+            "processNode(PhpParser\\Node\\Expr\\MethodCall $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\Scope $scope): list<list<list<string>|string>|string>|null",
+            "definedIn(string $sql): list<list<list<string>|string>|string>|null"
         ]
     },
     "Shirakaba\\PHPStan\\TenantTableRule": {

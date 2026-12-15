@@ -989,6 +989,21 @@ the column (`WHERE id = ? AND organisation_id = ?`), and a query builder chain m
 compared, not with which value, so mapping the table to a scoped entity remains the better fix.
 Keep migrations in the analysed paths, since that is where the tables are found.
 
+A table without the column that references a tenant table through a foreign key, such as tasks
+with `project REFERENCES projects(id)`, belongs to the tenant through its parent. Read it either
+with a join that compares the tenant column, or by its foreign key in a function that checks the
+parent first:
+
+```php
+$app->get('/projects/{id}/tasks', static function (#[Authenticated] Member $member, #[Path] int $id, #[Db] Reader $db): Json {
+    self::requireProject($member, $id, $db); // SELECT id FROM projects WHERE id = ? AND organisation = ?
+    return new Json($db->fetchAll('SELECT title FROM tasks WHERE project = ?', [$id]));
+});
+```
+
+The check follows calls by name (`self::`, `$this->`, functions) from the handler, but not into
+its caller, and it cannot tell which key was checked, so keep the check and the query together.
+
 On PostgreSQL, row-level security adds a second line of defence that also covers raw queries
 ([database](../design/08-database.md)). Set the tenant on the request's connection right after authentication:
 
@@ -1751,7 +1766,9 @@ parameters:
   text or query builder calls that reach its table and `withoutScope()` switching the scope off;
 - with `tenantColumns`, tables that have such a column in the analysed migrations or
   `CREATE TABLE` statements and no scoped entity: SQL and query builder chains that filter their
-  rows without comparing the column, and entities that map them without `#[RequiredScope]`;
+  rows without comparing the column, and entities that map them without `#[RequiredScope]`; for
+  tables that reference them through foreign keys, queries that neither compare a tenant column
+  nor filter on the foreign key in a function that checks the parent;
 - network calls (mail, HTTP, Redis, Mercure) made directly inside a database transaction, outside
   `afterCommit()`;
 - a `Secret`'s `reveal()` passed straight into a response, an exception, a log call or `echo`;
@@ -3932,8 +3949,19 @@ same expression. This is the guesswork the strict rule avoids, accepted here bec
 alternative is no check: it sees that the column is compared, not with which value, and a query
 kept in a variable and filtered later is reported. Mapped tables keep the strict rule, and an
 entity that maps a tenant table without `#[RequiredScope]` is reported, so mapping stays the
-reliable path. Tables that belong to a tenant only through another table (tasks through their
-project) have no tenant column and are not seen.
+reliable path.
+
+Tables that belong to a tenant only through another table, such as tasks through their project,
+have no tenant column. The extension also reads foreign keys (`REFERENCES` and
+`foreign()->references()`), and a table that reaches a tenant table through them belongs to a
+tenant through that parent. The usual correct code checks the parent first and then reads the
+children by the parent's key, so requiring a tenant column in the same statement would report
+correct code. A query on such a table is accepted when it compares a tenant column itself (a
+join to the parent), or when it compares the foreign key and the same function or closure, or a
+method or function it calls by name, reads the parent with a tenant condition. Each closure counts
+as its own function, so handlers registered in one method do not lend each other their checks. The
+check cannot see that the key compared is the one that was checked, or a check made by the caller
+of the function; inserts are not checked, since they filter no rows.
 
 ### Mappings and the live schema
 
@@ -4629,7 +4657,7 @@ templates read, is marked `@api`.
 | `PermitArgumentRule` | a `Permit` whose policy is unknown passed to a parameter that requires the permit of one policy |
 | `WithoutRequiredScopeRule` | `withoutScope()` switching off a required scope outside `unscopedPaths`; default scopes may be switched off anywhere |
 | `ScopedTableAccessRule` | SQL text and query builder calls that reach the table of a scoped entity outside `unscopedPaths`, from two collectors that gather entity tables and table accesses across files |
-| `TenantTableRule` | Tables with a column of `tenantColumns` in the analysed schema (migrations, `CREATE TABLE`) that no scoped entity maps: SQL text that filters their rows without comparing that column and query builder chains without `where()` on it, outside `unscopedPaths`, and entities that map them without `#[RequiredScope]` |
+| `TenantTableRule` | Tables with a column of `tenantColumns` in the analysed schema (migrations, `CREATE TABLE`) that no scoped entity maps: SQL text that filters their rows without comparing that column and query builder chains without `where()` on it, outside `unscopedPaths`, and entities that map them without `#[RequiredScope]`. Tables that reference them through foreign keys must compare a tenant column, or their foreign key in a function that reads the parent with a tenant condition, which two more collectors (functions and closures with their lines, and calls between them) let it decide |
 | `QueryInLoopRule` | queries inside loops, the usual source of N+1 queries |
 
 `SelectResultTypeExtension` gives query results their row shapes.
@@ -7621,6 +7649,16 @@ getNodeType(): class-string<PhpParser\Node>
 processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
+### `Shirakaba\PHPStan\CallCollector`
+
+class · `phpstan/src/CallCollector.php` Collects calls whose target is known without types, for TenantTableRule, which follows them to find where a query's parent row was checked: `self::`, `static::` and `Class::` methods, `$this->` methods and functions.
+
+```text
+__construct(PHPStan\Reflection\ReflectionProvider $reflection)
+getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
+processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|string>|null
+```
+
 ### `Shirakaba\PHPStan\EffectInTransactionRule`
 
 class · `phpstan/src/EffectInTransactionRule.php` Reports network calls made inside a database transaction (design/08-database.md): a rollback cannot take back a mail or an HTTP request, and the transaction holds its locks while it waits.
@@ -7648,6 +7686,15 @@ class · `phpstan/src/EntityTableCollector.php` Collects the tables of entities,
 ```text
 getNodeType(): class-string<PHPStan\Node\InClassNode>
 processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string>|null
+```
+
+### `Shirakaba\PHPStan\FunctionCollector`
+
+class · `phpstan/src/FunctionCollector.php` Collects the lines of functions, methods and closures, for TenantTableRule, which attributes a query to the innermost one around it: the first and last line, and the name of a function or method (`class::method`, in lower case) or null for a closure.
+
+```text
+getNodeType(): class-string<PhpParser\Node\FunctionLike>
+processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): array<int, int|string|null>
 ```
 
 ### `Shirakaba\PHPStan\NoAmbientClockRule`
@@ -7780,9 +7827,9 @@ getTypeFromMethodCall(PHPStan\Reflection\MethodReflection $methodReflection, Php
 class · `phpstan/src/TableAccessCollector.php` Collects the tables that code reaches without the ORM, for ScopedTableAccessRule and TenantTableRule: SQL text given to a Reader or Writer, and tables given to the query builder.
 
 ```text
-__construct(list<string> $unscopedPaths = array{}, list<string> $tenantColumns = array{})
+__construct(list<string> $unscopedPaths = array{})
 getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
-processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<bool|int|list<string>|string|null>|null
+processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string|null>|null
 static tablesIn(string $sql): list<string>
 static filteredTablesIn(string $sql): list<string>
 static compares(string $sql, list<string> $columns): bool
@@ -7790,24 +7837,23 @@ static compares(string $sql, list<string> $columns): bool
 
 ### `Shirakaba\PHPStan\TenantConditionCollector`
 
-class · `phpstan/src/TenantConditionCollector.php` Collects where() and whereIn() calls on a column of `shirakaba.tenantColumns`, for TenantTableRule: the query builder call their chain starts from, which TableAccessCollector records with the table.
+class · `phpstan/src/TenantConditionCollector.php` Collects where() and whereIn() calls on a constant column, for TenantTableRule: the query builder call their chain starts from, which TableAccessCollector records with the table, and the column without its table.
 
 ```text
-__construct(list<string> $tenantColumns = array{})
 getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
-processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): string|null
+processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<string>|null
 static root(PhpParser\Node\Expr $call, PHPStan\Analyser\Scope $scope): string|null
 ```
 
 ### `Shirakaba\PHPStan\TenantTableCollector`
 
-class · `phpstan/src/TenantTableCollector.php` Collects the tables that have a column of `shirakaba.tenantColumns`, for TenantTableRule, from the schema the analysed code defines: migrations (`$schema->create('projects', fn (Blueprint $table) => $table->integer('organisation'))`, or alter()) and SQL text that creates a table or adds a column.
+class · `phpstan/src/TenantTableCollector.php` Collects, for TenantTableRule, the tables that have a column of `shirakaba.tenantColumns` and the foreign keys of every table, from the schema the analysed code defines: migrations (`$schema->create('projects', fn (Blueprint $table) => $table->integer('organisation'))`, or alter(), with `$table->foreign('project')->references('projects')`) and SQL text that creates a table or adds a column (`project INTEGER REFERENCES projects(id)`, `FOREIGN KEY (project) REFERENCES projects`).
 
 ```text
 __construct(list<string> $tenantColumns = array{})
 getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
-processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<string>|string>|null
-definedIn(string $sql): list<list<string>|string>|null
+processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<list<string>|string>|string>|null
+definedIn(string $sql): list<list<list<string>|string>|string>|null
 ```
 
 ### `Shirakaba\PHPStan\TenantTableRule`

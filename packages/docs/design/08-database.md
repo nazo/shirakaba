@@ -279,8 +279,19 @@ same expression. This is the guesswork the strict rule avoids, accepted here bec
 alternative is no check: it sees that the column is compared, not with which value, and a query
 kept in a variable and filtered later is reported. Mapped tables keep the strict rule, and an
 entity that maps a tenant table without `#[RequiredScope]` is reported, so mapping stays the
-reliable path. Tables that belong to a tenant only through another table (tasks through their
-project) have no tenant column and are not seen.
+reliable path.
+
+Tables that belong to a tenant only through another table, such as tasks through their project,
+have no tenant column. The extension also reads foreign keys (`REFERENCES` and
+`foreign()->references()`), and a table that reaches a tenant table through them belongs to a
+tenant through that parent. The usual correct code checks the parent first and then reads the
+children by the parent's key, so requiring a tenant column in the same statement would report
+correct code. A query on such a table is accepted when it compares a tenant column itself (a
+join to the parent), or when it compares the foreign key and the same function or closure, or a
+method or function it calls by name, reads the parent with a tenant condition. Each closure counts
+as its own function, so handlers registered in one method do not lend each other their checks. The
+check cannot see that the key compared is the one that was checked, or a check made by the caller
+of the function; inserts are not checked, since they filter no rows.
 
 ### Mappings and the live schema
 

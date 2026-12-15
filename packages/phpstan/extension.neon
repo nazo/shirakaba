@@ -16,7 +16,8 @@
 #         unscopedPaths: []
 #         # Columns that tie a row to a tenant, such as "organisation_id". A table with one in
 #         # the schema the analysed code defines (migrations, CREATE TABLE) must be mapped to an
-#         # entity with #[RequiredScope] or filtered on that column (design/08-database.md).
+#         # entity with #[RequiredScope] or filtered on that column, and a table that references
+#         # one through a foreign key filtered on it or on its parent (design/08-database.md).
 #         tenantColumns: []
 #         # Regular expressions of application code that must use the framework instead of
 #         # getenv(), superglobals, header(), curl, mail(), new PDO and exit. Empty: the rule is off.
@@ -87,7 +88,6 @@ services:
         class: Shirakaba\PHPStan\TableAccessCollector
         arguments:
             unscopedPaths: %shirakaba.unscopedPaths%
-            tenantColumns: %shirakaba.tenantColumns%
         tags: [phpstan.collector]
     -
         class: Shirakaba\PHPStan\ScopedTableAccessRule
@@ -99,8 +99,12 @@ services:
         tags: [phpstan.collector]
     -
         class: Shirakaba\PHPStan\TenantConditionCollector
-        arguments:
-            tenantColumns: %shirakaba.tenantColumns%
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\FunctionCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\CallCollector
         tags: [phpstan.collector]
     -
         class: Shirakaba\PHPStan\TenantTableRule

@@ -21,11 +21,11 @@ use PHPStan\Type\ObjectType;
  * TABLE, which is a heuristic. Files matching `shirakaba.unscopedPaths` are skipped.
  *
  * Each access also lists the tables whose rows it filters (read, updated or deleted, not inserted
- * into or defined), whether SQL text compares a column of `shirakaba.tenantColumns`, and for the
- * query builder the call the chain starts from, which TenantConditionCollector matches with its
- * where() calls.
+ * into or defined), its SQL text, which TenantTableRule searches for tenant conditions, and for
+ * the query builder the call the chain starts from, which TenantConditionCollector matches with
+ * its where() calls.
  *
- * @implements Collector<CallLike, array{list<string>, int, string, list<string>, bool, ?string}>
+ * @implements Collector<CallLike, array{list<string>, int, string, list<string>, list<string>, ?string}>
  */
 final readonly class TableAccessCollector implements Collector
 {
@@ -51,11 +51,9 @@ final readonly class TableAccessCollector implements Collector
 
     /**
      * @param list<string> $unscopedPaths regular expressions of files allowed to bypass scopes
-     * @param list<string> $tenantColumns the columns that tie a row to a tenant
      */
     public function __construct(
         private array $unscopedPaths = [],
-        private array $tenantColumns = [],
     ) {}
 
     public function getNodeType(): string
@@ -64,7 +62,7 @@ final readonly class TableAccessCollector implements Collector
     }
 
     /**
-     * @return array{list<string>, int, string, list<string>, bool, ?string}|null
+     * @return array{list<string>, int, string, list<string>, list<string>, ?string}|null
      */
     public function processNode(Node $node, Scope $scope): ?array
     {
@@ -88,7 +86,7 @@ final readonly class TableAccessCollector implements Collector
         }
         $found = [];
         $filtered = [];
-        $compared = true;
+        $sql = [];
         foreach ($scope->getType($argument)->getConstantStrings() as $value) {
             if ($tables) {
                 $found[] = $value->getValue();
@@ -99,17 +97,13 @@ final readonly class TableAccessCollector implements Collector
             }
             array_push($found, ...self::tablesIn($value->getValue()));
             array_push($filtered, ...self::filteredTablesIn($value->getValue()));
-            $compared = $compared && self::compares($value->getValue(), $this->tenantColumns);
+            $sql[] = $value->getValue();
         }
         $found = array_values(array_unique(array_map(strtolower(...), $found)));
         $filtered = array_values(array_unique(array_map(strtolower(...), $filtered)));
-        $root = null;
-        if ($tables) {
-            $compared = false;
-            $root = TenantConditionCollector::root($node, $scope);
-        }
+        $root = $tables ? TenantConditionCollector::root($node, $scope) : null;
 
-        return $found === [] ? null : [$found, $node->getStartLine(), $kind, $filtered, $compared, $root];
+        return $found === [] ? null : [$found, $node->getStartLine(), $kind, $filtered, $sql, $root];
     }
 
     /**

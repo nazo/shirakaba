@@ -58,14 +58,8 @@ final class App
             if (trim($task->title) === '') {
                 throw new HttpFailure(400);
             }
-            $count = $db->execute('INSERT INTO tasks(project, title) SELECT id, ? FROM projects WHERE id = ? AND organisation = ?', [
-                $task->title,
-                $id,
-                $member->organisation,
-            ]);
-            if ($count === 0) {
-                throw new HttpFailure(404);
-            }
+            self::requireProject($member, $id, $db);
+            $db->execute('INSERT INTO tasks(project, title) VALUES (?, ?)', [$id, $task->title]);
             return new Json($task, 201);
         })->name('tasks.create');
         $app->get('/orders', #[JsonResponse(200, OrderView::class, list: true)]
