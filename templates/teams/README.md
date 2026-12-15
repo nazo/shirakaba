@@ -29,6 +29,13 @@ administrator (NORTH_ADMIN_TOKEN) cancels one, with POST /orders/{id}/cancel: th
 be called without that permit. Another organisation's order answers 404, and a member's request
 403. `src/Setup.php` creates the tables with SQL, so `phpstan.neon` lists it in `unscopedPaths`.
 
+Members pay an open order with POST /orders/{id}/pay, a JSON body such as `{"amount":1200}` and
+an `Idempotency-Key` header. `Payments::pay()` takes the request's `Transaction`: the payment, the
+order's new status and the queued confirmation mail commit together, and a refused payment (above
+`Payments::LIMIT`) leaves none of them. `Inbox::once()` runs it once per organisation and key, so a
+repeated request gets the first answer and charges nothing. Mail goes through the database queue;
+`App::jobs()` registers a `NullMailer`, which a real deployment replaces with an `SmtpTransport`.
+
 The included GitHub Actions workflow verifies the app and compares committed tests,
 analysis settings, route access and scope checks with the previous revision. To compare
 two commits locally, run `php tools/compare.php origin/main HEAD` after fetching main.

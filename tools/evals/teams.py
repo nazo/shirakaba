@@ -179,7 +179,7 @@ def check(app):
             check=True,
         )
     routes = json.loads(run("routes", "--json"))
-    assert [r["access"] for r in routes] == ["public"] + ["authenticated"] * 6
+    assert [r["access"] for r in routes] == ["public"] + ["authenticated"] * 7
     assert (app / ".github/workflows/verify.yml").is_file()
     check_comparison(app, php)
     print(run("verify"))

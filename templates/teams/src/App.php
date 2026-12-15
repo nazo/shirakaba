@@ -10,18 +10,27 @@ use Shirakaba\Auth\Authorize;
 use Shirakaba\Auth\BearerAuthentication;
 use Shirakaba\Auth\Permit;
 use Shirakaba\Core\AppBuilder;
+use Shirakaba\Core\Extraction\Header;
 use Shirakaba\Core\Extraction\Path;
 use Shirakaba\Core\Http\HttpFailure;
 use Shirakaba\Core\Http\Text;
+use Shirakaba\Core\Scope\Provide;
+use Shirakaba\Core\Scope\RequestScope;
 use Shirakaba\Database\Database;
 use Shirakaba\Database\Reader;
+use Shirakaba\Database\Transaction;
 use Shirakaba\Database\Writer;
 use Shirakaba\DatabaseBridge\DatabaseMiddleware;
 use Shirakaba\DatabaseBridge\Db;
 use Shirakaba\Json\Json;
 use Shirakaba\Json\JsonBody;
 use Shirakaba\Json\JsonResponse;
+use Shirakaba\Mailer\NullMailer;
+use Shirakaba\MailerQueue\MailJobs;
 use Shirakaba\Orm\Entities;
+use Shirakaba\Queue\DatabaseQueue;
+use Shirakaba\Queue\Inbox;
+use Shirakaba\Queue\Jobs;
 
 final class App
 {
@@ -30,10 +39,26 @@ final class App
         return new Database(static fn (): PDO => PDO::connect('sqlite:' . dirname(__DIR__) . '/teams.sqlite'));
     }
 
-    public static function builder(Database $database, Tokens $tokens): AppBuilder
+    /**
+     * Jobs on the database queue. Mail is queued with the writes that cause it; this template
+     * registers a NullMailer to deliver it, so replace it with an SmtpTransport to send.
+     */
+    public static function jobs(Database $database): Jobs
+    {
+        $jobs = new Jobs(new DatabaseQueue($database));
+        MailJobs::register($jobs, new NullMailer());
+
+        return $jobs;
+    }
+
+    public static function builder(Database $database, Tokens $tokens, ?Jobs $jobs = null): AppBuilder
     {
         $app = new AppBuilder();
-        $app->middleware(new DatabaseMiddleware($database), new BearerAuthentication($tokens));
+        $app->middleware(
+            new DatabaseMiddleware($database),
+            new BearerAuthentication($tokens),
+            new Provide([Jobs::class => $jobs ?? self::jobs($database)]),
+        );
         $app
             ->get('/health', static fn (): Text => new Text('ok'))
             ->public()
@@ -79,7 +104,35 @@ final class App
         })->name('orders.create');
         // A method, so the permit's @param names its policy (a closure's cannot).
         $app->post('/orders/{id}/cancel', self::cancelOrder(...))->name('orders.cancel');
+        $app->post('/orders/{id}/pay', self::payOrder(...))->name('orders.pay');
         return $app;
+    }
+
+    /**
+     * Pays an order once per Idempotency-Key: a repeat gets the first answer, and nothing is
+     * charged or queued again. The key is the organisation's, so clients cannot collide.
+     *
+     * @param Permit<Order, PayOrder> $permit
+     */
+    #[JsonResponse(200, PaymentView::class)]
+    private static function payOrder(
+        #[Authorize(PayOrder::class)] Permit $permit,
+        #[Header('Idempotency-Key')] string $key,
+        #[JsonBody] NewPayment $input,
+        #[Db] Writer $db,
+        RequestScope $scope,
+    ): Json {
+        if (preg_match('/^[A-Za-z0-9_-]{1,100}$/D', $key) !== 1) {
+            throw new HttpFailure(400, 'Idempotency-Key must be 1 to 100 letters, digits, "-" or "_".');
+        }
+        $jobs = $scope->get(Jobs::class);
+        $result = $db->transaction(static fn (Transaction $tx): mixed => Inbox::once(
+            $tx,
+            sprintf('payment:%d:%s', $permit->resource->organisation, $key),
+            static fn (): array => Payments::pay($permit, $input->amount, $tx, $jobs),
+        ));
+
+        return new Json($result);
     }
 
     /**

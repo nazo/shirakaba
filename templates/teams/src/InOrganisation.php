@@ -21,6 +21,6 @@ final readonly class InOrganisation implements Scope, ScopeOnInsert
 
     public function admits(object $entity): bool
     {
-        return $entity instanceof Order && $entity->organisation === $this->organisation;
+        return ($entity instanceof Order || $entity instanceof Payment) && $entity->organisation === $this->organisation;
     }
 }
