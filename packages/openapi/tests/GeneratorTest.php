@@ -356,14 +356,15 @@ final class GeneratorTest extends TestCase
             512,
             JSON_THROW_ON_ERROR,
         );
-        $operation = self::at($document, 'paths', '/orders/{id}', 'patch');
+        $path = ['paths', '/orders/{id}', 'patch'];
+        $responses = self::at($document, ...[...$path, 'responses']);
 
-        self::assertSame([['bearerAuth' => []]], $operation['security'] ?? null);
-        self::assertSame([\Shirakaba\OpenApi\Tests\Fixtures\ViewNote::class], $operation['x-shirakaba-policy'] ?? null);
-        self::assertSame(
-            ['401', '403', '404'],
-            array_values(array_intersect(['401', '403', '404'], array_map(strval(...), array_keys((array) ($operation['responses'] ?? []))))),
-        );
+        self::assertSame([['bearerAuth' => []]], self::at($document, ...[...$path, 'security']));
+        self::assertSame([\Shirakaba\OpenApi\Tests\Fixtures\ViewNote::class], self::at($document, ...[...$path, 'x-shirakaba-policy']));
+        self::assertIsArray($responses);
+        self::assertArrayHasKey('401', $responses);
+        self::assertArrayHasKey('403', $responses);
+        self::assertArrayHasKey('404', $responses);
     }
 
     public function testDeclaredResponsesReplaceGuessedOnes(): void
