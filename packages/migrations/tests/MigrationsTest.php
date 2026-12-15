@@ -201,7 +201,7 @@ final class MigrationsTest extends TestCase
             $table->primary(['id']);
         });
         foreach ($schema->statements() as $statement) {
-            $connection->writer()->execute($statement);
+            $connection->writer()->execute(new \Shirakaba\Database\Internal\GeneratedSql($statement));
         }
         foreach (['b', 'B', 'a-1', 'a_1', 'A'] as $id) {
             $connection->writer()->execute('INSERT INTO mig_ids (id) VALUES (?)', [$id]);

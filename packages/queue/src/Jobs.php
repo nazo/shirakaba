@@ -71,7 +71,10 @@ final class Jobs
     {
         [$name] = $this->handlers[$job::class] ?? throw new LogicException(sprintf('No handler is registered for %s.', $job::class));
 
-        return $this->queue->push($name, Json::encode($job), $db, $options);
+        $accepted = $this->queue->push($name, Json::encode($job), $db, $options);
+        $db->record(new QueueOperation('push', $options->queue, $accepted));
+
+        return $accepted;
     }
 
     /**

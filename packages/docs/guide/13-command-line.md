@@ -68,7 +68,7 @@ MigrationCommands::register($cli, static fn (): Migrations => new Migrations($da
 OpenApiCommand::register($cli, static fn (): AppBuilder => App::builder($database), static fn (): Generator => $generator);
 ```
 
-`MigrationCommands` and `EntityCommands` come with `shirakaba/database-bridge`.
+`MigrationCommands` and `EntityCommands` come with `shirakaba/orm-bridge`.
 `examples/tasks/bin/tasks` shows a complete console. `shirakaba-migrate` and `shirakaba-openapi`
 are built the same way.
 

@@ -32,7 +32,7 @@ final readonly class RateLimitMiddleware implements MiddlewareInterface, Respons
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $scope = RequestScope::of($request);
+        $scope = RequestScope::from($request);
         $key = ($this->key->key)($request, $scope);
         if ($key === null) {
             return $handler->handle($request);

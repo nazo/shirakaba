@@ -88,19 +88,19 @@ final class ScopeTest extends TestCase
         Entities::insertAll([new Issue(2, $theirs->id ?? 0, 'Elsewhere')], $db, scopes: [new InTeam(2)]);
         $team = new InTeam(1);
         Entities::delete($gone, $db, scopes: [$team]);
-        $closed = Entities::query(Issue::class)->scoped($team)->where('title', '=', 'Closed')->first($db);
+        $closed = Entities::query(Issue::class)->scoped($team)->where('title', '=', 'Closed')->fetchOne($db);
         self::assertNotNull($closed);
         Entities::delete($closed, $db, scopes: [$team]);
 
-        self::assertSame(['Mine'], self::names(Entities::query(Project::class)->scoped($team)->orderBy('id')->fetch($db)));
+        self::assertSame(['Mine'], self::names(Entities::query(Project::class)->scoped($team)->orderBy('id')->fetchAll($db)));
         self::assertSame(
             ['Mine', 'Gone'],
-            self::names(Entities::query(Project::class)->scoped($team)->withoutScope(NotDeleted::class)->orderBy('id')->fetch($db)),
+            self::names(Entities::query(Project::class)->scoped($team)->withoutScope(NotDeleted::class)->orderBy('id')->fetchAll($db)),
         );
-        self::assertSame(['Mine', 'Theirs'], self::names(Entities::query(Project::class)->withoutScope(InTeam::class)->orderBy('id')->fetch($db)));
+        self::assertSame(['Mine', 'Theirs'], self::names(Entities::query(Project::class)->withoutScope(InTeam::class)->orderBy('id')->fetchAll($db)));
         self::assertNull(Entities::find(Project::class, $theirs->id, $db, [$team]), 'Another team\'s project is invisible.');
 
-        $views = Entities::query(Project::class)->scoped($team)->with('issues')->into(ProjectView::class, $db);
+        $views = Entities::query(Project::class)->scoped($team)->with('issues')->projectAll(ProjectView::class, $db);
         self::assertSame(
             ['Open'],
             array_map(static fn (Issue $issue): string => $issue->title, ($views[0] ?? null)->issues ?? []),
@@ -108,7 +108,7 @@ final class ScopeTest extends TestCase
         );
         self::assertSame(1, Entities::query(Project::class)->scoped($team)->whereHas('issues')->count($db));
 
-        self::assertSame(1, Entities::query(Issue::class)->scoped($team)->delete($db), 'A bulk delete is soft and stays in the team.');
+        self::assertSame(1, Entities::query(Issue::class)->scoped($team)->deleteAll($db), 'A bulk delete is soft and stays in the team.');
         self::assertSame(0, Entities::query(Issue::class)->scoped($team)->count($db));
         self::assertSame(1, Entities::query(Issue::class)->withoutScope(InTeam::class)->count($db), 'The other team keeps its issue.');
 
@@ -137,6 +137,22 @@ final class ScopeTest extends TestCase
 
         $this->expectException(ScopeMissing::class);
         Entities::patch(Project::class, $theirs->id, ['name' => 'Hijacked'], $db, scopes: self::forgotten());
+    }
+
+    #[DataProvider('databases')]
+    public function testWritesCannotMoveARowOutOfItsTeam(Database $database): void
+    {
+        $db = self::schema($database);
+        $team = new InTeam(1);
+        $project = Entities::insert(new Project(1, 'Mine'), $db, scopes: [$team]);
+        try {
+            Entities::update(Entities::change($project, ['team' => 2]), $db, scopes: [$team]);
+            self::fail('The new team must be checked.');
+        } catch (ScopeViolation) {
+            self::assertSame(1, Entities::patch(Project::class, $project->id, ['name' => 'New'], $db, scopes: [$team]));
+        }
+        $this->expectException(ScopeViolation::class);
+        Entities::patch(Project::class, $project->id, ['team' => 2], $db, scopes: [$team]);
     }
 
     public function testInsertsNeedTheScopeAndStayInsideIt(): void
@@ -193,6 +209,6 @@ final class ScopeTest extends TestCase
         $this->expectException(ScopeMissing::class);
         $this->expectExceptionMessage('need ->scoped(new Shirakaba\Orm\Tests\Fixtures\InTeam(...))');
         $query = Entities::query(Project::class);
-        $query->fetch($db);
+        $query->fetchAll($db);
     }
 }

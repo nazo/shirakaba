@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Shirakaba\Console\ConsoleBuilder;
 use Shirakaba\Console\Testing\ConsoleTester;
 use Shirakaba\Database\Database;
@@ -142,6 +143,27 @@ final class ScheduleTest extends TestCase
 
         self::assertSame("Queued welcome.\n", $tester->run('schedule:run')->output);
         self::assertSame("welcome  0 * * * *  next 2026-11-12 11:00 UTC  last 2026-11-12 10:00 UTC\n", $tester->run('schedule:list')->output);
+    }
+
+    public function testAFailingTaskDoesNotStopTheOthers(): void
+    {
+        $db = self::writer(TestDatabases::available()['sqlite'][0] ?? self::fail('SQLite is always available.'));
+        $queue = new InMemoryQueue();
+        $jobs = new Jobs($queue);
+        $jobs->handle(SendWelcome::class, static function (): void {}, name: 'mail.welcome');
+        $schedule = new Schedule($jobs)
+            ->job('broken', '* * * * *', static fn (): object => throw new RuntimeException('No recipient.'))
+            ->job('welcome', '* * * * *', static fn (): object => new SendWelcome(1, 'x@example.com'));
+        $cli = new ConsoleBuilder('app');
+        ScheduleCommands::register($cli, static fn (): Schedule => $schedule, static fn (): Writer => $db, clock: new FrozenClock('2026-11-12T10:00:00Z'));
+
+        $result = new ConsoleTester($cli->build())->run('schedule:run');
+
+        self::assertSame(1, $result->exitCode);
+        self::assertSame("Queued welcome.\n", $result->output);
+        self::assertStringContainsString('Failed broken: No recipient.', $result->errors);
+        self::assertSame(['mail.welcome'], $queue->pendingTypes());
+        self::assertNull($schedule->lastRun('broken', $db), 'The failed task stays unclaimed, so another server may run it this minute.');
     }
 
     public function testRejectsDuplicateAndInvalidNames(): void

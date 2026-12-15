@@ -89,7 +89,7 @@ final readonly class Update
     {
         $compiled = $this->toSql($db->dialect());
 
-        return $db->execute($compiled->sql, $compiled->parameters);
+        return $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($compiled->sql), $compiled->parameters);
     }
 
     protected function withWhere(Conditions $where): static

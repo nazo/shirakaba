@@ -27,7 +27,7 @@ final class JsonTest extends TestCase
     public function testEncodesData(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Json => new Json(['a/b' => 'ü', 'role' => Role::Admin, 'n' => 1.0, 'list' => [1, 2]], 201, ['X-Id' => '1']));
+        $app->get('/', static fn (): Json => new Json(['a/b' => 'ü', 'role' => Role::Admin, 'n' => 1.0, 'list' => [1, 2]], 201, ['X-Id' => '1']))->public();
         $response = new TestClient($app->build())->get('/');
 
         self::assertSame(201, $response->getStatusCode());
@@ -41,7 +41,7 @@ final class JsonTest extends TestCase
         $app->get('/', static fn (): Json => new Json(new \Shirakaba\Json\Tests\Fixtures\Card('Ada', Role::Admin, [new \Shirakaba\Json\Tests\Fixtures\Address(
             'Tokyo',
             '100-0001',
-        )])));
+        )])))->public();
 
         self::assertSame(
             '{"display_name":"Ada","role":"admin","addresses":[{"city":"Tokyo","zip":"100-0001"}]}',
@@ -52,7 +52,7 @@ final class JsonTest extends TestCase
     public function testJsonDtoNeedsPromotedPublicFields(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Json => new Json(new \Shirakaba\Json\Tests\Fixtures\LeakyDto('x', 'hunter2')));
+        $app->get('/', static fn (): Json => new Json(new \Shirakaba\Json\Tests\Fixtures\LeakyDto('x', 'hunter2')))->public();
         $response = new TestClient($app->build())->get('/');
 
         self::assertSame(500, $response->getStatusCode());
@@ -65,10 +65,10 @@ final class JsonTest extends TestCase
         $app->post(
             '/one',
             #[\Shirakaba\Json\JsonResponse(201, Address::class)] static fn (): Json => new Json(new \Shirakaba\Json\Tests\Fixtures\Card('a', Role::Member)),
-        );
+        )->public();
         $app->post('/two', #[\Shirakaba\Core\Http\Responds(200)]
-        #[\Shirakaba\Core\Http\Responds(202)] static fn (): Json => new Json(null));
-        $app->post('/none', static fn (): Json => new Json(null));
+        #[\Shirakaba\Core\Http\Responds(202)] static fn (): Json => new Json(null))->public();
+        $app->post('/none', static fn (): Json => new Json(null))->public();
         $client = new TestClient($app->build());
 
         self::assertSame(201, $client->post('/one')->getStatusCode());
@@ -79,7 +79,7 @@ final class JsonTest extends TestCase
     public function testRefusesObjectsThatAreNotJsonSerializable(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Json => new Json(['user' => ['secret' => new Secret()]]));
+        $app->get('/', static fn (): Json => new Json(['user' => ['secret' => new Secret()]]))->public();
         $response = new TestClient($app->build())->get('/');
 
         self::assertSame(500, $response->getStatusCode());
@@ -89,7 +89,7 @@ final class JsonTest extends TestCase
     public function testInvalidUtf8IsAnError(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Json => new Json("\xff"));
+        $app->get('/', static fn (): Json => new Json("\xff"))->public();
 
         self::assertSame(500, new TestClient($app->build())->get('/')->getStatusCode());
     }
@@ -101,7 +101,7 @@ final class JsonTest extends TestCase
             '/',
             #[\Shirakaba\Json\JsonResponse(201, \Shirakaba\Json\Tests\Fixtures\Paging::class, list: true)]
             static fn (#[JsonBody] \Shirakaba\Json\Tests\Fixtures\Paging $input): Json => new Json([$input->perPage], 201),
-        );
+        )->public();
         $client = new TestClient($app->build());
 
         self::assertSame('[5]', (string) $client->post('/', '{"per_page":5}', ['Content-Type' => 'application/json'])->getBody());
@@ -119,7 +119,7 @@ final class JsonTest extends TestCase
     public function testDescribesBodiesWithTheMappingPlan(): void
     {
         $app = new AppBuilder();
-        $app->post('/users', static fn (#[JsonBody] CreateUser $input): Json => new Json(null));
+        $app->post('/users', static fn (#[JsonBody] CreateUser $input): Json => new Json(null))->public();
         $route = $app->describe()->routes[0] ?? null;
         self::assertNotNull($route);
         $body = $route->parameters[0] ?? null;

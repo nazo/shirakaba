@@ -14,7 +14,8 @@
         "phpunit/phpunit": "^13.4"
     },
     "suggest": {
-        "shirakaba/orm": "Generates migrations from entity mappings (shirakaba-migrate diff)"
+        "shirakaba/orm": "Generates migrations from entity mappings (shirakaba-migrate diff)",
+        "shirakaba/orm-bridge": "The migration commands and shirakaba-migrate"
     },
     "autoload": {
         "psr-4": {

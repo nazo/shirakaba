@@ -78,6 +78,10 @@ application explicitly; there is no global registry.
   attributes that are safe to log (never parameter values), so observers can summarise events they
   do not know. Database statements, connection leases, cache lookups, outgoing HTTP requests and
   sent mail are reported this way.
+- `db.transaction.begin`, `db.transaction.commit` and `db.transaction.rollback` report
+  `db.transaction.depth` after each successful operation. Depth one is the outer transaction.
+  A commit at a higher depth releases a savepoint and can still be rolled back by its parent.
+  Releasing a lease with an open transaction reports its rollback at depth one.
 
 Applications that do not observe pay only for a no-op observer, and other backends can attach to
 the same interface. The interface is public API and must stay small and stable.

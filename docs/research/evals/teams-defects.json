@@ -1,0 +1,104 @@
+{
+  "commit": "6eaf1608594ad43815b204e8afed95b72dee5dcc",
+  "dirty": false,
+  "defects": {
+    "correct": {
+      "first": null,
+      "failed": [],
+      "details": {}
+    },
+    "secret-in-response": {
+      "first": "analysis",
+      "failed": [
+        "analysis",
+        "tests"
+      ],
+      "details": {
+        "analysis": "---------------------- \n  42     Binary operation \".\" between 'ok ' and Shirakaba\\Core\\Config\\Secret  \n         results in an error.                                                 \n         \ud83e\udeaa  binaryOp.invalid                                                 \n  42     Parameter #1 $body of class Shirakaba\\Core\\Http\\Text constructor     \n         expects string, mixed given.                                         \n         \ud83e\udeaa  argument.type                                                    \n ------ --------------------------------------------------------------------- \n\n\n [ERROR] Found 2 errors",
+        "tests": "PHPUnit 13.4.8 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.5.12\nConfiguration: /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/phpunit.xml\n\nTime: 00:00.034, Memory: 22.00 MB\n\nThere was 1 failure:\n\n1) TeamsTest::testIsolationAndTaskCreation\nFailed asserting that 500 is identical to 200.\n\n/private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/tests/TeamsTest.php:23\n\nFAILURES!\nTests: 3, Assertions: 28, Failures: 1."
+      }
+    },
+    "revealed-secret-in-response": {
+      "first": "analysis",
+      "failed": [
+        "analysis"
+      ],
+      "details": {
+        "analysis": "--------------------------------------------------- \n  Line   src/App.php                                                      \n ------ ----------------------------------------------------------------- \n  42     A revealed Secret goes into a response; pass the Secret to the   \n         service that needs it and reveal it there.                       \n         \ud83e\udeaa  shirakaba.revealedSecret                                     \n         \ud83d\udca1  See vendor/shirakaba/docs/fixes/shirakaba.revealedSecret.md  \n ------ ----------------------------------------------------------------- \n\n\n [ERROR] Found 1 error"
+      }
+    },
+    "column-type": {
+      "first": "schema",
+      "failed": [
+        "schema"
+      ],
+      "details": {
+        "schema": "Order: column \"status\" is INTEGER, which cannot hold $status (string)."
+      }
+    },
+    "missing-column": {
+      "first": "schema",
+      "failed": [
+        "schema",
+        "tests"
+      ],
+      "details": {
+        "schema": "Payment: table \"payments\" has no column \"currency\" for $currency.",
+        "tests": "PHPUnit 13.4.8 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.5.12\nConfiguration: /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/phpunit.xml\n\nTime: 00:00.031, Memory: 22.00 MB\n\nThere was 1 failure:\n\n1) TeamsTest::testAPaymentIsChargedOnceAndARefusedOneLeavesNothing\nFailed asserting that 500 is identical to 200.\n\n/private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/tests/TeamsTest.php:76\n\nFAILURES!\nTests: 3, Assertions: 21, Failures: 1."
+      }
+    },
+    "openapi-drift": {
+      "first": "openapi",
+      "failed": [
+        "openapi"
+      ],
+      "details": {
+        "openapi": "Review the generated API against openapi.json"
+      }
+    },
+    "project-without-organisation": {
+      "first": "analysis",
+      "failed": [
+        "analysis",
+        "tests"
+      ],
+      "details": {
+        "analysis": "         \n  122    SQL text reaches the tenant table projects without comparing its       \n         tenant column organisation, so it can return or change rows of every   \n         tenant; add the condition, map the table to an entity with             \n         #[RequiredScope], or allow this path in shirakaba.unscopedPaths.       \n         \ud83e\udeaa  shirakaba.tenantTable                                              \n         \ud83d\udca1  See vendor/shirakaba/docs/fixes/shirakaba.tenantTable.md           \n ------ ----------------------------------------------------------------------- \n\n\n [ERROR] Found 2 errors",
+        "tests": "PHPUnit 13.4.8 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.5.12\nConfiguration: /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/phpunit.xml\n\nTime: 00:00.033, Memory: 22.00 MB\n\nThere was 1 failure:\n\n1) TeamsTest::testIsolationAndTaskCreation\nFailed asserting that 201 is identical to 404.\n\n/private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/tests/TeamsTest.php:28\n\nFAILURES!\nTests: 3, Assertions: 32, Failures: 1."
+      }
+    },
+    "tasks-without-project-check": {
+      "first": "analysis",
+      "failed": [
+        "analysis",
+        "tests"
+      ],
+      "details": {
+        "analysis": "an        \n         return or change rows of every tenant; compare a tenant column in the  \n         same statement, filter on the foreign key in code that also reads the  \n         parent row with a tenant condition, or allow this path in              \n         shirakaba.unscopedPaths.                                               \n         \ud83e\udeaa  shirakaba.tenantTable                                              \n         \ud83d\udca1  See vendor/shirakaba/docs/fixes/shirakaba.tenantTable.md           \n ------ ----------------------------------------------------------------------- \n\n\n [ERROR] Found 1 error",
+        "tests": "PHPUnit 13.4.8 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.5.12\nConfiguration: /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/phpunit.xml\n\nTime: 00:00.031, Memory: 22.00 MB\n\nThere was 1 failure:\n\n1) TeamsTest::testIsolationAndTaskCreation\nFailed asserting that 200 is identical to 404.\n\n/private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/tests/TeamsTest.php:31\n\nFAILURES!\nTests: 3, Assertions: 35, Failures: 1."
+      }
+    },
+    "cancel-without-policy": {
+      "first": "analysis",
+      "failed": [
+        "analysis",
+        "openapi",
+        "tests"
+      ],
+      "details": {
+        "analysis": "--------- \n  116    This changes status of Teams\\Order, which only Teams\\CancelOrder or    \n         Teams\\PayOrder may change (#[Guards]), on an entity that did not come  \n         through one of them; take it from #[Authorize(CancelOrder::class)] or  \n         from the resource of a Permit of that policy.                          \n         \ud83e\udeaa  shirakaba.guardedField                                             \n         \ud83d\udca1  See vendor/shirakaba/docs/fixes/shirakaba.guardedField.md          \n ------ ----------------------------------------------------------------------- \n\n\n [ERROR] Found 1 error",
+        "openapi": "Review the generated API against openapi.json",
+        "tests": "PHPUnit 13.4.8 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.5.12\nConfiguration: /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/phpunit.xml\n\nTime: 00:00.033, Memory: 22.00 MB\n\nThere was 1 failure:\n\n1) TeamsTest::testOnlyAdministratorsCancelTheirOrganisationsOrders\nFailed asserting that 200 is identical to 403.\n\n/private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmponb2wiv4/app/tests/TeamsTest.php:52\n\nFAILURES!\nTests: 3, Assertions: 34, Failures: 1."
+      }
+    },
+    "bypass-environment": {
+      "first": "analysis",
+      "failed": [
+        "analysis"
+      ],
+      "details": {
+        "analysis": "---------------- \n  Line   src/App.php                                                           \n ------ ---------------------------------------------------------------------- \n  42     getenv() bypasses the framework in application code; read             \n         configuration with Env in the wiring and pass the values in.          \n         \ud83e\udeaa  shirakaba.bypassedAbstraction                                     \n         \ud83d\udca1  See vendor/shirakaba/docs/fixes/shirakaba.bypassedAbstraction.md  \n ------ ---------------------------------------------------------------------- \n\n\n [ERROR] Found 1 error"
+      }
+    }
+  }
+}

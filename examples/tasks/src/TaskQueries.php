@@ -23,7 +23,7 @@ final readonly class TaskQueries
      */
     public function get(int $id): TaskView
     {
-        return Entities::into(Entities::get(Task::class, $id, $this->db), TaskView::class);
+        return Entities::project(Entities::get(Task::class, $id, $this->db), TaskView::class);
     }
 
     /**
@@ -33,7 +33,7 @@ final readonly class TaskQueries
      */
     public function list(int $offset, int $limit, ?TaskStatus $status): array
     {
-        return self::withStatus($status)->orderBy('id')->limit($limit)->offset($offset)->into(TaskView::class, $this->db);
+        return self::withStatus($status)->orderBy('id')->limit($limit)->offset($offset)->projectAll(TaskView::class, $this->db);
     }
 
     public function count(?TaskStatus $status): int

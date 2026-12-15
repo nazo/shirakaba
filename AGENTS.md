@@ -79,6 +79,9 @@ bring their own PDO drivers change what `PDO::connect()` returns.
   as the code, so the documents always describe the current design and its reasons. Code
   comments point at a document by its path (`design/08-database.md`), never at a work item.
 - Planned work is listed in `docs/roadmap.md`; move an item to "Available" when it is done.
+- A change applications can notice adds a line to `CHANGELOG.md` under "Unreleased": "Changed" or
+  "Removed" with what to do for an incompatible one, otherwise "Added" or "Fixed"
+  ([versions and compatibility](packages/docs/design/01-principles.md#versions-and-compatibility)).
 - Commit only the files you changed (`git add <paths>`, not `git add -A`), since other work
   may be in progress in the same checkout.
 - No global state, and nothing that leaks between requests in long-running runtimes

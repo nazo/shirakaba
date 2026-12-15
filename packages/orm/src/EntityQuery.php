@@ -18,8 +18,8 @@ use Shirakaba\Query\Sql;
  * An immutable query for one entity class, named by properties rather than columns
  * (design/08-database.md). Results are entities, or projections (needed when relations are requested):
  *
- *     Entities::query(Task::class)->where('done', '=', false)->orderBy('createdAt')->fetch($reader);
- *     Entities::query(Post::class)->with('author', 'comments')->into(PostView::class, $reader);
+ *     Entities::query(Task::class)->where('done', '=', false)->orderBy('createdAt')->fetchAll($reader);
+ *     Entities::query(Post::class)->with('author', 'comments')->projectAll(PostView::class, $reader);
  *
  * @template T of object
  */
@@ -243,7 +243,7 @@ final readonly class EntityQuery
 
     /**
      * Requests relations, with dotted paths for nested ones ("comments.author"); results
-     * must then be read with into() and a projection class.
+     * must then be read with projectAll() and a projection class.
      *
      * @return self<T>
      * @throws MappingError when a relation does not exist
@@ -345,10 +345,10 @@ final readonly class EntityQuery
      * @return list<T>
      * @throws DatabaseError
      */
-    public function fetch(Reader $db): array
+    public function fetchAll(Reader $db): array
     {
         if ($this->with !== [] || $this->counts !== []) {
-            throw new MappingError('Relations were requested with with() or withCount(); read the result with into() and a projection class.');
+            throw new MappingError('Relations were requested with with() or withCount(); read the result with projectAll() and a projection class.');
         }
 
         return $this->entities($db);
@@ -358,9 +358,9 @@ final readonly class EntityQuery
      * @return T|null
      * @throws DatabaseError
      */
-    public function first(Reader $db): ?object
+    public function fetchOne(Reader $db): ?object
     {
-        return $this->limit(1)->fetch($db)[0] ?? null;
+        return $this->limit(1)->fetchAll($db)[0] ?? null;
     }
 
     /**
@@ -374,7 +374,7 @@ final readonly class EntityQuery
      * so one batched query can serve the page, and returns the values for each by its index
      *:
      *
-     *     ->into(NoteView::class, $db, static fn (array $notes): array => array_map(
+     *     ->projectAll(NoteView::class, $db, static fn (array $notes): array => array_map(
      *         static fn (Note $note): array => ['reactions' => $counts[$note->id] ?? []],
      *         $notes,
      *     ))
@@ -392,7 +392,7 @@ final readonly class EntityQuery
      * @throws DatabaseError
      * @throws MappingError when the projection does not match the requested relations or the computed values
      */
-    public function into(string $projection, Reader $db, ?\Closure $computed = null): array
+    public function projectAll(string $projection, Reader $db, ?\Closure $computed = null): array
     {
         $plan = Projection::plan($projection, $this->map, $this->with, $this->counts);
         $entities = $this->entities($db);
@@ -461,7 +461,7 @@ final readonly class EntityQuery
      * @return int affected rows (on MySQL, rows actually changed)
      * @throws DatabaseError
      */
-    public function update(array $changes, \Shirakaba\Database\Writer $db, \Psr\Clock\ClockInterface $clock = new \Shirakaba\Time\SystemClock()): int
+    public function updateAll(array $changes, \Shirakaba\Database\Writer $db, \Psr\Clock\ClockInterface $clock = new \Shirakaba\Time\SystemClock()): int
     {
         if ($changes === []) {
             return 0;
@@ -489,7 +489,7 @@ final readonly class EntityQuery
     {
         foreach ($this->map->fields as $field) {
             if ($field->version) {
-                $assignments[$field->column] = Sql::raw(sprintf('%s + 1', $db->dialect()->quoteIdentifier($field->column)));
+                $assignments[$field->column] = Sql::increment($field->column, $db->dialect());
             }
             if ($field->updatedAt && !array_key_exists($field->column, $assignments)) {
                 $assignments[$field->column] = $clock->now();
@@ -509,13 +509,13 @@ final readonly class EntityQuery
      * @return int affected rows
      * @throws DatabaseError
      */
-    public function delete(\Shirakaba\Database\Writer $db, \Psr\Clock\ClockInterface $clock = new \Shirakaba\Time\SystemClock()): int
+    public function deleteAll(\Shirakaba\Database\Writer $db, \Psr\Clock\ClockInterface $clock = new \Shirakaba\Time\SystemClock()): int
     {
         if ($this->map->softDelete !== null) {
-            return $this->update([$this->map->softDelete => $clock->now()], $db, $clock);
+            return $this->updateAll([$this->map->softDelete => $clock->now()], $db, $clock);
         }
 
-        return $this->forceDelete($db);
+        return $this->forceDeleteAll($db);
     }
 
     /**
@@ -524,7 +524,7 @@ final readonly class EntityQuery
      * @return int affected rows
      * @throws DatabaseError
      */
-    public function forceDelete(\Shirakaba\Database\Writer $db): int
+    public function forceDeleteAll(\Shirakaba\Database\Writer $db): int
     {
         return \Shirakaba\Query\Delete::from($this->map->table)->whereIn($this->idColumn(), $this->targets())->execute($db);
     }

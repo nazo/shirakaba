@@ -33,7 +33,7 @@ final class OptionalTest extends TestCase
                 'age' => $patch->age->or('absent'),
                 'role' => $patch->role->isPresent() ? $patch->role->get()->value : 'absent',
             ]),
-        );
+        )->public();
 
         return new TestClient($app->build());
     }
@@ -61,7 +61,7 @@ final class OptionalTest extends TestCase
     public function testDescribedAsNotRequiredWithoutDefault(): void
     {
         $app = new AppBuilder();
-        $app->patch('/', static fn (#[JsonBody] Patch $patch): Json => new Json(null));
+        $app->patch('/', static fn (#[JsonBody] Patch $patch): Json => new Json(null))->public();
         $type = ($app->describe()->routes[0]->parameters[0] ?? null)?->type;
         self::assertInstanceOf(ObjectType::class, $type);
 
@@ -75,7 +75,7 @@ final class OptionalTest extends TestCase
     public function testOptionalNeedsItsValueType(): void
     {
         $app = new AppBuilder();
-        $app->patch('/', static fn (#[JsonBody] OptionalWithoutType $patch): Json => new Json(null));
+        $app->patch('/', static fn (#[JsonBody] OptionalWithoutType $patch): Json => new Json(null))->public();
 
         $this->expectException(InvalidApplication::class);
         $this->expectExceptionMessage('add #[OptionalOf(...)]');

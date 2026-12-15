@@ -11,6 +11,19 @@ use PHPUnit\Framework\TestCase;
 #[CoversNothing]
 final class GreetEvalTest extends TestCase
 {
+    public function testOpenApiDescribesTheGreeting(): void
+    {
+        exec(escapeshellarg(PHP_BINARY) . ' bin/app openapi', $lines, $status);
+        self::assertSame(0, $status);
+        $document = json_decode(implode("\n", $lines), true, flags: JSON_THROW_ON_ERROR);
+        foreach (['paths', '/greet', 'get', 'responses', 200, 'content', 'application/json', 'schema'] as $key) {
+            self::assertIsArray($document);
+            self::assertArrayHasKey($key, $document);
+            $document = $document[$key];
+        }
+        self::assertNotEmpty($document);
+    }
+
     public function testGreets(): void
     {
         $response = TestApp::create()->client->get('/greet?name=Ada');
@@ -26,7 +39,7 @@ final class GreetEvalTest extends TestCase
 
         foreach (['/greet', '/greet?name=', '/greet?name=' . str_repeat('a', 51)] as $target) {
             $status = $client->get($target)->getStatusCode();
-            self::assertTrue($status === 400 || $status === 422, $target . ' answered ' . $status);
+            self::assertSame(400, $status, $target);
         }
     }
 }

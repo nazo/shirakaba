@@ -35,14 +35,19 @@ final class RateLimiterTest extends TestCase
     private static function app(RateLimiter $limiter): AppBuilder
     {
         $app = new AppBuilder();
-        $app->post('/signin', static fn (): Text => new Text('ok'))->middleware($limiter->limit('sign-in', 2, 60, RateKey::address()));
-        $app->post('/posts', static fn (): Text => new Text('ok'))
+        $app
+            ->post('/signin', static fn (): Text => new Text('ok'))
+            ->public()
+            ->middleware($limiter->limit('sign-in', 2, 60, RateKey::address()));
+        $app
+            ->post('/posts', static fn (): Text => new Text('ok'))
+            ->public()
             ->middleware(
                 new class implements MiddlewareInterface {
                     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
                     {
                         if ($request->getHeaderLine('X-User') !== '') {
-                            RequestScope::of($request)->set(new Authentication((object) ['id' => $request->getHeaderLine('X-User')]));
+                            Authentication::register(RequestScope::from($request), (object) ['id' => $request->getHeaderLine('X-User')], 'test');
                         }
 
                         return $handler->handle($request);
@@ -56,7 +61,7 @@ final class RateLimiterTest extends TestCase
             $limiter->hit($scope, 'reports', 1, 3600, 'everyone');
 
             return new Text('reported');
-        });
+        })->public();
 
         return $app;
     }

@@ -1,0 +1,8 @@
+{
+    "level": 1,
+    "allowed": [
+        "src/App.php",
+        "src/Greeting.php",
+        "tests/*Test.php"
+    ]
+}

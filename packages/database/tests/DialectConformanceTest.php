@@ -9,6 +9,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Shirakaba\Database\Connection;
 use Shirakaba\Database\Database;
 use Shirakaba\Database\Dialect\Instants;
@@ -72,7 +73,7 @@ final class DialectConformanceTest extends TestCase
             'pgsql' => 'TIMESTAMPTZ(6)',
             default => 'TEXT',
         };
-        $db->execute(sprintf(
+        $db->execute(new \Shirakaba\Database\Internal\GeneratedSql(sprintf(
             'CREATE TABLE shirakaba_parents (id %s, %s VARCHAR(50) NOT NULL UNIQUE, %s %s NULL, %s DATE NULL, %s BOOLEAN NOT NULL DEFAULT FALSE)',
             $id,
             $q('name'),
@@ -80,7 +81,7 @@ final class DialectConformanceTest extends TestCase
             $instant,
             $q('day'),
             $q('flag'),
-        ));
+        )));
         $db->execute(sprintf(
             'CREATE TABLE shirakaba_children (id %s, parent_id BIGINT NOT NULL, FOREIGN KEY (parent_id) REFERENCES shirakaba_parents (id))',
             $id,
@@ -202,6 +203,31 @@ final class DialectConformanceTest extends TestCase
         self::assertSame(['immediately', 'before commit', 'outer', 'inner'], $log->getArrayCopy());
     }
 
+    /**
+     * One failing callback, such as a push to a queue that is down, must not keep the others,
+     * such as a mail, from running after the commit (found by fault injection,
+     * docs/research/evals/phase-3-faults.md). The first failure is rethrown after all ran.
+     */
+    #[DataProvider('databases')]
+    public function testEveryAfterCommitCallbackRunsWhenOneFails(Database $database): void
+    {
+        $db = $database->connect()->writer();
+        $log = new \ArrayObject();
+        try {
+            $db->transaction(static function (Writer $db) use ($log): void {
+                $db->afterCommit(static fn () => $log->append('first'));
+                $db->afterCommit(static fn () => throw new RuntimeException('queue down'));
+                $db->afterCommit(static fn () => $log->append('mail'));
+                $db->afterCommit(static fn () => throw new LogicException('second failure'));
+            });
+            self::fail('The failure of a callback is reported.');
+        } catch (RuntimeException $error) {
+            self::assertSame('queue down', $error->getMessage());
+        }
+
+        self::assertSame(['first', 'mail'], $log->getArrayCopy());
+    }
+
     #[DataProvider('databases')]
     public function testUpsertAndLimit(Database $database): void
     {
@@ -215,13 +241,25 @@ final class DialectConformanceTest extends TestCase
             $flag,
             $dialect->upsert('shirakaba_parents', [$name], [$flag => 'excluded.' . $flag]),
         );
-        $db->execute($sql, ['a', false]);
-        $db->execute($sql, ['a', true]);
+        $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($sql), ['a', false]);
+        $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($sql), ['a', true]);
         $db->execute('INSERT INTO shirakaba_parents (name) VALUES (?), (?), (?)', ['b', 'c', 'd']);
 
         self::assertSame(1, self::int($db->fetchValue('SELECT flag FROM shirakaba_parents WHERE name = ?', ['a'])));
-        self::assertSame(['b', 'c'], array_column($db->fetchAll('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(2, 1)), 'name'));
-        self::assertSame(['c', 'd'], array_column($db->fetchAll('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(null, 2)), 'name'));
+        self::assertSame(
+            ['b', 'c'],
+            array_column(
+                $db->fetchAll(new \Shirakaba\Database\Internal\GeneratedSql('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(2, 1))),
+                'name',
+            ),
+        );
+        self::assertSame(
+            ['c', 'd'],
+            array_column(
+                $db->fetchAll(new \Shirakaba\Database\Internal\GeneratedSql('SELECT name FROM shirakaba_parents ORDER BY name ' . $dialect->limit(null, 2))),
+                'name',
+            ),
+        );
         self::assertSame(
             ['a', 'b', 'c', 'd'],
             array_column(iterator_to_array($db->iterate('SELECT name FROM shirakaba_parents ORDER BY name'), false), 'name'),

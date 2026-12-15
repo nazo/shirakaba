@@ -44,8 +44,8 @@ final class TracingObserverTest extends TestCase
             $tracer->spanBuilder('load user')->startSpan()->end();
 
             return $id === 0 ? throw HttpFailure::notFound() : new Text('user');
-        });
-        $app->get('/boom', static fn (): Text => throw new LogicException('boom'));
+        })->public();
+        $app->get('/boom', static fn (): Text => throw new LogicException('boom'))->public();
 
         return new TestClient($app->build());
     }
@@ -104,7 +104,7 @@ final class TracingObserverTest extends TestCase
             $scope->record(new \Shirakaba\Core\Testing\TestEvent('db.statement', 0.5));
 
             return new Text('ok');
-        });
+        })->public();
         new TestClient($app->build())->get('/');
         $span = $this->span(0);
 

@@ -49,6 +49,10 @@ be needed by an ordinary response body.
 
 ### Cancellation and deadlines
 
+A deadline keeps its own `MonotonicClock`. Pass the same clock to the HTTP client and
+`Deadline::in()` to replay an exchange without waiting. A correction to UTC cannot make an
+expired deadline live again.
+
 Both are cooperative. Runtimes pass them in through `Application::handleWith()`; `handle()` uses
 no deadline and a cancellation that is never requested. Code checks them between steps; nothing
 interrupts a blocking call, so runtimes and drivers still need their own timeouts.
@@ -154,7 +158,7 @@ $app->get('/events', static function (RequestScope $scope) use ($feed): Sse {
             yield new SseEvent($message->json(), event: 'message', id: $message->id);
         }
     })());
-});
+})->public();
 ```
 
 A PSR-15 caller that never reads or closes a streaming body keeps the scope open until the body

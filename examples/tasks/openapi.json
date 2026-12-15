@@ -65,7 +65,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             },
             "post": {
                 "operationId": "tasks.create",
@@ -109,7 +110,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             }
         },
         "/tasks/complete-all": {
@@ -129,7 +131,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             }
         },
         "/tasks/{id}": {
@@ -171,7 +174,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             },
             "put": {
                 "operationId": "tasks.replace",
@@ -234,7 +238,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             },
             "patch": {
                 "operationId": "tasks.update",
@@ -297,7 +302,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             },
             "delete": {
                 "operationId": "tasks.delete",
@@ -330,7 +336,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             }
         },
         "/tasks/{id}/complete": {
@@ -372,7 +379,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             }
         },
         "/tasks/{id}/attachments": {
@@ -433,7 +441,8 @@
                     "default": {
                         "$ref": "#/components/responses/Problem"
                     }
-                }
+                },
+                "x-shirakaba-access": "public"
             }
         }
     },

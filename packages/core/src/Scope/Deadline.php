@@ -15,24 +15,15 @@ final readonly class Deadline
     private function __construct(
         /** Monotonic time in nanoseconds, as returned by hrtime(true). */
         private int $at,
+        private \Shirakaba\Time\MonotonicClock $monotonic,
     ) {}
-
-    /**
-     * hrtime() returns a float only on 32-bit builds, where nanoseconds overflow an int.
-     */
-    private static function now(): int
-    {
-        $now = hrtime(true);
-
-        return is_int($now) ? $now : (int) $now;
-    }
 
     /**
      * @phpstan-impure nondeterministic.time
      */
-    public static function in(float $seconds): self
+    public static function in(float $seconds, \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock()): self
     {
-        return new self(self::now() + (int) round($seconds * 1e9));
+        return new self($monotonic->nanoseconds() + (int) round($seconds * 1e9), $monotonic);
     }
 
     /**
@@ -40,7 +31,7 @@ final readonly class Deadline
      */
     public function remaining(): float
     {
-        return max(0.0, ($this->at - self::now()) / 1e9);
+        return max(0.0, ($this->at - $this->monotonic->nanoseconds()) / 1e9);
     }
 
     /**
@@ -48,7 +39,7 @@ final readonly class Deadline
      */
     public function isExpired(): bool
     {
-        return self::now() >= $this->at;
+        return $this->monotonic->nanoseconds() >= $this->at;
     }
 
     /**

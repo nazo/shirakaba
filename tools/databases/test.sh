@@ -43,7 +43,7 @@ docker run --rm --network shirakaba-net -v "$root":/app:ro -w /app \
     -e SHIRAKABA_TEST_PGSQL_DSN='pgsql:host=shirakaba-postgres;dbname=shirakaba' -e SHIRAKABA_TEST_PGSQL_USER=postgres -e SHIRAKABA_TEST_PGSQL_PASSWORD=shirakaba \
     -e SHIRAKABA_TEST_REDIS_URL='redis://:shirakaba@shirakaba-redis:6379/1' \
     -e SHIRAKABA_TEST_SMTP_DSN='smtp://shirakaba-mailpit:1025?tls=none' -e SHIRAKABA_TEST_MAILPIT_API='http://shirakaba-mailpit:8025' \
-    shirakaba-php-db php -d memory_limit=1G vendor/bin/phpunit -c phpunit.dist.xml --do-not-record-test-run-history "$@" || status=$?
+    shirakaba-php-db php -d memory_limit=1G vendor/bin/phpunit -c phpunit.dist.xml --do-not-record-test-run-history --cache-directory /tmp/phpunit "$@" || status=$?
 
 if [ -n "$started" ]; then
     docker stop $started >/dev/null

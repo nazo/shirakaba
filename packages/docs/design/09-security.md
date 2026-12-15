@@ -37,13 +37,104 @@ The tests cover signature tampering, algorithm confusion, `none`, expired and pr
 wrong issuers and audiences. Token issuing is out of scope; applications that need JWE, other
 algorithms or JWKS fetching implement `TokenVerifier` with a library of their choice.
 
+## Several authentication mechanisms
+
+An application may authenticate in more than one way: sessions for its pages, bearer tokens for
+its API, a second kind of token for partner applications. Each mechanism is middleware with a name
+(`BearerAuthentication(..., name: 'partners')`, `SessionAuthentication(..., name: 'session')`), and
+`Authentication` records the principal together with that name.
+
+- **One principal per request.** A request is made on behalf of one party. Holding two principals
+  at once, such as a user and the client acting for them, is delegation, which is not modelled.
+- **Conflicts are refused, not resolved by order.** Mechanisms register through
+  `Authentication::register()`, which answers 400 when another mechanism already registered a
+  principal. Before, the bearer middleware replaced a session principal while the session middleware
+  kept a bearer one, so the winner depended on the order of the middleware and nothing said so.
+- **Routes name the mechanism when the type does not.** `#[Authenticated] Partner $partner` already
+  refuses a principal of another class with 403. When two mechanisms produce the same class,
+  `#[Authenticated(via: 'partners')]` accepts only that mechanism and answers 401 to the others,
+  as if no credential had been sent; a nullable parameter treats them as anonymous. The required
+  mechanism is part of the parameter description, so route listings show it and OpenAPI carries it
+  as `x-shirakaba-authentication`.
+- **Separate token kinds live in separate groups.** A bearer middleware answers 401 to a token its
+  verifier does not know, so two of them cannot share a route; put each on the route group of the
+  application it serves.
+
+`realm` stays what it was: the realm of the `WWW-Authenticate` challenge, not a mechanism.
+
+## Authorization
+
+Authentication says who sent a request; authorization says whether they may do this to that
+resource. Laravel's gates and policies and Symfony's voters run when a handler calls them, so a
+handler that forgets the call looks like any other. Shirakaba ties the check to getting the resource.
+
+- **One `Policy` per operation.** `EditOrder::find($key, $principal, $scope)` loads the resource a
+  route key names within what the principal may see, and `allows($principal, $resource)` decides.
+  A policy is built with `new` and takes services from the request scope, as `TokenVerifier` does.
+  Its methods take `object`, since the principal is whatever authenticated the request; a policy
+  checks the class with `instanceof`, and PHPStan reports a property read that skipped it. Class
+  generics were tried first, but the extractor cannot know a principal's type statically, so it
+  could not call a generic policy without a cast.
+- **`#[Authorize(EditOrder::class)] Order $order`** is the only way the handler receives the order:
+  without the attribute the parameter has no source and the build fails. It answers 401 without a
+  principal, 404 when the policy finds nothing (another tenant's resource looks missing), and 403
+  when it refuses. It requires a principal, so it also declares the route's access; the policy is
+  part of the parameter description, and OpenAPI lists it as `x-shirakaba-policy` with the 403 and
+  404 responses.
+- **`Permit<Order, EditOrder>`** is proof that the policy ran. Its constructor is private and only
+  `Permit::check()` creates one, after the policy allows it, so an application service that takes a
+  `Permit` cannot be called without the check; PHPStan's generics keep a permit of one operation
+  from standing in for another. `#[Authorize(EditOrder::class)] Permit $permit` hands one to the
+  handler. Whether services require permits is the application's choice; the ORM does not, since
+  applications without per-resource authorization would pay for it.
+- **The permit's type is checked twice.** PHPStan accepts a `Permit` without type arguments
+  wherever any `Permit<...>` is expected, and reads no `@param` on closures, so a permit from one
+  policy could open a service that requires another. `PermitArgumentRule` reports a permit whose
+  policy is unknown passed to a parameter that names one, and `AuthorizePermitRule` reports an
+  `#[Authorize]` permit whose `@param` names another policy than the attribute, or that sits in a
+  closure. A handler that passes a permit on is therefore a method or a function.
+- **Guarded fields.** A handler can still skip `#[Authorize]`, load the order with the ORM and
+  change it; the route then lacks its policy and nothing reports it before a test that calls it as
+  the wrong principal. Requiring a permit for every write to an entity some policy finds was
+  rejected: operations without a policy, such as a reminder any member may send, would need one.
+  The operation shows in what it changes, so a policy lists the fields it guards, `#[Guards('status')]`,
+  and `GuardedFieldRule` reports `Entities::change()` and `Entities::patch()` that set them on an
+  entity that did not come through a policy listing them: an `#[Authorize]` parameter, a permit's
+  `resource`, or a variable assigned one in the same function or one around it. The resource is
+  the class `find()` declares. The attribute does nothing at run time; the check is static and
+  follows neither arguments into other functions nor raw SQL, which the tenant rules cover.
+
+## Secrets and configuration
+
+`Secret` (`shirakaba/core`) holds a credential so that it cannot reach a response, a log or an
+error by accident. It has no `__toString()`, so concatenating one is a PHP error that PHPStan
+reports at the line; `var_dump()` and `print_r()` show `[secret]`; `serialize()` throws; and the
+value lives in a closure, so `json_encode()`, `var_export()` and stack traces see nothing. Only
+`reveal()` returns it, and `equals()` compares a presented credential in constant time. Redacting
+in `__toString()` was rejected: it would hide the leak instead of reporting it.
+
+`RevealedSecretRule` reports `reveal()` whose value goes straight into a response value, an
+exception, a PSR-3 log call or `echo`, including through concatenation and `sprintf()` in the
+argument. It does not follow variables or functions; the type does most of the work.
+
+`Env` reads environment variables once, in the wiring: `string()`, `int()`, `bool()` and
+`secret()` fail at start-up with the variable's name when it is missing or malformed. Handlers and
+services receive values, not `Env`.
+
 ## Sessions and CSRF
 
 `shirakaba/session` keeps sessions in the request scope and never uses PHP's `session_*` functions,
 so they are safe under worker runtimes.
 
+- After session loading, `SessionAuthentication` resolves a stored ID against current account data
+  and registers an `Authentication` for this request. Missing and revoked accounts stay anonymous.
+  A request that is already authenticated another way is refused ([several mechanisms](#several-authentication-mechanisms)).
 - Cookies default to `Secure`, `HttpOnly` and `SameSite=Lax`. `regenerate()` at login and
   `invalidate()` at logout replace the session ID and the CSRF token, which prevents session fixation.
+- `SessionMiddleware` requires a CSRF decision because browsers attach cookies automatically.
+  It runs the policy after loading the session and before handing the request to the application.
+  An application with equivalent protection elsewhere can pass `CsrfProtection::none($reason)`.
+  A blank explanation throws `InvalidArgumentException`.
 - `CsrfProtection` rejects cross-site state changes using `Sec-Fetch-Site` and `Origin` against the
   configured origins.
 - Stores: `DatabaseSessionStore` (`shirakaba/session-database`) keys rows by the SHA-256 hash of the
@@ -75,6 +166,10 @@ SDKs remain usable.
   `Proxy-Authorization` are dropped when the origin changes.
 - `prepare` runs on every request sent, each redirect included, so signatures (HTTP Message
   Signatures, RFC 9421) cover the request actually sent.
+- Tests can inject a transport closure and a resolver. The closure receives the prepared
+  request, the checked address and the remaining seconds. It returns a buffered PSR-7 response
+  of known size or throws `NetworkError`. Cancellation before or during the exchange produces
+  `CallCancelled` and an observer event. Redirects still go through the address policy.
 - One `timeout` covers the whole exchange, redirects included; `connectTimeout` limits each
   connection; `maxResponseBytes` aborts the transfer as soon as more arrives. Responses are buffered in
   memory up to that limit.

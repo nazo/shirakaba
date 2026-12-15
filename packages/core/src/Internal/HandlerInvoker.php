@@ -126,7 +126,7 @@ final readonly class HandlerInvoker implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $scope = RequestScope::of($request);
+        $scope = RequestScope::from($request);
         $exchange = new Exchange($request, RouteParameters::of($request), $scope);
 
         // The body is read last, so a request with an invalid path, query or header is

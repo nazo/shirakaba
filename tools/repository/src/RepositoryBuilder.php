@@ -10,7 +10,7 @@ use JsonException;
  * Builds a static Composer repository from the packages in the monorepo (design/01-principles.md).
  *
  * Every release tag (`v1.2.3`, `v0.1.0-beta.1`) and the branch become versions of every
- * package under `packages/` at that commit. Each version is a zip of the package directory,
+ * package under `packages/` or `templates/` at that commit. Each version is a zip of the package directory,
  * made with `git archive` and the commit time as the time of every entry, so the same commit
  * always gives the same archive and checksum and lock files stay valid across rebuilds.
  *
@@ -95,7 +95,7 @@ final readonly class RepositoryBuilder
     {
         $time = trim($this->git->run(['show', '-s', '--format=%cI', $commit]));
         $packages = [];
-        foreach ($this->git->lines(['ls-tree', '-d', '--name-only', $commit, 'packages/']) as $directory) {
+        foreach ($this->git->lines(['ls-tree', '-d', '--name-only', $commit, 'packages/', 'templates/']) as $directory) {
             $manifest = $this->manifest($commit, $directory);
             if ($manifest === null) {
                 continue;

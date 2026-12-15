@@ -24,6 +24,9 @@ parameters:
             - '#/packages/[^/]+/src/#'
         clockPaths:
             - '#/packages/[^/]+/src/#'
+        # Test fixtures insert rows of scoped entities with plain SQL.
+        unscopedPaths:
+            - '#/packages/[^/]+/tests/#'
     tmpDir: .phpstan.cache
     paths:
         - packages

@@ -73,12 +73,13 @@ final class FrankenPhpRuntimeTest extends TestCase
     {
         $app = new AppBuilder();
         $app->get('/whoami', static function (ServerRequestInterface $request, RequestScope $scope): Text {
+            self::assertTrue($scope->worker);
             $seen = $scope->find(\stdClass::class);
             $marker = new \stdClass();
             $scope->set($marker);
 
             return new Text($request->getHeaderLine('X-User') . ($seen === null ? ' fresh' : ' leaked'));
-        });
+        })->public();
         [$handle, $factory] = self::worker([
             new ServerRequest('GET', 'http://localhost/whoami', ['X-User' => 'alice']),
             null,
@@ -94,7 +95,7 @@ final class FrankenPhpRuntimeTest extends TestCase
     public function testStopsAfterMaxRequests(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
         $request = new ServerRequest('GET', 'http://localhost/');
         [$handle, $factory] = self::worker([$request, $request, $request]);
 

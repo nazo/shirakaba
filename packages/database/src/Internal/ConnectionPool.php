@@ -25,6 +25,7 @@ final class ConnectionPool
         private readonly float $maxLifetimeSeconds,
         private readonly int $maxUses,
         private readonly float $checkAfterSeconds = 10.0,
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
     ) {}
 
     /**
@@ -40,7 +41,7 @@ final class ConnectionPool
             return null;
         }
         [$pdo, $dialect, $opened, $since, $uses] = $idle;
-        $now = hrtime(true);
+        $now = $this->monotonic->nanoseconds();
         $idleSeconds = ($now - $since) / 1e9;
         if ($idleSeconds > $this->maxIdleSeconds || (($now - $opened) / 1e9) > $this->maxLifetimeSeconds) {
             return null;
@@ -74,6 +75,6 @@ final class ConnectionPool
         } catch (Throwable) {
             return;
         }
-        $this->idle = [$pdo, $dialect, $opened, hrtime(true), $uses];
+        $this->idle = [$pdo, $dialect, $opened, $this->monotonic->nanoseconds(), $uses];
     }
 }

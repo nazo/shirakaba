@@ -275,8 +275,8 @@ final class HtmlTemplatesTest extends TestCase
         $directory = $this->directory(['page.html' => '<h1>{{ name }}</h1>', 'page.txt' => '{{ name }}']);
         $templates = new Templates(new TemplateDirectory($directory));
         $app = new AppBuilder();
-        $app->get('/page', static fn (): Page => Page::render($templates, 'page.html', new Profile('<Ann>')));
-        $app->post('/page', static fn (): Page => Page::fromHtml(new Html('<p>made</p>'), 201));
+        $app->get('/page', static fn (): Page => Page::render($templates, 'page.html', new Profile('<Ann>')))->public();
+        $app->post('/page', static fn (): Page => Page::fromHtml(new Html('<p>made</p>'), 201))->public();
 
         $client = new TestClient($app->build());
         $response = $client->get('/page');

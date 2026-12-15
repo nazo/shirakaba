@@ -1,5 +1,7 @@
 # mutable-date-time: use DateTimeImmutable for instants
 
+Repair: decision.
+
 JSON DTOs, entities and extractors take instants as `DateTimeImmutable` and calendar dates as
 `LocalDate` ([date and time](../design/07-date-and-time.md)). `DateTime` is mutable, so a value shared between objects can change
 under them, and `DateTimeInterface` does not say which one arrives.

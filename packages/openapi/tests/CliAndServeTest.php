@@ -82,7 +82,7 @@ final class CliAndServeTest extends TestCase
         try {
             $app = new AppBuilder();
             $app->middleware(new ServeDocument($file));
-            $app->get('/', static fn (): Text => new Text('home'));
+            $app->get('/', static fn (): Text => new Text('home'))->public();
             $client = new TestClient($app->build());
 
             $response = $client->get('/openapi.json');

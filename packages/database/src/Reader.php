@@ -44,6 +44,21 @@ class Reader
         return new static($this->connection, $seconds);
     }
 
+    /**
+     * The connection statements run on; Transaction refuses once its transaction has ended.
+     *
+     * @internal
+     */
+    protected function statements(): Connection
+    {
+        return $this->connection;
+    }
+
+    public function settingsHash(): string
+    {
+        return $this->connection->settingsHash();
+    }
+
     public function dialect(): Dialect
     {
         return $this->connection->dialect;
@@ -58,15 +73,20 @@ class Reader
     }
 
     /**
+     * @param literal-string|Internal\GeneratedSql $sql
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return list<array<string, mixed>>
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
-    public function fetchAll(string $sql, array $parameters = []): array
+    public function fetchAll(string|Internal\GeneratedSql $sql, array $parameters = []): array
     {
         $rows = [];
-        foreach ($this->connection->run($sql, $parameters, $this->timeout)->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        foreach ($this
+            ->statements()
+            ->run((string) $sql, $parameters, $this->timeout)
+            ->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             if (is_array($row)) {
                 $rows[] = self::stringKeys($row);
             }
@@ -76,16 +96,18 @@ class Reader
     }
 
     /**
+     * @param literal-string|Internal\GeneratedSql $sql
      * Streams rows one at a time, for results too large to hold in memory.
      *
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return \Generator<int, array<string, mixed>>
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
-    public function iterate(string $sql, array $parameters = []): \Generator
+    public function iterate(string|Internal\GeneratedSql $sql, array $parameters = []): \Generator
     {
-        $statement = $this->connection->run($sql, $parameters, $this->timeout);
+        $statement = $this->statements()->run((string) $sql, $parameters, $this->timeout);
         while (is_array($row = $statement->fetch(\PDO::FETCH_ASSOC))) {
             yield self::stringKeys($row);
         }
@@ -93,14 +115,16 @@ class Reader
     }
 
     /**
+     * @param literal-string|Internal\GeneratedSql $sql
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return array<string, mixed>|null
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
-    public function fetchOne(string $sql, array $parameters = []): ?array
+    public function fetchOne(string|Internal\GeneratedSql $sql, array $parameters = []): ?array
     {
-        $statement = $this->connection->run($sql, $parameters, $this->timeout);
+        $statement = $this->statements()->run((string) $sql, $parameters, $this->timeout);
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
         $statement->closeCursor();
 
@@ -108,13 +132,15 @@ class Reader
     }
 
     /**
+     * @param literal-string|Internal\GeneratedSql $sql
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
-    public function fetchValue(string $sql, array $parameters = []): mixed
+    public function fetchValue(string|Internal\GeneratedSql $sql, array $parameters = []): mixed
     {
-        $statement = $this->connection->run($sql, $parameters, $this->timeout);
+        $statement = $this->statements()->run((string) $sql, $parameters, $this->timeout);
         $value = $statement->fetchColumn();
         $statement->closeCursor();
 

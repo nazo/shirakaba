@@ -16,6 +16,27 @@ use Shirakaba\OpenApi\GeneratorState;
 #[CoversClass(Document::class)]
 final class GeneratorTest extends TestCase
 {
+    public function testMiddlewareAccessIsVisibleInTheSpecification(): void
+    {
+        $app = new AppBuilder();
+        $app->get('/admin', static fn (): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('ok'))->middleware(
+            new class implements \Shirakaba\Core\RequiresAccess {
+                public function process(
+                    \Psr\Http\Message\ServerRequestInterface $request,
+                    \Psr\Http\Server\RequestHandlerInterface $handler,
+                ): \Psr\Http\Message\ResponseInterface {
+                    throw \Shirakaba\Core\Http\HttpFailure::forbidden();
+                }
+            },
+        );
+        $content = new Generator(new \Shirakaba\OpenApi\Info('Access', '1'))->generate($app->describe())->content;
+        $operation = self::at($content, 'paths', '/admin', 'get');
+        self::assertSame('middleware', self::at($operation, 'x-shirakaba-access'));
+        foreach (['401', '403'] as $status) {
+            self::assertSame('#/components/responses/Problem', self::at($operation, 'responses', $status, '$ref'));
+        }
+    }
+
     private static function document(): Document
     {
         $app = require __DIR__ . '/Fixtures/app.php';
@@ -70,7 +91,7 @@ final class GeneratorTest extends TestCase
                 #[\Shirakaba\Core\Extraction\Path] \Shirakaba\Time\LocalDate $day,
                 #[\Shirakaba\Core\Extraction\Query] ?\DateTimeImmutable $since = null,
             ): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text(''),
-        );
+        )->public();
         $json = json_decode(
             new Generator(new \Shirakaba\OpenApi\Info('Days', '1'))
                 ->generate($app->describe())
@@ -99,7 +120,7 @@ final class GeneratorTest extends TestCase
                 #[\Shirakaba\Core\Extraction\Query] ?int $until = null,
                 #[\Shirakaba\Core\Extraction\Header('X-Limit')] ?int $limit = 20,
             ): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text(''),
-        );
+        )->public();
         $json = json_decode(
             new Generator(new \Shirakaba\OpenApi\Info('Pages', '1'))
                 ->generate($app->describe())
@@ -125,7 +146,7 @@ final class GeneratorTest extends TestCase
         $app->get(
             '/described',
             #[\Shirakaba\Json\JsonResponse(200, Fixtures\Described::class)] static fn (): \Shirakaba\Json\Json => new \Shirakaba\Json\Json(null),
-        );
+        )->public();
         $json = json_decode(
             new Generator(new \Shirakaba\OpenApi\Info('Described', '1'))
                 ->generate($app->describe())
@@ -156,7 +177,7 @@ final class GeneratorTest extends TestCase
             '/notes',
             #[\Shirakaba\Json\JsonResponse(201, Fixtures\Draft::class)]
             static fn (#[\Shirakaba\Json\JsonBody] Fixtures\Draft $draft): \Shirakaba\Json\Json => new \Shirakaba\Json\Json($draft),
-        );
+        )->public();
         $json = json_decode(
             new Generator(new \Shirakaba\OpenApi\Info('Notes', '1'))
                 ->generate($app->describe())
@@ -290,7 +311,16 @@ final class GeneratorTest extends TestCase
     {
         $app = new AppBuilder();
         $app->get('/me', static fn (#[\Shirakaba\Auth\Authenticated] \stdClass $user): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('me'));
-        $app->get('/feed', static fn (#[\Shirakaba\Auth\Authenticated] ?\stdClass $user): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('feed'));
+        $app->get(
+            '/feed',
+            static fn (#[\Shirakaba\Auth\Authenticated] ?\stdClass $user): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('feed'),
+        )->public();
+        $app->get(
+            '/partner',
+            static fn (
+                #[\Shirakaba\Auth\Authenticated(via: 'partners')] \stdClass $partner,
+            ): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('partner'),
+        );
         $document = json_decode(
             new Generator(new \Shirakaba\OpenApi\Info('A', '1'))
                 ->generate($app->describe())
@@ -305,13 +335,43 @@ final class GeneratorTest extends TestCase
         self::assertSame(['$ref' => '#/components/responses/Problem'], self::at($document, 'paths', '/me', 'get', 'responses', '401'));
         self::assertSame(['type' => 'http', 'scheme' => 'bearer'], self::at($document, 'components', 'securitySchemes', 'bearerAuth'));
         self::assertArrayNotHasKey('parameters', (array) self::at($document, 'paths', '/me', 'get'));
+        self::assertArrayNotHasKey('x-shirakaba-authentication', (array) self::at($document, 'paths', '/me', 'get'));
+        self::assertSame('partners', self::at($document, 'paths', '/partner', 'get', 'x-shirakaba-authentication'));
+    }
+
+    public function testAuthorizationListsThePolicyAndItsAnswers(): void
+    {
+        $app = new AppBuilder();
+        $app->patch(
+            '/orders/{id}',
+            static fn (
+                #[\Shirakaba\Auth\Authorize(\Shirakaba\OpenApi\Tests\Fixtures\ViewNote::class)] \stdClass $order,
+            ): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('ok'),
+        );
+        $document = json_decode(
+            new Generator(new \Shirakaba\OpenApi\Info('A', '1'))
+                ->generate($app->describe())
+                ->toJson(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $path = ['paths', '/orders/{id}', 'patch'];
+        $responses = self::at($document, ...[...$path, 'responses']);
+
+        self::assertSame([['bearerAuth' => []]], self::at($document, ...[...$path, 'security']));
+        self::assertSame([\Shirakaba\OpenApi\Tests\Fixtures\ViewNote::class], self::at($document, ...[...$path, 'x-shirakaba-policy']));
+        self::assertIsArray($responses);
+        self::assertArrayHasKey('401', $responses);
+        self::assertArrayHasKey('403', $responses);
+        self::assertArrayHasKey('404', $responses);
     }
 
     public function testDeclaredResponsesReplaceGuessedOnes(): void
     {
         $app = new AppBuilder();
         $app->post('/tasks', #[\Shirakaba\Json\JsonResponse(201, \Shirakaba\OpenApi\Tests\Fixtures\Owner::class)]
-        #[\Shirakaba\Core\Http\Responds(409, 'Duplicate.')] static fn (): \Shirakaba\Json\Json => new \Shirakaba\Json\Json(null, 201));
+        #[\Shirakaba\Core\Http\Responds(409, 'Duplicate.')] static fn (): \Shirakaba\Json\Json => new \Shirakaba\Json\Json(null, 201))->public();
         $document = json_decode(
             new Generator(new \Shirakaba\OpenApi\Info('A', '1'))
                 ->generate($app->describe())

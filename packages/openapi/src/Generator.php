@@ -36,6 +36,9 @@ final readonly class Generator
     /** The source used by shirakaba/auth's #[Authenticated] (design/09-security.md). */
     private const string BEARER = 'bearer';
 
+    /** The source used by shirakaba/auth's #[Authorize], named after its policy. */
+    private const string AUTHORIZE = 'authorize';
+
     /**
      * @var list<string>
      */
@@ -176,7 +179,14 @@ final readonly class Generator
         $body = null;
         $documented = [];
         $security = null;
+        $policies = [];
         foreach ($route->parameters as $parameter) {
+            if ($parameter->source === self::AUTHORIZE) {
+                $security = [['bearerAuth' => []]];
+                $state->bearer = true;
+                $policies[] = $parameter->name;
+                continue;
+            }
             if ($parameter->source === ParameterDescription::BODY) {
                 $body = $parameter;
                 continue;
@@ -186,8 +196,13 @@ final readonly class Generator
             }
             if ($parameter->source === self::BEARER) {
                 // Required authentication, or optional (an empty requirement means anonymous is allowed).
-                $security = $parameter->required ? [['bearerAuth' => []]] : [['bearerAuth' => []], new stdClass()];
+                $security = $parameter->required || str_contains($route->access, 'authenticated')
+                    ? [['bearerAuth' => []]]
+                    : [['bearerAuth' => []], new stdClass()];
                 $state->bearer = true;
+                if ($parameter->name !== '') {
+                    $operation['x-shirakaba-authentication'] = $parameter->name;
+                }
                 continue;
             }
             if (!in_array($parameter->source, [ParameterDescription::PATH, ParameterDescription::QUERY, ParameterDescription::HEADER, 'cookie'], true)) {
@@ -226,7 +241,16 @@ final readonly class Generator
             $operation['security'] = $security;
         }
         $operation['responses'] = $this->responses($route, $parameters !== [] || $body !== null, $body, $state);
-        if ($security !== null) {
+        $operation['x-shirakaba-access'] = $route->access;
+        if ($policies !== []) {
+            $operation['x-shirakaba-policy'] = $policies;
+            $operation['responses']['403'] ??= ['$ref' => '#/components/responses/Problem'];
+            $operation['responses']['404'] ??= ['$ref' => '#/components/responses/Problem'];
+        }
+        if (str_contains($route->access, 'middleware')) {
+            $operation['responses']['403'] ??= ['$ref' => '#/components/responses/Problem'];
+        }
+        if ($security !== null || $route->access !== 'public') {
             $operation['responses']['401'] ??= ['$ref' => '#/components/responses/Problem'];
             ksort($operation['responses'], SORT_STRING);
         }

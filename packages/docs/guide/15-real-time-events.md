@@ -44,7 +44,7 @@ transaction commits, and never if it rolls back ([real-time events](../design/11
 ```php
 $db->transaction(function (Writer $db) use ($note): void {
     $stored = Entities::insert($note, $db);
-    $this->publisher->publish($db, 'notes', (string) $stored->id);
+    $this->publisher->publish('notes', (string) $stored->id, $db);
 });
 ```
 
@@ -95,8 +95,8 @@ Issue tokens with `MercureTokens` and publish with `MercurePublisher` instead of
 $tokens = new MercureTokens('https://example.com', 'https://example.com/.well-known/mercure', $key);
 $publisher = new MercurePublisher($client, $factory, $factory, 'http://localhost/.well-known/mercure', $tokens, 'https://example.com/streams/', logger: $logger);
 
-$publisher->publish($db, 'notes', (string) $note->id);                                   // public
-$publisher->publishTo($db, $followerChannels, $json, private: true, event: 'note');      // one update, many topics
+$publisher->publish('notes', (string) $note->id, $db);                                   // public
+$publisher->publishTo($followerChannels, $json, $db, private: true, event: 'note');      // one update, many topics
 ```
 
 Browsers subscribe with `match` (Mercure 1.0 has no `topic` parameter):
@@ -145,8 +145,8 @@ Put ordering data such as `seq` in the payload; the hub's event id is its own.
 
 ```php
 $events = new MercureEvents($publisher);                                       // application-scoped
-$events->publish($db, new BoardChannel($board->id), new CardAdded($board->seq, $view));
-$events->publish($db, [new BoardUserChannel($id, $a), new BoardUserChannel($id, $b)], $event);   // one update
+$events->publish(new BoardChannel($board->id), new CardAdded($board->seq, $view), $db);
+$events->publish([new BoardUserChannel($id, $a), new BoardUserChannel($id, $b)], $event, $db);   // one update
 
 $token = $tokens->channelSubscriber('user-' . $user->id, 'https://example.com/streams/', new BoardChannel($board->id));
 ```

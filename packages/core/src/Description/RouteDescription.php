@@ -7,6 +7,7 @@ namespace Shirakaba\Core\Description;
 final readonly class RouteDescription
 {
     /**
+     * @param list<class-string> $middleware
      * @param list<string> $templateParameters
      * @param list<ParameterDescription> $parameters
      * @param list<string> $undescribed PHP names of parameters whose extractor cannot describe itself
@@ -26,6 +27,8 @@ final readonly class RouteDescription
         public bool $documented = true,
         /** The handler, as "Class::method", "function" or "closure at file:line". */
         public string $handler = '',
+        public string $access = 'public',
+        public array $middleware = [],
     ) {}
 
     /**

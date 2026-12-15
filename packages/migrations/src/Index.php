@@ -30,6 +30,7 @@ final class Index
 
     /**
      * @param list<string> $columns empty for an expression index
+     * @param literal-string|null $expression
      */
     public function __construct(
         public readonly string $name,

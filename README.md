@@ -2,11 +2,13 @@
 
 A minimal PHP web application framework built from small, independent packages.
 
-> Shirakaba is in early development and is not released. APIs change without notice.
+> Shirakaba is in early development and has no stable release. Minor releases before 1.0 may
+> change the public API; [CHANGELOG.md](CHANGELOG.md) lists each change and what to do
+> ([versions and compatibility](packages/docs/design/01-principles.md#versions-and-compatibility)).
 
 ## Installation
 
-The packages are not on Packagist yet. Add the Shirakaba repository to your application's
+The packages are not on Packagist. Add the Shirakaba repository to your application's
 `composer.json` ([principles](packages/docs/design/01-principles.md)), then require the packages you need:
 
 ```json
@@ -96,18 +98,19 @@ unmatched methods get a 405 with `Allow`.
 | `shirakaba/streaming` | Streamed bodies and Server-Sent Events |
 | `shirakaba/form` | HTML forms and file uploads mapped to DTOs |
 | `shirakaba/session` | Worker-safe sessions, secure cookies, flash data, CSRF protection |
-| `shirakaba/auth` | Bearer authentication and minimal JWT verification |
+| `shirakaba/auth` | Bearer authentication, minimal JWT verification, and authorization with policies, `#[Authorize]` and `Permit` |
 | `shirakaba/database` | PDO with pooled, leased connections, reader/writer capabilities, and dialects for MySQL, PostgreSQL and SQLite; usable without the framework |
-| `shirakaba/database-bridge` | Connects the database packages to the framework: per-request connections, `#[Db]`, observer events, 404/409 for entity errors, entity and migration commands |
+| `shirakaba/database-bridge` | Connects `shirakaba/database` to the framework: per-request connections, `#[Db]`, observer events |
 | `shirakaba/query` | Immutable query builder with validated identifiers and bound values |
 | `shirakaba/orm` | Readonly entities, explicit writes, relations loaded into projections, scopes |
+| `shirakaba/orm-bridge` | Connects the ORM and migrations to the framework: 404/409 for entity errors, entity and migration commands, `shirakaba-migrate` |
 | `shirakaba/console` | Typed commands, help, exit codes and signal-driven cancellation |
 | `shirakaba/queue-redis` | A Redis driver for the queue: pushed after commit, leased with tokens |
 | `shirakaba/queue` | Background jobs with a transactional database queue, leases and retries |
 | `shirakaba/pubsub` | Publish/subscribe with transactional publishing, on PostgreSQL LISTEN/NOTIFY or in memory |
 | `shirakaba/http-client` | A PSR-18 client with timeouts, size limits, checked redirects and SSRF protection on resolved addresses |
 | `shirakaba/rate-limit` | Rate limits per route or per call, in fixed windows stored in the database, with 429 and RateLimit headers |
-| `shirakaba/migrations` | Versioned schema migrations, schema builder, lint (the CLI comes with the bridge) |
+| `shirakaba/migrations` | Versioned schema migrations, schema builder, lint (the CLI comes with `shirakaba/orm-bridge`) |
 | `shirakaba/query-cache` | Opt-in query result caching over PSR-16 |
 | `shirakaba/template` | Templates for HTML pages, mail and text: data from readonly objects, escaping by where a value stands in the markup, no code in templates, checks against the data class |
 | `shirakaba/mailer` | Mail: an `Email` value, a MIME writer, an SMTP transport with required TLS, templated mail, test mailers |

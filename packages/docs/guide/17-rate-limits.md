@@ -6,11 +6,13 @@
 ```php
 $limiter = new RateLimiter(new DatabaseRateLimitStore($database));
 
-$app->post('/signin', $auth->signIn(...))
+// The notes handler requires a non-null #[Authenticated] parameter.
+
+$app->post('/signin', $auth->signIn(...))->public()
     ->middleware($limiter->limit('sign-in', 10, 60, RateKey::address()));
 $app->post('/notes', $notes->create(...))
     ->middleware($limiter->limit('posting', 300, 3600, RateKey::subject(static fn (User $user) => $user->id)));
-$app->post('/inbox', $inbox->receive(...))
+$app->post('/inbox', $inbox->receive(...))->public()
     ->middleware($limiter->limit('inbox', 600, 60, RateKey::custom(
         static fn (ServerRequestInterface $request): ?string => SignatureKeyId::host($request),
     )));
@@ -42,7 +44,7 @@ Add `CreateRateLimitsTable` to the migrations and prune old windows from a sched
 
 ```php
 $schedule->job('rate-limits.prune', '*/10 * * * *', static fn (): object => new PruneRateLimits());
-$jobs->handle(PruneRateLimits::class, static fn (PruneRateLimits $job, RequestScope $scope) => $store->prune(RequestDatabase::writer($database, $scope), $clock->now()));
+$jobs->handle(PruneRateLimits::class, static fn (PruneRateLimits $job, RequestScope $scope) => $store->prune($clock->now(), RequestDatabase::writer($database, $scope)));
 ```
 
 In tests, use `InMemoryRateLimitStore` and a `FrozenClock`, and advance the clock past the

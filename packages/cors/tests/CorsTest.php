@@ -20,8 +20,8 @@ final class CorsTest extends TestCase
     {
         $app = new AppBuilder();
         $app->middleware($cors);
-        $app->get('/items', static fn (): Text => new Text('items'));
-        $app->get('/boom', static fn (): Text => throw new LogicException('boom'));
+        $app->get('/items', static fn (): Text => new Text('items'))->public();
+        $app->get('/boom', static fn (): Text => throw new LogicException('boom'))->public();
 
         return new TestClient($app->build());
     }

@@ -1,5 +1,7 @@
 # handler-parameter: a handler parameter has no source
 
+Repair: decision.
+
 Shirakaba never guesses where a handler argument comes from ([routing and handlers](../design/04-routing-and-handlers.md)). Every parameter needs an
 extractor attribute that says so, or one of the two types the core injects: the PSR-7
 `ServerRequestInterface` and the `RequestScope`. The application fails to build otherwise,

@@ -45,8 +45,8 @@ final class FormBodyTest extends TestCase
                 var_export($form->newsletter, true),
                 implode('|', $form->interests),
             )),
-        );
-        $app->post('/avatar', static fn (#[FormBody] Avatar $form): Text => new Text($form->caption . ' ' . $form->image->getClientFilename()));
+        )->public();
+        $app->post('/avatar', static fn (#[FormBody] Avatar $form): Text => new Text($form->caption . ' ' . $form->image->getClientFilename()))->public();
 
         return $app;
     }
@@ -136,7 +136,7 @@ final class FormBodyTest extends TestCase
 
         self::assertSame(415, $client->post('/signup', '{}', ['Content-Type' => 'application/json'])->getStatusCode());
         $app = new AppBuilder();
-        $app->post('/', static fn (#[FormBody(maxBytes: 10)] SignUp $form): Text => new Text(''));
+        $app->post('/', static fn (#[FormBody(maxBytes: 10)] SignUp $form): Text => new Text(''))->public();
         self::assertSame(
             413,
             new TestClient($app->build())
@@ -150,7 +150,7 @@ final class FormBodyTest extends TestCase
         $app = new AppBuilder();
         $app->post('/', static fn (#[FormBody] Fixtures\Booking $form): Text => new Text(
             $form->day . ' ' . ($form->remindAt === null ? '-' : \Shirakaba\Time\Rfc3339::format($form->remindAt)),
-        ));
+        ))->public();
         $client = new TestClient($app->build());
         $headers = ['Content-Type' => 'application/x-www-form-urlencoded'];
 
@@ -173,7 +173,7 @@ final class FormBodyTest extends TestCase
     public function testLimitsTheNumberOfFields(): void
     {
         $app = new AppBuilder();
-        $app->post('/', static fn (#[FormBody(allowUnknownFields: true, maxFields: 3)] SignUp $form): Text => new Text($form->email));
+        $app->post('/', static fn (#[FormBody(allowUnknownFields: true, maxFields: 3)] SignUp $form): Text => new Text($form->email))->public();
         $client = new TestClient($app->build());
         $headers = ['Content-Type' => 'application/x-www-form-urlencoded'];
 

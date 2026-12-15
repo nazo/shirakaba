@@ -1,0 +1,1076 @@
+{
+  "commit": "01dccfdbb3c5537d4720805b44955b0cbb648332",
+  "dirty": false,
+  "php": "8.5.12",
+  "machine": {
+    "system": "Darwin",
+    "release": "27.2.0",
+    "architecture": "arm64",
+    "cpus": 10
+  },
+  "sha256": {
+    "tools/evals/complexity.py": "2cf83cd0e586e3ceca892e1d4003a5cdc6f1a43694006f6bb4b6514d56145b6a",
+    "packages/docs/api.json": "0523c314b87c4676177f7709c77fb87c652743a170f8759347160a074b1fce30",
+    "composer.lock": "9565d9f923bc4ee1d455c828661664163a3a13f67747f9801d0da34f5a584a08"
+  },
+  "framework": {
+    "packages": 40,
+    "sourceFiles": 471,
+    "sourceLines": 33482,
+    "publicTypes": 365,
+    "publicTypesByKind": {
+      "class": 324,
+      "enum": 2,
+      "interface": 38,
+      "trait": 1
+    },
+    "publicMembers": 1191,
+    "externalDependencies": [
+      "open-telemetry/api",
+      "open-telemetry/context",
+      "phpstan/phpstan",
+      "psr/clock",
+      "psr/http-client",
+      "psr/http-factory",
+      "psr/http-message",
+      "psr/http-server-handler",
+      "psr/http-server-middleware",
+      "psr/log",
+      "psr/simple-cache",
+      "roadrunner/worker",
+      "spiral/roadrunner-http"
+    ],
+    "byPackage": {
+      "auth": {
+        "sourceFiles": 12,
+        "sourceLines": 712,
+        "internalFiles": 0,
+        "publicTypes": 10,
+        "publicMembers": 22,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock",
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "console": {
+        "sourceFiles": 13,
+        "sourceLines": 1154,
+        "internalFiles": 2,
+        "publicTypes": 11,
+        "publicMembers": 21,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/time"
+        ],
+        "externalDependencies": []
+      },
+      "core": {
+        "sourceFiles": 90,
+        "sourceLines": 3843,
+        "internalFiles": 12,
+        "publicTypes": 71,
+        "publicMembers": 182,
+        "shirakabaDependencies": [
+          "shirakaba/http-message",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/http-factory",
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "cors": {
+        "sourceFiles": 1,
+        "sourceLines": 120,
+        "internalFiles": 0,
+        "publicTypes": 1,
+        "publicMembers": 2,
+        "shirakabaDependencies": [
+          "shirakaba/http-message"
+        ],
+        "externalDependencies": [
+          "psr/http-factory",
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "database": {
+        "sourceFiles": 28,
+        "sourceLines": 1661,
+        "internalFiles": 2,
+        "publicTypes": 24,
+        "publicMembers": 101,
+        "shirakabaDependencies": [
+          "shirakaba/time"
+        ],
+        "externalDependencies": []
+      },
+      "database-bridge": {
+        "sourceFiles": 9,
+        "sourceLines": 495,
+        "internalFiles": 3,
+        "publicTypes": 6,
+        "publicMembers": 21,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/database"
+        ],
+        "externalDependencies": [
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "docs": {
+        "sourceFiles": 3,
+        "sourceLines": 218,
+        "internalFiles": 0,
+        "publicTypes": 3,
+        "publicMembers": 5,
+        "shirakabaDependencies": [
+          "shirakaba/console"
+        ],
+        "externalDependencies": []
+      },
+      "form": {
+        "sourceFiles": 8,
+        "sourceLines": 633,
+        "internalFiles": 4,
+        "publicTypes": 4,
+        "publicMembers": 10,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/http-message"
+        ]
+      },
+      "http-client": {
+        "sourceFiles": 9,
+        "sourceLines": 518,
+        "internalFiles": 0,
+        "publicTypes": 9,
+        "publicMembers": 15,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/http-message",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/http-client",
+          "psr/http-factory",
+          "psr/http-message"
+        ]
+      },
+      "http-message": {
+        "sourceFiles": 9,
+        "sourceLines": 1358,
+        "internalFiles": 0,
+        "publicTypes": 7,
+        "publicMembers": 69,
+        "shirakabaDependencies": [],
+        "externalDependencies": [
+          "psr/http-factory",
+          "psr/http-message"
+        ]
+      },
+      "json": {
+        "sourceFiles": 25,
+        "sourceLines": 1405,
+        "internalFiles": 13,
+        "publicTypes": 12,
+        "publicMembers": 27,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/http-message"
+        ]
+      },
+      "log": {
+        "sourceFiles": 2,
+        "sourceLines": 231,
+        "internalFiles": 0,
+        "publicTypes": 2,
+        "publicMembers": 4,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock",
+          "psr/log"
+        ]
+      },
+      "mailer": {
+        "sourceFiles": 16,
+        "sourceLines": 1054,
+        "internalFiles": 0,
+        "publicTypes": 16,
+        "publicMembers": 44,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/template",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock",
+          "psr/log"
+        ]
+      },
+      "mailer-queue": {
+        "sourceFiles": 5,
+        "sourceLines": 225,
+        "internalFiles": 0,
+        "publicTypes": 5,
+        "publicMembers": 12,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/database",
+          "shirakaba/json",
+          "shirakaba/mailer",
+          "shirakaba/queue"
+        ],
+        "externalDependencies": []
+      },
+      "migrations": {
+        "sourceFiles": 11,
+        "sourceLines": 1058,
+        "internalFiles": 0,
+        "publicTypes": 11,
+        "publicMembers": 62,
+        "shirakabaDependencies": [
+          "shirakaba/database",
+          "shirakaba/query",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "openapi": {
+        "sourceFiles": 7,
+        "sourceLines": 737,
+        "internalFiles": 0,
+        "publicTypes": 6,
+        "publicMembers": 10,
+        "shirakabaDependencies": [
+          "shirakaba/console",
+          "shirakaba/core",
+          "shirakaba/http-message"
+        ],
+        "externalDependencies": [
+          "psr/http-factory",
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "opentelemetry": {
+        "sourceFiles": 1,
+        "sourceLines": 102,
+        "internalFiles": 0,
+        "publicTypes": 1,
+        "publicMembers": 2,
+        "shirakabaDependencies": [
+          "shirakaba/core"
+        ],
+        "externalDependencies": [
+          "open-telemetry/api",
+          "open-telemetry/context"
+        ]
+      },
+      "orm": {
+        "sourceFiles": 39,
+        "sourceLines": 3505,
+        "internalFiles": 1,
+        "publicTypes": 33,
+        "publicMembers": 82,
+        "shirakabaDependencies": [
+          "shirakaba/database",
+          "shirakaba/query",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "orm-bridge": {
+        "sourceFiles": 3,
+        "sourceLines": 391,
+        "internalFiles": 0,
+        "publicTypes": 3,
+        "publicMembers": 3,
+        "shirakabaDependencies": [
+          "shirakaba/console",
+          "shirakaba/core",
+          "shirakaba/migrations",
+          "shirakaba/orm",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "phpstan": {
+        "sourceFiles": 32,
+        "sourceLines": 3563,
+        "internalFiles": 13,
+        "publicTypes": 19,
+        "publicMembers": 51,
+        "shirakabaDependencies": [],
+        "externalDependencies": [
+          "phpstan/phpstan"
+        ]
+      },
+      "pubsub": {
+        "sourceFiles": 15,
+        "sourceLines": 914,
+        "internalFiles": 3,
+        "publicTypes": 12,
+        "publicMembers": 27,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/database",
+          "shirakaba/database-bridge",
+          "shirakaba/json",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock",
+          "psr/http-client",
+          "psr/http-factory",
+          "psr/http-message",
+          "psr/log"
+        ]
+      },
+      "query": {
+        "sourceFiles": 16,
+        "sourceLines": 1460,
+        "internalFiles": 6,
+        "publicTypes": 10,
+        "publicMembers": 129,
+        "shirakabaDependencies": [
+          "shirakaba/database",
+          "shirakaba/time"
+        ],
+        "externalDependencies": []
+      },
+      "query-cache": {
+        "sourceFiles": 3,
+        "sourceLines": 295,
+        "internalFiles": 0,
+        "publicTypes": 3,
+        "publicMembers": 17,
+        "shirakabaDependencies": [
+          "shirakaba/database",
+          "shirakaba/query",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/simple-cache"
+        ]
+      },
+      "queue": {
+        "sourceFiles": 23,
+        "sourceLines": 1552,
+        "internalFiles": 1,
+        "publicTypes": 21,
+        "publicMembers": 66,
+        "shirakabaDependencies": [
+          "shirakaba/console",
+          "shirakaba/core",
+          "shirakaba/database",
+          "shirakaba/json",
+          "shirakaba/migrations",
+          "shirakaba/query",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "queue-redis": {
+        "sourceFiles": 1,
+        "sourceLines": 233,
+        "internalFiles": 0,
+        "publicTypes": 1,
+        "publicMembers": 7,
+        "shirakabaDependencies": [
+          "shirakaba/database",
+          "shirakaba/queue",
+          "shirakaba/redis",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "rate-limit": {
+        "sourceFiles": 9,
+        "sourceLines": 352,
+        "internalFiles": 0,
+        "publicTypes": 9,
+        "publicMembers": 20,
+        "shirakabaDependencies": [
+          "shirakaba/auth",
+          "shirakaba/core",
+          "shirakaba/database",
+          "shirakaba/database-bridge",
+          "shirakaba/migrations",
+          "shirakaba/query",
+          "shirakaba/time",
+          "shirakaba/trusted-proxy"
+        ],
+        "externalDependencies": [
+          "psr/clock",
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "redis": {
+        "sourceFiles": 2,
+        "sourceLines": 296,
+        "internalFiles": 0,
+        "publicTypes": 2,
+        "publicMembers": 5,
+        "shirakabaDependencies": [],
+        "externalDependencies": []
+      },
+      "runtime-fpm": {
+        "sourceFiles": 1,
+        "sourceLines": 52,
+        "internalFiles": 0,
+        "publicTypes": 1,
+        "publicMembers": 2,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/http-message",
+          "shirakaba/sapi"
+        ],
+        "externalDependencies": [
+          "psr/http-message",
+          "psr/http-server-handler"
+        ]
+      },
+      "runtime-frankenphp": {
+        "sourceFiles": 1,
+        "sourceLines": 132,
+        "internalFiles": 0,
+        "publicTypes": 1,
+        "publicMembers": 3,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/http-message",
+          "shirakaba/sapi"
+        ],
+        "externalDependencies": [
+          "psr/http-message",
+          "psr/http-server-handler"
+        ]
+      },
+      "runtime-roadrunner": {
+        "sourceFiles": 2,
+        "sourceLines": 222,
+        "internalFiles": 1,
+        "publicTypes": 1,
+        "publicMembers": 2,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/http-message",
+          "shirakaba/sapi"
+        ],
+        "externalDependencies": [
+          "psr/http-message",
+          "psr/http-server-handler",
+          "roadrunner/worker",
+          "spiral/roadrunner-http"
+        ]
+      },
+      "runtime-swoole": {
+        "sourceFiles": 6,
+        "sourceLines": 343,
+        "internalFiles": 5,
+        "publicTypes": 1,
+        "publicMembers": 2,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/http-message",
+          "shirakaba/sapi"
+        ],
+        "externalDependencies": [
+          "psr/http-message",
+          "psr/http-server-handler"
+        ]
+      },
+      "sapi": {
+        "sourceFiles": 2,
+        "sourceLines": 301,
+        "internalFiles": 0,
+        "publicTypes": 2,
+        "publicMembers": 4,
+        "shirakabaDependencies": [
+          "shirakaba/http-message"
+        ],
+        "externalDependencies": [
+          "psr/http-message"
+        ]
+      },
+      "session": {
+        "sourceFiles": 11,
+        "sourceLines": 752,
+        "internalFiles": 0,
+        "publicTypes": 11,
+        "publicMembers": 40,
+        "shirakabaDependencies": [
+          "shirakaba/auth",
+          "shirakaba/core",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock",
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "session-database": {
+        "sourceFiles": 2,
+        "sourceLines": 127,
+        "internalFiles": 0,
+        "publicTypes": 2,
+        "publicMembers": 8,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/database",
+          "shirakaba/database-bridge",
+          "shirakaba/migrations",
+          "shirakaba/query",
+          "shirakaba/session",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "session-redis": {
+        "sourceFiles": 1,
+        "sourceLines": 85,
+        "internalFiles": 0,
+        "publicTypes": 1,
+        "publicMembers": 4,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/redis",
+          "shirakaba/session",
+          "shirakaba/time"
+        ],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "streaming": {
+        "sourceFiles": 5,
+        "sourceLines": 373,
+        "internalFiles": 0,
+        "publicTypes": 5,
+        "publicMembers": 29,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/json"
+        ],
+        "externalDependencies": [
+          "psr/http-message"
+        ]
+      },
+      "template": {
+        "sourceFiles": 26,
+        "sourceLines": 1909,
+        "internalFiles": 19,
+        "publicTypes": 7,
+        "publicMembers": 16,
+        "shirakabaDependencies": [
+          "shirakaba/console",
+          "shirakaba/core"
+        ],
+        "externalDependencies": [
+          "psr/http-message"
+        ]
+      },
+      "time": {
+        "sourceFiles": 7,
+        "sourceLines": 317,
+        "internalFiles": 0,
+        "publicTypes": 7,
+        "publicMembers": 29,
+        "shirakabaDependencies": [],
+        "externalDependencies": [
+          "psr/clock"
+        ]
+      },
+      "trusted-proxy": {
+        "sourceFiles": 6,
+        "sourceLines": 418,
+        "internalFiles": 0,
+        "publicTypes": 6,
+        "publicMembers": 14,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/http-message"
+        ],
+        "externalDependencies": [
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware"
+        ]
+      },
+      "validation": {
+        "sourceFiles": 9,
+        "sourceLines": 366,
+        "internalFiles": 0,
+        "publicTypes": 8,
+        "publicMembers": 22,
+        "shirakabaDependencies": [
+          "shirakaba/core",
+          "shirakaba/time"
+        ],
+        "externalDependencies": []
+      }
+    }
+  },
+  "teams": {
+    "files": {
+      "bin/app": 39,
+      "composer.json": 36,
+      "openapi.json": 542,
+      "phpstan.neon": 17,
+      "phpunit.xml": 3,
+      "public/index.php": 11,
+      "src/App.php": 118,
+      "src/CancelOrder.php": 28,
+      "src/InOrganisation.php": 20,
+      "src/Member.php": 10,
+      "src/NewOrder.php": 11,
+      "src/NewPayment.php": 11,
+      "src/Order.php": 21,
+      "src/OrderView.php": 13,
+      "src/Orders.php": 20,
+      "src/PayOrder.php": 28,
+      "src/Payment.php": 18,
+      "src/PaymentView.php": 13,
+      "src/Payments.php": 47,
+      "src/Project.php": 9,
+      "src/Setup.php": 34,
+      "src/Task.php": 9,
+      "src/Tokens.php": 31,
+      "src/Wiring.php": 30,
+      "tests/TeamsTest.php": 82,
+      "tools/compare.php": 203
+    },
+    "applicationFiles": 20,
+    "applicationLines": 521,
+    "testFiles": 1,
+    "testLines": 82,
+    "shirakabaSymbols": [
+      "Shirakaba\\Auth\\Authenticated",
+      "Shirakaba\\Auth\\Authorize",
+      "Shirakaba\\Auth\\BearerAuthentication",
+      "Shirakaba\\Auth\\Guards",
+      "Shirakaba\\Auth\\Permit",
+      "Shirakaba\\Auth\\Policy",
+      "Shirakaba\\Auth\\TokenVerifier",
+      "Shirakaba\\Console\\ConsoleBuilder",
+      "Shirakaba\\Console\\RouteCommands",
+      "Shirakaba\\Console\\VerifyCommand",
+      "Shirakaba\\Core\\AppBuilder",
+      "Shirakaba\\Core\\Config\\Env",
+      "Shirakaba\\Core\\Config\\Secret",
+      "Shirakaba\\Core\\Extraction\\Header",
+      "Shirakaba\\Core\\Extraction\\Path",
+      "Shirakaba\\Core\\Http\\HttpFailure",
+      "Shirakaba\\Core\\Http\\Text",
+      "Shirakaba\\Core\\Scope\\Provide",
+      "Shirakaba\\Core\\Scope\\RequestScope",
+      "Shirakaba\\Core\\Testing\\TestClient",
+      "Shirakaba\\DatabaseBridge\\DatabaseMiddleware",
+      "Shirakaba\\DatabaseBridge\\Db",
+      "Shirakaba\\DatabaseBridge\\RequestDatabase",
+      "Shirakaba\\Database\\Database",
+      "Shirakaba\\Database\\Reader",
+      "Shirakaba\\Database\\Transaction",
+      "Shirakaba\\Database\\Writer",
+      "Shirakaba\\Docs\\AgentCommands",
+      "Shirakaba\\Json\\Json",
+      "Shirakaba\\Json\\JsonBody",
+      "Shirakaba\\Json\\JsonDto",
+      "Shirakaba\\Json\\JsonResponse",
+      "Shirakaba\\MailerQueue\\MailJobs",
+      "Shirakaba\\MailerQueue\\QueuedMailer",
+      "Shirakaba\\Mailer\\Address",
+      "Shirakaba\\Mailer\\Email",
+      "Shirakaba\\Mailer\\NullMailer",
+      "Shirakaba\\Migrations\\Migrator",
+      "Shirakaba\\OpenApi\\Generator",
+      "Shirakaba\\OpenApi\\Info",
+      "Shirakaba\\OpenApi\\OpenApiCommand",
+      "Shirakaba\\Orm\\Attribute\\Generated",
+      "Shirakaba\\Orm\\Attribute\\Id",
+      "Shirakaba\\Orm\\Attribute\\RequiredScope",
+      "Shirakaba\\Orm\\Attribute\\Table",
+      "Shirakaba\\Orm\\Entities",
+      "Shirakaba\\Orm\\EntityQuery",
+      "Shirakaba\\Orm\\SchemaCheck",
+      "Shirakaba\\Orm\\Scope",
+      "Shirakaba\\Orm\\ScopeOnInsert",
+      "Shirakaba\\Queue\\CreateInboxTable",
+      "Shirakaba\\Queue\\CreateJobsTable",
+      "Shirakaba\\Queue\\DatabaseQueue",
+      "Shirakaba\\Queue\\Inbox",
+      "Shirakaba\\Queue\\Jobs",
+      "Shirakaba\\Runtime\\Fpm\\FpmRuntime"
+    ],
+    "dependencies": {
+      "runtime": {
+        "shirakaba": [
+          "shirakaba/auth",
+          "shirakaba/console",
+          "shirakaba/core",
+          "shirakaba/database",
+          "shirakaba/database-bridge",
+          "shirakaba/http-message",
+          "shirakaba/json",
+          "shirakaba/mailer",
+          "shirakaba/mailer-queue",
+          "shirakaba/migrations",
+          "shirakaba/openapi",
+          "shirakaba/orm",
+          "shirakaba/query",
+          "shirakaba/queue",
+          "shirakaba/runtime-fpm",
+          "shirakaba/sapi",
+          "shirakaba/template",
+          "shirakaba/time"
+        ],
+        "external": [
+          "psr/clock",
+          "psr/http-factory",
+          "psr/http-message",
+          "psr/http-server-handler",
+          "psr/http-server-middleware",
+          "psr/log"
+        ]
+      },
+      "development": {
+        "shirakaba": [
+          "shirakaba/docs",
+          "shirakaba/phpstan"
+        ],
+        "external": [
+          "myclabs/deep-copy",
+          "nikic/php-parser",
+          "phar-io/manifest",
+          "phar-io/version",
+          "phpstan/phpstan",
+          "phpunit/php-code-coverage",
+          "phpunit/php-file-iterator",
+          "phpunit/php-invoker",
+          "phpunit/php-text-template",
+          "phpunit/php-timer",
+          "phpunit/phpunit",
+          "sebastian/cli-parser",
+          "sebastian/comparator",
+          "sebastian/complexity",
+          "sebastian/diff",
+          "sebastian/environment",
+          "sebastian/exporter",
+          "sebastian/file-filter",
+          "sebastian/git-state",
+          "sebastian/global-state",
+          "sebastian/lines-of-code",
+          "sebastian/object-enumerator",
+          "sebastian/object-reflector",
+          "sebastian/recursion-context",
+          "sebastian/type",
+          "sebastian/version",
+          "staabm/side-effects-detector"
+        ]
+      }
+    },
+    "timings": {
+      "runs": 5,
+      "phpstanCold": {
+        "seconds": [
+          0.765,
+          0.764,
+          0.745,
+          0.748,
+          0.76
+        ],
+        "median": 0.76,
+        "min": 0.745,
+        "max": 0.765
+      },
+      "phpstanWarm": {
+        "seconds": [
+          0.539,
+          0.536,
+          0.553,
+          0.545,
+          0.544
+        ],
+        "median": 0.544,
+        "min": 0.536,
+        "max": 0.553
+      },
+      "verifyCold": {
+        "seconds": [
+          1.017,
+          0.971,
+          0.921,
+          0.951,
+          0.928
+        ],
+        "median": 0.951,
+        "min": 0.921,
+        "max": 1.017
+      },
+      "verifyWarm": {
+        "seconds": [
+          0.694,
+          0.7,
+          0.715,
+          0.732,
+          0.693
+        ],
+        "median": 0.7,
+        "min": 0.693,
+        "max": 0.732
+      }
+    }
+  },
+  "changes": {
+    "add-column": {
+      "level": 2,
+      "filesTouched": 4,
+      "filesCreated": 1,
+      "linesAdded": 35,
+      "linesRemoved": 4,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 12,
+          "removed": 4
+        },
+        "src/Migrations/AddNickname.php": {
+          "new": true,
+          "added": 21,
+          "removed": 0
+        },
+        "src/Schema.php": {
+          "new": false,
+          "added": 1,
+          "removed": 0
+        },
+        "src/User.php": {
+          "new": false,
+          "added": 1,
+          "removed": 0
+        }
+      }
+    },
+    "atomic-signup": {
+      "level": 2,
+      "filesTouched": 1,
+      "filesCreated": 1,
+      "linesAdded": 17,
+      "linesRemoved": 0,
+      "files": {
+        "src/Signup.php": {
+          "new": true,
+          "added": 17,
+          "removed": 0
+        }
+      }
+    },
+    "authorized-update": {
+      "level": 3,
+      "filesTouched": 1,
+      "filesCreated": 0,
+      "linesAdded": 11,
+      "linesRemoved": 0,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 11,
+          "removed": 0
+        }
+      }
+    },
+    "discover-pagination": {
+      "level": 2,
+      "filesTouched": 2,
+      "filesCreated": 1,
+      "linesAdded": 29,
+      "linesRemoved": 0,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 17,
+          "removed": 0
+        },
+        "src/UserSummary.php": {
+          "new": true,
+          "added": 12,
+          "removed": 0
+        }
+      }
+    },
+    "fix-build": {
+      "level": 1,
+      "filesTouched": 1,
+      "filesCreated": 0,
+      "linesAdded": 1,
+      "linesRemoved": 1,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 1,
+          "removed": 1
+        }
+      }
+    },
+    "greet-endpoint": {
+      "level": 1,
+      "filesTouched": 2,
+      "filesCreated": 1,
+      "linesAdded": 23,
+      "linesRemoved": 4,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 12,
+          "removed": 4
+        },
+        "src/Greeting.php": {
+          "new": true,
+          "added": 11,
+          "removed": 0
+        }
+      }
+    },
+    "note-entity": {
+      "level": 2,
+      "filesTouched": 5,
+      "filesCreated": 3,
+      "linesAdded": 75,
+      "linesRemoved": 8,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 15,
+          "removed": 4
+        },
+        "src/Migrations/CreateNotes.php": {
+          "new": true,
+          "added": 24,
+          "removed": 0
+        },
+        "src/Note.php": {
+          "new": true,
+          "added": 20,
+          "removed": 0
+        },
+        "src/NoteRow.php": {
+          "new": true,
+          "added": 13,
+          "removed": 0
+        },
+        "src/Schema.php": {
+          "new": false,
+          "added": 3,
+          "removed": 4
+        }
+      }
+    },
+    "repair-query-loop": {
+      "level": 2,
+      "filesTouched": 2,
+      "filesCreated": 1,
+      "linesAdded": 19,
+      "linesRemoved": 6,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 6,
+          "removed": 6
+        },
+        "src/NoteRow.php": {
+          "new": true,
+          "added": 13,
+          "removed": 0
+        }
+      }
+    },
+    "tenant-read": {
+      "level": 3,
+      "filesTouched": 1,
+      "filesCreated": 0,
+      "linesAdded": 11,
+      "linesRemoved": 0,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 11,
+          "removed": 0
+        }
+      }
+    },
+    "welcome-job": {
+      "level": 2,
+      "filesTouched": 5,
+      "filesCreated": 3,
+      "linesAdded": 74,
+      "linesRemoved": 8,
+      "files": {
+        "src/App.php": {
+          "new": false,
+          "added": 21,
+          "removed": 4
+        },
+        "src/Background.php": {
+          "new": false,
+          "added": 17,
+          "removed": 4
+        },
+        "src/NewUser.php": {
+          "new": true,
+          "added": 12,
+          "removed": 0
+        },
+        "src/SendWelcome.php": {
+          "new": true,
+          "added": 11,
+          "removed": 0
+        },
+        "src/UserView.php": {
+          "new": true,
+          "added": 13,
+          "removed": 0
+        }
+      }
+    }
+  },
+  "tokensPerTask": null
+}

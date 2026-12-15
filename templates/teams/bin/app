@@ -1,0 +1,43 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Shirakaba\Console\ConsoleBuilder;
+use Shirakaba\Console\RouteCommands;
+use Shirakaba\Console\VerifyCommand;
+use Shirakaba\Core\AppBuilder;
+use Shirakaba\Core\Config\Secret;
+use Shirakaba\Docs\AgentCommands;
+use Shirakaba\OpenApi\Generator;
+use Shirakaba\OpenApi\Info;
+use Shirakaba\OpenApi\OpenApiCommand;
+use Shirakaba\Orm\SchemaCheck;
+use Teams\App;
+use Teams\Order;
+use Teams\Payment;
+use Teams\Setup;
+use Teams\Tokens;
+use Teams\Wiring;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$cli = new ConsoleBuilder('app');
+$builder = static fn (): AppBuilder => App::builder(Wiring::database(), new Tokens(new Secret(''), new Secret('')));
+$generator = static fn (): Generator => new Generator(new Info('Teams', '1.0'));
+$cli->command('setup', static function (): void {
+    Setup::run(Wiring::database());
+});
+RouteCommands::register($cli, $builder);
+OpenApiCommand::register($cli, $builder, $generator);
+VerifyCommand::register(
+    $cli,
+    dirname(__DIR__),
+    $builder,
+    static fn (AppBuilder $app): string => $generator()->generate($app->describe())->toJson(),
+    extra: ['schema' => static fn (): array => SchemaCheck::entities([Order::class, Payment::class], Wiring::database()->connect()->reader())],
+);
+if (class_exists(AgentCommands::class)) {
+    AgentCommands::register($cli, dirname(__DIR__));
+}
+exit($cli->build()->run($argv ?? ['app']));

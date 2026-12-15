@@ -9,12 +9,12 @@ use Shirakaba\Orm\Entities;
 
 function loops(Reader $db): void
 {
-    $notes = Entities::query(Note::class)->fetch($db);
+    $notes = Entities::query(Note::class)->fetchAll($db);
     foreach ($notes as $note) {
         Entities::get(Person::class, $note->authorId, $db);
         $db->fetchValue('SELECT COUNT(*) FROM replies WHERE note_id = ?', [$note->id]);
         echo $note->body;
     }
     $ids = array_map(static fn (Note $note): int => $note->authorId, $notes);
-    Entities::query(Person::class)->whereIn('id', $ids)->fetch($db);
+    Entities::query(Person::class)->whereIn('id', $ids)->fetchAll($db);
 }

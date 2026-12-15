@@ -16,11 +16,18 @@ compile step, configuration in PHP and few dependencies.
 | `shirakaba/orm` | entity mapping, hydration, explicit writes, relations loaded into projections, scopes |
 | `shirakaba/migrations` | versioned schema changes in PHP, with diff and lint |
 | `shirakaba/query-cache` | an opt-in result cache over PSR-16 |
-| `shirakaba/database-bridge` | the integration with the framework: `#[Db]`, `DatabaseMiddleware`, request leases, commands |
+| `shirakaba/database-bridge` | the integration of `shirakaba/database` with the framework: `#[Db]`, `DatabaseMiddleware`, request leases, events |
+| `shirakaba/orm-bridge` | the integration of the ORM and migrations with the framework: HTTP answers for entity errors, the entity and migration commands |
 
 Each package is usable without the next, and dependencies point in one direction. The
 implementation is Shirakaba's own over PDO (`PDO::connect()` and the PHP 8.4 driver subclasses);
 raw SQL through `Reader` and `Writer` stays a supported path.
+
+PHPStan requires `literal-string` for raw statements and `Sql::raw()`, including migration
+statements, default expressions, custom types and index expressions supplied through the
+schema builder. This keeps request values out of SQL text. Bind values separately. Framework
+compilers use internal `GeneratedSql` for statements assembled from quoted identifiers and
+placeholders. PHP itself cannot distinguish a literal from another string at runtime.
 
 ### Independent of the framework
 
@@ -29,7 +36,13 @@ The database packages depend on no framework package except `shirakaba/time`: no
 shirakaba/orm` installs database, query and time, and no HTTP code. The monorepo validator refuses
 a dependency from them to a framework package.
 
-The integration lives in `shirakaba/database-bridge`, which applications on the framework require:
+The integration is split in two. `shirakaba/database-bridge` needs only `shirakaba/database`,
+because every package that uses request connections (sessions, rate limits, publish/subscribe,
+the PHPStan rules) requires it, and an application with plain SQL should not install the ORM and
+migrations through them. The monorepo validator refuses any other database package there.
+`shirakaba/orm-bridge` holds what needs the ORM or migrations.
+
+`shirakaba/database-bridge`:
 
 - `Database::lease()` hands out a connection from the pool that the caller must release
   (`Lease::release()` rolls back, resets and returns it, or closes it); `connect()` opens a
@@ -38,11 +51,18 @@ The integration lives in `shirakaba/database-bridge`, which applications on the 
 - The database packages report events through their own `DatabaseEvent` and `EventSink`; the
   bridge records them on the request scope as core events, so log and tracing observers see
   statements, leases and cache lookups.
-- The ORM's `EntityNotFound` and `StaleEntity` are plain exceptions; `DatabaseMiddleware` translates
-  them into 404 and 409 ([errors](05-errors-and-observability.md)).
-- `#[Json]` columns with DTO types use `shirakaba/json`, which the ORM suggests; without it, mapping
-  such a column is a `MappingError` naming the package.
-- The bridge also holds `#[Db]`, `StatementLog` and the entity and migration commands.
+- The bridge also holds `#[Db]` and `StatementLog`.
+
+`shirakaba/orm-bridge`:
+
+- The ORM's `EntityNotFound` and `StaleEntity` are plain exceptions; `EntityFailures` translates
+  them into 404 and 409 ([errors](05-errors-and-observability.md)). It is registered with
+  `translateFailures()` rather than built into `DatabaseMiddleware`, which no longer knows the ORM.
+  An application that forgets it answers these errors with 500, not with a wrong success.
+- It holds `EntityCommands`, `MigrationCommands` and `shirakaba-migrate`.
+
+`#[Json]` columns with DTO types use `shirakaba/json`, which the ORM suggests; without it, mapping
+such a column is a `MappingError` naming the package.
 
 ## Reads, writes and safe methods
 
@@ -68,10 +88,44 @@ nothing is constructed, and provided services must be safe to share between requ
 typed `class-string-map<T of object, T>`, so PHPStan reports a service that is not an instance of its
 key; the constructor checks the same at run time for code that is not analysed.
 
+## Transactions
+
+`Writer::transaction($work)` commits when `$work` returns and rolls back when it throws; inside
+another transaction it uses a savepoint, so an inner failure undoes only the inner work. Retries
+apply to the outermost transaction only, on a `TransientFailure`, and a nested call that asks for
+them throws. `afterCommit()` callbacks run after the outermost commit and are dropped with a
+rollback. Each is its own effect of the commit, so all of them run even when one throws (a queue
+that is down must not cancel a mail), and `transaction()` then throws the first failure; the first
+version stopped at the failing callback. `packages/database/specifications/transactions.qnt` states these rules as a Quint model,
+and `tests/conformance/TransactionModelTest.php` replays its traces against every database.
+
+`$work` receives a `Transaction`, the `Writer` of that transaction, which only `transaction()`
+creates. It is a type, not a flag: a function that takes a `Transaction` states that it must be
+atomic with its caller's other writes, PHPStan refuses a plain `Writer` there, and static checks
+of what runs inside a transaction have a type to look for. The connection numbers its open
+transactions, and a `Transaction` checks that its own is still open before each statement, so one
+kept after its work returns throws instead of writing outside any transaction, or inside a later
+one it was not given. `Writer` is therefore not final; its methods are.
+
+A rollback cannot take back a mail or an HTTP request, and a transaction that waits on the network
+holds its locks meanwhile. `EffectInTransactionRule` reports network calls in the work passed to
+`transaction()` and in functions that take a `Transaction`, except in `afterCommit()` callbacks. A
+call is a network call when its method carries `@phpstan-impure io.network...`, the effect tags that
+Steins also reads, so the mailer, the HTTP client, Redis and Mercure are covered without a list in
+the rule; a method that only schedules the call after the commit, such as
+`MercurePublisher::publish()`, is tagged `io.db` instead. Calls through other functions are not
+followed; Steins' effect inference is meant for that.
+
 ## Connections in worker runtimes
 
 A request leases one connection per `Database` object, kept in the scope by object, so any number of
 databases can be used together without mixing up their connections.
+
+**Worker leases.** The runtime passes the worker flag through `RequestOptions` to the request
+scope. `RequestDatabase` checks each database on first use, including named databases and
+replicas. It throws `LogicException` before opening a connection if reuse is off. This catches
+accidental per-request connections while keeping unused databases lazy. Standalone leases
+and single-request runtimes retain their original defaults.
 
 **Reuse.** `new Database($connect, reuse: true)` keeps the connection when the request ends and gives
 it to the next request of the same process, which saves the connection time on every request after
@@ -118,9 +172,12 @@ request.
 **Settings for row-level security.** `Connection::setSetting()` records a custom session setting
 (`prefix.name`), applied with `set_config(name, value, false)` before the next statement and only when it
 changed. A rollback marks applied values unknown, because PostgreSQL undoes a `set_config` made inside
-it. The setting lasts as long as the lease; the reset before reuse clears it, so nothing reaches the
+it, and so does a commit that fails, which the server turns into a rollback; the first version
+missed that case, and the next statement ran with the setting from before the transaction. A
+Quint model of leases, reuse and settings (`packages/database/specifications/leases.qnt`) found
+it, and `tests/conformance` replays the model on PostgreSQL. The setting lasts as long as the lease; the reset before reuse clears it, so nothing reaches the
 next request. `RequestDatabase::setting()` sets it per request from middleware right after
-authentication. Only PostgreSQL has row-level security; on MySQL and SQLite `setSetting()` refuses
+authentication on both the primary and its read replica. Only PostgreSQL has row-level security; on MySQL and SQLite `setSetting()` refuses
 instead of pretending to protect. It is a defence in depth behind ORM scopes, not a replacement.
 
 **Notifications.** `Connection::waitForNotification()` waits for PostgreSQL LISTEN/NOTIFY messages,
@@ -128,6 +185,9 @@ which publish/subscribe and the queue's worker wake-ups use. It reads them throu
 when `PDO::connect()` returns one, and through the plain `PDO` that Swoole's coroutine PostgreSQL
 driver returns otherwise, so both work under Swoole. CI runs the database, queue and pub/sub tests
 under such a Swoole build.
+
+Only the outer transaction can retry. A nested retry request raises `LogicException` before
+opening a savepoint because a deadlock can invalidate the entire transaction.
 
 ## Dialects and errors
 
@@ -154,12 +214,13 @@ once and validated when the application is built.
 ### No unit of work
 
 There is no identity map, dirty checking or flush. Reading a row twice gives two equal objects, and
-each write is one statement the caller asks for:
+the caller requests each write explicitly:
 
 - `update($entity)` writes every mapped column by primary key. Entities are changed with PHP 8.5's
   `clone($task, ['done' => true])`.
-- `patch(Task::class, $id, ['done' => true])` writes only the named columns without loading the
-  entity, for rows that concurrent requests change in different columns, and for hot paths.
+- `patch(Task::class, $id, ['done' => true])` writes only the named columns. When a scope implements
+  `ScopeOnInsert`, it reads the scoped row with `forUpdate()` in a transaction to check the proposed
+  entity without racing another writer. Other patches need no preliminary read.
 - A `#[Version]` column makes `update()` detect concurrent changes (optimistic locking).
 
 ### Relations are loaded into projections
@@ -181,7 +242,7 @@ final readonly class PostView
     ) {}
 }
 
-$views = Entities::query(Post::class)->with('author', 'comments')->into(PostView::class, $reader);
+$views = Entities::query(Post::class)->with('author', 'comments')->projectAll(PostView::class, $reader);
 ```
 
 - An unloaded relation cannot be read: the property does not exist. There is no lazy loading, no
@@ -199,8 +260,54 @@ Filters that must apply to every query of an entity are scopes. A `#[RequiredSco
 each query, so a forgotten tenant fails (`ScopeMissing`) instead of leaking rows; a `#[DefaultScope]`
 (such as soft deletes) always applies and is switched off one at a time with `withoutScope()`. Scopes
 also apply to related entities, `whereHas()` and writes by key, so a forged key cannot reach another
-tenant's row, and a scope can check inserts. The PHPStan extension reports queries of a scoped entity
+tenant's row. `ScopeOnInsert::admits()` also checks the proposed entity on insert, update and patch. The PHPStan extension reports queries of a scoped entity
 that cannot have the scope.
+
+Raw SQL and the query builder know tables, not entities, so a scope cannot apply to them. Rather
+than parse SQL to check for a tenant condition, which would be guesswork, the extension reports
+any SQL text or query builder call that reaches the table of a `#[RequiredScope]` entity, unless
+its file matches `shirakaba.unscopedPaths`. Tenant-owned tables are then read through the ORM,
+and the places that reach every tenant are a short, reviewed list. Table names are read from
+constant strings only; SQL built at run time is left to row-level security and tests. The same
+list bounds `withoutScope()`: outside it, switching off a required scope is reported, while a
+default scope such as `NotDeleted` may be switched off anywhere.
+
+That leaves tenant-owned tables that no scoped entity maps, which applications read with SQL, as
+Teams does with projects. Analysis cannot find them from entities, so `shirakaba.tenantColumns`
+names the columns that tie a row to a tenant, and the extension reads which tables have one from
+the schema the analysed code defines: migrations and `CREATE TABLE` or `ALTER TABLE ... ADD`
+text. One setting covers every table, including tables added later, where a list of tables would
+be forgotten as they are. For such a table, SQL text that filters its rows (after `FROM`, `JOIN`
+or `UPDATE`; not an insert's target or a definition) must compare a tenant column on either side
+of `=` or before `IN`, and a query builder chain must call `where()` or `whereIn()` on it in the
+same expression. This is the guesswork the strict rule avoids, accepted here because the
+alternative is no check: it sees that the column is compared, not with which value, and a query
+kept in a variable and filtered later is reported. Mapped tables keep the strict rule, and an
+entity that maps a tenant table without `#[RequiredScope]` is reported, so mapping stays the
+reliable path.
+
+Tables that belong to a tenant only through another table, such as tasks through their project,
+have no tenant column. The extension also reads foreign keys (`REFERENCES` and
+`foreign()->references()`), and a table that reaches a tenant table through them belongs to a
+tenant through that parent. The usual correct code checks the parent first and then reads the
+children by the parent's key, so requiring a tenant column in the same statement would report
+correct code. A query on such a table is accepted when it compares a tenant column itself (a
+join to the parent), or when it compares the foreign key and the same function or closure, or a
+method or function it calls by name, reads the parent with a tenant condition. Each closure counts
+as its own function, so handlers registered in one method do not lend each other their checks. The
+check cannot see that the key compared is the one that was checked, or a check made by the caller
+of the function; inserts are not checked, since they filter no rows.
+
+### Mappings and the live schema
+
+`SchemaCheck::entities()` compares mappings with the database: missing tables and columns,
+nullable columns under non-nullable properties, and column types that cannot hold the property.
+Types are compared by family (integer, float, numeric, text, bool, datetime, json), read from
+SQLite's affinity rules or `information_schema.data_type`, so a compatible representation such
+as an int over BIGINT or an instant over SQLite text is not reported, and fields with a custom
+column type are skipped. Lengths and precision are not compared yet. SQLite stores any value in
+any column, so a mismatch there shows up nowhere else; applications register the check with
+`verify`.
 
 ### Alternatives not taken
 
@@ -221,7 +328,8 @@ the answers.
 ## Caching
 
 Nothing is cached by default. `shirakaba/query-cache` caches chosen reads in any PSR-16 cache, tagged
-with the tables they read. Writes through the cache retire tags after the transaction commits, so a
+with the tables they read. Cache keys include a digest of the sorted session settings so that
+identical SQL under different row-level policies cannot share a result. Writes through the cache retire tags after the transaction commits, so a
 rolled-back write retires nothing. Entries are JSON, never `serialize()`, and hits and misses are
 reported as events.
 
@@ -230,4 +338,4 @@ reported as events.
 `shirakaba/migrations` applies versioned schema changes written in PHP with a schema builder (indexes
 include expression, GIN and trigram indexes on PostgreSQL). `db:diff` compares the entity mapping with
 the database, and `db:lint` reports risky changes. The commands are registered in the application's
-console through the bridge.
+console through `shirakaba/orm-bridge`.

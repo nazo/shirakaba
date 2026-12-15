@@ -1,0 +1,33 @@
+{
+    "name": "shirakaba-eval/comparison-symfony",
+    "description": "A Symfony application for the defect detection comparison, written with Symfony's usual tools.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "ext-pdo_sqlite": "*",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/orm": "^3.8",
+        "symfony/framework-bundle": "^8.2",
+        "symfony/mailer": "^8.2",
+        "symfony/security-bundle": "^8.2",
+        "symfony/yaml": "^8.2"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.3",
+        "phpstan/phpstan-doctrine": "^2.1",
+        "phpstan/phpstan-symfony": "^2.1",
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": false,
+        "vendor-dir": "../../../../vendor/shirakaba-eval-symfony"
+    }
+}

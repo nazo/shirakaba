@@ -21,21 +21,25 @@ final readonly class SessionMiddleware implements MiddlewareInterface
 {
     public function __construct(
         private SessionStore $store,
+        private CsrfProtection|WithoutCsrf $csrf,
         private string $cookieName = '__Host-session',
         /** Seconds a session lives without being saved again. */
         private int $lifetime = 7200,
         private bool $secureCookie = true,
+        private \Random\Randomizer $random = new \Random\Randomizer(),
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $scope = RequestScope::of($request);
+        $scope = RequestScope::from($request);
         $id = $this->cookie($request);
         $data = $id === null ? null : $this->store->load($scope, $id);
-        $session = $data === null ? new Session(Session::newId(), [], true) : new Session($id ?? Session::newId(), $data, false);
+        $session = $data === null
+            ? new Session(Session::newId($this->random), [], true, $this->random)
+            : new Session($id ?? Session::newId($this->random), $data, false, $this->random);
         $scope->set($session);
 
-        $response = $handler->handle($request);
+        $response = $this->csrf instanceof CsrfProtection ? $this->csrf->process($request, $handler) : $handler->handle($request);
 
         if ($session->isInvalidated()) {
             if (!$session->isNew()) {
@@ -46,7 +50,7 @@ final readonly class SessionMiddleware implements MiddlewareInterface
         }
         if ($session->isRegenerated() && !$session->isNew()) {
             $this->store->delete($scope, $session->id());
-            $session->assignId(Session::newId());
+            $session->assignId(Session::newId($this->random));
         }
         if (!$session->isModified() && !$session->isNew()) {
             // Keep the session alive without rewriting the cookie.

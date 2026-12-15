@@ -13,6 +13,7 @@ use RuntimeException;
 use Shirakaba\Database\Connection;
 use Shirakaba\Database\Database;
 use Shirakaba\Database\Dialect\PostgreSql;
+use Shirakaba\Database\Error\DatabaseError;
 use Shirakaba\Database\Tests\Fixtures\CountingDialect;
 use Shirakaba\Database\Writer;
 
@@ -53,6 +54,38 @@ final class SessionSettingTest extends TestCase
             ['app.organization_id=7', 'app.organization_id=', 'app.organization_id='],
             $dialect->settings,
             'A rollback may have undone the setting, so it is set again.',
+        );
+        $lease->release();
+    }
+
+    /**
+     * A commit that fails rolls back on the server, which undoes a SET made in the transaction;
+     * the connection must not go on believing it applied the setting (found by the lease model,
+     * packages/database/specifications/leases.qnt).
+     */
+    public function testAppliesTheSettingAgainAfterACommitFails(): void
+    {
+        CountingDialect::skipUnlessSupported($this);
+        $dialect = new CountingDialect();
+        $lease = new Database(static fn (): PDO => PDO::connect('sqlite::memory:'), $dialect)->lease();
+        $connection = $lease->connection;
+        $db = $connection->writer();
+        $db->execute('CREATE TABLE parents (id INTEGER PRIMARY KEY)');
+        $db->execute('CREATE TABLE children (parent INTEGER REFERENCES parents(id) DEFERRABLE INITIALLY DEFERRED)');
+        $connection->setSetting('app.organization_id', '7');
+
+        try {
+            $db->transaction(static fn (Writer $db): int => $db->execute('INSERT INTO children VALUES (1)'));
+            self::fail('The deferred foreign key fails the commit.');
+        } catch (DatabaseError) {
+            // expected
+        }
+        $db->fetchValue('SELECT 1');
+
+        self::assertSame(
+            ['app.organization_id=7', 'app.organization_id=7'],
+            $dialect->settings,
+            'The failed commit may have undone the setting, so it is set again.',
         );
         $lease->release();
     }

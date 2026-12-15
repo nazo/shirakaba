@@ -25,8 +25,9 @@ After each request, unmoved uploads are removed and garbage is collected; after
 `maxRequests` the worker restarts. The runtime conformance suite runs the same checks on
 PHP-FPM, FrankenPHP, RoadRunner and Swoole, including that no state leaks between requests.
 
-In worker mode, let the database keep its connection between requests instead of connecting
-for each one ([database](../design/08-database.md)); it is rolled back and reset before the next request gets it:
+In worker mode, set `reuse: true` on every database the request uses, including read replicas.
+The database bridge rejects a lease without reuse. It rolls back and resets each connection
+before the next request gets it ([database](../design/08-database.md)).
 
 ```php
 $database = new Database(static fn (): PDO => PDO::connect($dsn, $user, $password), reuse: true);
@@ -127,7 +128,7 @@ choose the host in the absolute URLs you build. `ForwardedHeader::Forwarded` (RF
 cannot be combined with the `X-Forwarded-*` headers.
 
 Put it first, so later middleware sees the client's scheme, host and address
-(`ClientAddress::of($request)`).
+(`ClientAddress::from($request)`).
 
 ## Hosts and absolute URLs
 

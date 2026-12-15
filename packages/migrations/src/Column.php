@@ -44,6 +44,7 @@ final class Column
 
     /**
      * A default given as SQL, such as "CURRENT_TIMESTAMP"; it is written as is.
+     * @param literal-string $sql
      */
     public function defaultSql(string $sql): self
     {

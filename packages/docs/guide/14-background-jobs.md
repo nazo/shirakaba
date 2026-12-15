@@ -39,17 +39,42 @@ Add the table to your migrations: `'2026_11_12_create_jobs' => new CreateJobsTab
 
 Delivery is at least once. A worker holds a job with a lease; if it crashes, the lease
 expires and another worker runs the job again. Write handlers so that running twice is
-harmless, for example by recording a unique key of the work done:
+harmless. For mail, use a provider that deduplicates requests by a stable key such as
+`welcome-{$job->userId}`. Pass the same key on every attempt, including after a timeout.
+For example, if the provider accepts an idempotency key, the handler can pass it directly
+(provider-specific pseudo-code):
 
 ```php
 public function sendWelcome(SendWelcome $job): void
 {
-    if (!Insert::into('sent_mails')->values(['key' => 'welcome-' . $job->userId])->onConflict(['key'])->execute($this->db)) {
-        return; // already sent
-    }
-    // send
+    $this->provider->sendWelcome($job->userId, idempotencyKey: 'welcome-' . $job->userId);
 }
 ```
+
+Let failures propagate to the worker. The provider must retain the key throughout the retry window.
+Recording a key before sending can lose mail on failure. Recording it after sending can
+duplicate mail if the worker crashes between the two operations. SMTP alone cannot
+guarantee exactly-once delivery.
+
+When the work is database writes, `Inbox::once()` makes it run once per key: it records the key
+in the same transaction as the writes, so both commit or neither does. A repeat finds the key
+and returns the first result instead of doing the work again. Add `new CreateInboxTable()` to
+your migrations.
+
+```php
+public function capture(CapturePayment $job): void
+{
+    $this->database->connect()->writer()->transaction(static fn (Transaction $tx): array => Inbox::once(
+        $tx,
+        'capture:' . $job->paymentId,
+        static fn (): array => Payments::capture($tx, $job->paymentId),
+    ));
+}
+```
+
+The same works for an HTTP request that carries an `Idempotency-Key`: prefix the key with the
+principal, so clients cannot collide, and return the stored result on a repeat. The result is
+stored as JSON, so return arrays and scalars.
 
 A handler that throws is retried with exponential backoff and jitter (`RetryPolicy`); after
 the last attempt the job is kept as failed with the exception's class and message. Jobs of

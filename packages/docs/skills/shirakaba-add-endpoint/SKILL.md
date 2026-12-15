@@ -41,3 +41,7 @@ Run, and fix everything they report before finishing:
 - `app routes:show <new route name>`: the parameters and responses are what you intended
 
 If an error ends with `See vendor/shirakaba/docs/messages/<code>.md`, read that page.
+
+Declare access on every route. Check the intended audience before choosing `->public()`,
+a required `#[Authenticated]` identity or `RequiresAccess` middleware. Test anonymous
+and cross-organisation requests for protected data.

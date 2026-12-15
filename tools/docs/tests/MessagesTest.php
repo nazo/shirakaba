@@ -58,6 +58,25 @@ final class MessagesTest extends TestCase
         self::assertSame(self::usedCodes(), self::pages());
     }
 
+    public function testRuleTipsPointToInstalledFixes(): void
+    {
+        $root = dirname(__DIR__, 3) . '/packages';
+        $rules = glob($root . '/phpstan/src/*Rule.php');
+        self::assertIsArray($rules);
+        self::assertNotSame([], $rules);
+        foreach ($rules as $file) {
+            $source = (string) file_get_contents($file);
+            preg_match_all("/->identifier\\('([a-zA-Z0-9.]+)'\\)/", $source, $matches);
+            self::assertNotSame([], $matches[1], $file);
+            foreach ($matches[1] as $code) {
+                self::assertStringContainsString("->tip('See vendor/shirakaba/docs/fixes/" . $code . ".md')", $source);
+                $page = (string) file_get_contents($root . '/docs/fixes/' . $code . '.md');
+                self::assertStringStartsWith('# ' . $code . ': ', $page);
+                self::assertMatchesRegularExpression('/^Repair: (choice|decision|mechanical)\\.$/m', $page);
+            }
+        }
+    }
+
     public function testPagesAreListedAndOfferFixes(): void
     {
         $directory = dirname(__DIR__, 3) . '/packages/docs/messages';
@@ -66,6 +85,7 @@ final class MessagesTest extends TestCase
             self::assertStringContainsString('[' . $code . '](' . $code . '.md)', $index);
             $page = (string) file_get_contents($directory . '/' . $code . '.md');
             self::assertStringStartsWith('# ' . $code . ': ', $page);
+            self::assertMatchesRegularExpression('/^Repair: (choice|decision|mechanical)\\.$/m', $page);
             self::assertGreaterThanOrEqual(2, preg_match_all('/^\*\*[A-Z]\. /m', $page), $code . ' needs at least two labelled fixes.');
         }
     }

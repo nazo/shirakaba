@@ -1,0 +1,14 @@
+doctrine:
+    dbal:
+        url: 'sqlite:///:memory:'
+    orm:
+        naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+        filters:
+            tenant:
+                class: App\Doctrine\TenantFilter
+                enabled: false
+        mappings:
+            App:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: App\Entity

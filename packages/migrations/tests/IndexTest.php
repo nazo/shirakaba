@@ -157,7 +157,7 @@ final class IndexTest extends TestCase
             }
         });
         foreach ($schema->statements() as $statement) {
-            $db->execute($statement);
+            $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($statement));
         }
         $db->execute("INSERT INTO mig_search (cw, body) VALUES (NULL, 'Hello World'), ('cw', 'other')");
 

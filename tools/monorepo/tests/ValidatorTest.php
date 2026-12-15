@@ -66,7 +66,50 @@ final class ValidatorTest extends TestCase
 
         self::assertSame(
             [
-                'packages/orm/composer.json: must be usable without the framework, so it cannot require "shirakaba/core"; move the integration to shirakaba/database-bridge (design/08-database.md).',
+                'packages/orm/composer.json: must be usable without the framework, so it cannot require "shirakaba/core"; move the integration to shirakaba/database-bridge or shirakaba/orm-bridge (design/08-database.md).',
+            ],
+            new Validator($this->dir)->validate(),
+        );
+    }
+
+    public function testTheConnectionBridgeCannotRequireTheOrm(): void
+    {
+        $root = self::root();
+        $root['replace'] = [
+            ...$root['replace'],
+            'shirakaba/database' => 'self.version',
+            'shirakaba/database-bridge' => 'self.version',
+            'shirakaba/orm' => 'self.version',
+        ];
+        $root['autoload']['psr-4'] = [
+            ...$root['autoload']['psr-4'],
+            'Shirakaba\\Database\\' => 'packages/database/src/',
+            'Shirakaba\\DatabaseBridge\\' => 'packages/database-bridge/src/',
+            'Shirakaba\\Orm\\' => 'packages/orm/src/',
+        ];
+        $root['autoload-dev']['psr-4'] = [
+            ...$root['autoload-dev']['psr-4'],
+            'Shirakaba\\Database\\Tests\\' => 'packages/database/tests/',
+            'Shirakaba\\DatabaseBridge\\Tests\\' => 'packages/database-bridge/tests/',
+            'Shirakaba\\Orm\\Tests\\' => 'packages/orm/tests/',
+        ];
+        $this->writeRoot($root);
+        $this->writePackage('core', self::package('core', require: ['shirakaba/http' => '^0.1', 'psr/log' => '^3.0']));
+        $this->writePackage('http', self::package('http'));
+        $this->writePackage('database', self::package('database'));
+        $this->writePackage('orm', self::package('orm', require: ['shirakaba/database' => '^0.1']));
+        $bridge = self::package('database-bridge', require: [
+            'shirakaba/core' => '^0.1',
+            'shirakaba/database' => '^0.1',
+            'shirakaba/orm' => '^0.1',
+        ]);
+        $bridge['autoload'] = ['psr-4' => ['Shirakaba\\DatabaseBridge\\' => 'src/']];
+        $bridge['autoload-dev'] = ['psr-4' => ['Shirakaba\\DatabaseBridge\\Tests\\' => 'tests/']];
+        $this->writePackage('database-bridge', $bridge);
+
+        self::assertSame(
+            [
+                'packages/database-bridge/composer.json: cannot require "shirakaba/orm", since every package that needs request connections would install it; put that integration in shirakaba/orm-bridge (design/08-database.md).',
             ],
             new Validator($this->dir)->validate(),
         );

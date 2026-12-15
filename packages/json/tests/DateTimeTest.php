@@ -27,7 +27,7 @@ final class DateTimeTest extends TestCase
     private static function client(): TestClient
     {
         $app = new AppBuilder();
-        $app->post('/events', static fn (#[JsonBody] Event $event): Json => new Json($event));
+        $app->post('/events', static fn (#[JsonBody] Event $event): Json => new Json($event))->public();
 
         return new TestClient($app->build());
     }
@@ -77,7 +77,7 @@ final class DateTimeTest extends TestCase
                 'at' => new DateTimeImmutable('2026-11-11 09:30:00.5', new DateTimeZone('Asia/Tokyo')),
                 'day' => LocalDate::of(2026, 11, 11),
             ]),
-        );
+        )->public();
 
         self::assertSame('{"at":"2026-11-11T00:30:00.500000Z","day":"2026-11-11"}', (string) new TestClient($app->build())->get('/')->getBody());
     }
@@ -85,7 +85,7 @@ final class DateTimeTest extends TestCase
     public function testDescribesFormats(): void
     {
         $app = new AppBuilder();
-        $app->post('/events', static fn (#[JsonBody] Event $event): Json => new Json(null));
+        $app->post('/events', static fn (#[JsonBody] Event $event): Json => new Json(null))->public();
         $type = (($app->describe()->routes[0] ?? null)?->parameters[0] ?? null)?->type;
 
         self::assertInstanceOf(ObjectType::class, $type);
@@ -101,7 +101,7 @@ final class DateTimeTest extends TestCase
     public function testRejectsMutableDateTimeFields(): void
     {
         $app = new AppBuilder();
-        $app->post('/', static fn (#[JsonBody] \Shirakaba\Json\Tests\Fixtures\MutableEvent $event): Json => new Json(null));
+        $app->post('/', static fn (#[JsonBody] \Shirakaba\Json\Tests\Fixtures\MutableEvent $event): Json => new Json(null))->public();
 
         $this->expectException(InvalidApplication::class);
         $this->expectExceptionMessage('use DateTimeImmutable');

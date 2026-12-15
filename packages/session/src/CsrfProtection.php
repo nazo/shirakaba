@@ -15,8 +15,7 @@ use Shirakaba\Core\Http\HttpFailure;
  *
  * Browsers that send `Sec-Fetch-Site` are judged by it; otherwise `Origin` must be one
  * of the allowed origins. Requests with neither (old browsers, some proxies) must carry
- * the session's token in an `X-CSRF-Token` header or a `_csrf` form field. Place after
- * SessionMiddleware.
+ * the session's token in an `X-CSRF-Token` header or a `_csrf` form field. Pass it to SessionMiddleware.
  *
  * The token is replaced when the session is regenerated (at login) or invalidated (at
  * logout), so a token seen before a privilege change is useless afterwards. Pages
@@ -24,6 +23,11 @@ use Shirakaba\Core\Http\HttpFailure;
  */
 final readonly class CsrfProtection implements MiddlewareInterface
 {
+    public static function none(string $reason): WithoutCsrf
+    {
+        return new WithoutCsrf($reason);
+    }
+
     public const string FIELD = '_csrf';
     public const string HEADER = 'X-CSRF-Token';
     private const string SESSION_KEY = '_csrf_token';
@@ -40,11 +44,11 @@ final readonly class CsrfProtection implements MiddlewareInterface
      */
     public static function token(Session $session): string
     {
-        $token = $session->get(self::SESSION_KEY);
+        $token = $session->value(self::SESSION_KEY);
         if (is_string($token) && $token !== '') {
             return $token;
         }
-        $token = Session::newId();
+        $token = $session->newToken();
         $session->set(self::SESSION_KEY, $token);
 
         return $token;
@@ -52,7 +56,7 @@ final readonly class CsrfProtection implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $session = Session::of($request);
+        $session = Session::in($request);
         $session->onRegenerate(static function (Session $session): void {
             $session->remove(self::SESSION_KEY);
         });
@@ -79,7 +83,7 @@ final readonly class CsrfProtection implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        $expected = $session->get(self::SESSION_KEY);
+        $expected = $session->value(self::SESSION_KEY);
         $given = $request->getHeaderLine(self::HEADER);
         if ($given === '') {
             $parsed = $request->getParsedBody();

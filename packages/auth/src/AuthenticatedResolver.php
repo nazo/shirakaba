@@ -22,11 +22,17 @@ final readonly class AuthenticatedResolver implements ArgumentResolver
         private string $class,
         private bool $optional,
         private string $realm,
+        private ?string $via = null,
     ) {}
 
     public function resolve(Exchange $exchange): ?object
     {
-        $principal = $exchange->scope->find(Authentication::class)?->principal;
+        $authentication = $exchange->scope->find(Authentication::class);
+        // A principal from another mechanism is not one this route accepts.
+        if ($authentication !== null && $this->via !== null && $authentication->mechanism !== $this->via) {
+            $authentication = null;
+        }
+        $principal = $authentication?->principal;
         if ($principal instanceof $this->class) {
             return $principal;
         }

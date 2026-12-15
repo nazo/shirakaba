@@ -22,6 +22,7 @@ final readonly class RetryPolicy
         public int $baseSeconds = 10,
         public int $maxSeconds = 3600,
         public float $jitter = 0.2,
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {
         if ($jitter < 0 || $jitter > 1) {
             throw new InvalidArgumentException('The jitter must be between 0 and 1.');
@@ -37,6 +38,6 @@ final readonly class RetryPolicy
         $delay = min($this->maxSeconds, $this->baseSeconds * (2 ** min(30, $attempt - 1)));
         $spread = (int) round($delay * $this->jitter);
 
-        return max(0, $delay + ($spread === 0 ? 0 : random_int(-$spread, $spread)));
+        return max(0, $delay + ($spread === 0 ? 0 : $this->random->getInt(-$spread, $spread)));
     }
 }

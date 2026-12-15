@@ -13,6 +13,12 @@ namespace Shirakaba\Query;
  */
 final readonly class Sql
 {
+    /** Increment a validated column, optionally qualified with its table. */
+    public static function increment(string $column, \Shirakaba\Database\Dialect\Dialect $dialect): self
+    {
+        return new self(new Internal\Output($dialect)->identifier($column) . ' + 1', []);
+    }
+
     /**
      * @param list<scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      */
@@ -22,6 +28,7 @@ final readonly class Sql
     ) {}
 
     /**
+     * @param literal-string $sql
      * @param list<scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters one per "?" in $sql
      * @throws \InvalidArgumentException when the number of placeholders and parameters differ
      */

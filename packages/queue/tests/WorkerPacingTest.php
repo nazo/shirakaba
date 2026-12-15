@@ -34,12 +34,12 @@ final class WorkerPacingTest extends TestCase
             $jobs->push(new Prune(), $db, new PushOptions('mail'));
         }
 
-        $started = microtime(true);
-        $worker = new Worker(new JobRunner($jobs), ['mail'], 60, ['mail' => 10.0]);
+        $clock = new \Shirakaba\Time\FrozenClock();
+        $worker = new Worker(new JobRunner($jobs), ['mail'], 60, ['mail' => 10.0], $clock);
         self::assertSame('queue empty', $worker->run(new Cancellation(), 1, 0, PHP_INT_MAX, true));
 
         self::assertSame(3, $worker->ran());
-        self::assertGreaterThanOrEqual(0.19, microtime(true) - $started, 'Three jobs at ten per second take at least 0.2 seconds.');
+        self::assertSame(300_000_000, $clock->nanoseconds());
     }
 
     public function testRejectsNonPositiveRates(): void

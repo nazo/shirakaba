@@ -119,7 +119,7 @@ final class ConstraintsTest extends TestCase
         $app = new AppBuilder();
         $app->get('/search', static fn (#[Query]
             #[Length(min: 2)] string $q, #[Query]
-            #[OneOf(['asc', 'desc'])] string $order = 'asc'): Text => new Text($q . ' ' . $order));
+            #[OneOf(['asc', 'desc'])] string $order = 'asc'): Text => new Text($q . ' ' . $order))->public();
         $client = new TestClient($app->build());
 
         self::assertSame('ab desc', (string) $client->get('/search?q=ab&order=desc')->getBody());

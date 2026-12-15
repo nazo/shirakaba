@@ -27,10 +27,14 @@ final readonly class RequestDatabase
      * The request's connection to $database, opened on first use and released with the scope.
      *
      * @throws DatabaseError when connecting fails
+     * @throws \LogicException when a worker would lease a connection without reuse
      * @phpstan-impure io.db
      */
     public static function connection(Database $database, RequestScope $scope): Connection
     {
+        if ($scope->worker && !$database->reuse) {
+            throw new \LogicException('Worker runtimes require Database(reuse: true).');
+        }
         $connections = $scope->find(ScopedConnections::class);
         if ($connections === null) {
             $connections = new ScopedConnections();
@@ -49,6 +53,7 @@ final readonly class RequestDatabase
 
     /**
      * @throws DatabaseError when connecting fails
+     * @throws \LogicException when a worker would lease a connection without reuse
      */
     public static function reader(Database $database, RequestScope $scope): Reader
     {
@@ -61,6 +66,7 @@ final readonly class RequestDatabase
      * Replicas lag: data written by an earlier request may not be there yet.
      *
      * @throws DatabaseError when connecting fails
+     * @throws \LogicException when a worker would lease a connection without reuse
      */
     public static function replicaReader(Database $database, RequestScope $scope): Reader
     {
@@ -73,6 +79,7 @@ final readonly class RequestDatabase
 
     /**
      * @throws DatabaseError when connecting fails
+     * @throws \LogicException when a worker would lease a connection without reuse
      */
     public static function writer(Database $database, RequestScope $scope): Writer
     {
@@ -88,9 +95,13 @@ final readonly class RequestDatabase
      * Call it from middleware right after authentication, before any statement runs.
      *
      * @throws DatabaseError when connecting fails
+     * @throws \LogicException when a worker would lease a connection without reuse
      */
     public static function setting(Database $database, RequestScope $scope, string $name, ?string $value): void
     {
         self::connection($database, $scope)->setSetting($name, $value);
+        if ($database->replica !== null) {
+            self::connection($database->replica, $scope)->setSetting($name, $value);
+        }
     }
 }

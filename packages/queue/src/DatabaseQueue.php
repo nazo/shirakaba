@@ -32,6 +32,8 @@ use Shirakaba\Time\SystemClock;
  */
 final class DatabaseQueue implements Queue, WaitsForJobs
 {
+    private const string EXHAUSTED = 'The lease of the last attempt expired: the worker stopped without finishing the job.';
+
     /** The channel pushes notify on PostgreSQL; the payload is the queue name. */
     public const string CHANNEL = 'shirakaba_jobs';
 
@@ -47,6 +49,8 @@ final class DatabaseQueue implements Queue, WaitsForJobs
         private readonly ClockInterface $clock = new SystemClock(),
         private readonly string $table = 'shirakaba_jobs',
         private readonly bool $notify = true,
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
     ) {}
 
     public function push(string $type, string $payload, Writer $db, PushOptions $options): bool
@@ -87,12 +91,12 @@ final class DatabaseQueue implements Queue, WaitsForJobs
      */
     public function waitForJobs(array $queues, float $seconds, Cancellation $cancellation): void
     {
-        $deadline = hrtime(true) + (int) ($seconds * 1e9);
+        $deadline = $this->monotonic->nanoseconds() + (int) ($seconds * 1e9);
         $connection = $this->notify ? $this->listen() : null;
-        while (!$cancellation->isRequested() && hrtime(true) < $deadline) {
-            $step = (int) min(100, max(1, ($deadline - hrtime(true)) / 1e6));
+        while (!$cancellation->isRequested() && $this->monotonic->nanoseconds() < $deadline) {
+            $step = max(1, (int) min(100, ($deadline - $this->monotonic->nanoseconds()) / 1e6));
             if ($connection === null) {
-                usleep($step * 1000);
+                $this->monotonic->sleep($step * 1000);
                 continue;
             }
             $notification = $connection->waitForNotification($step);
@@ -114,7 +118,7 @@ final class DatabaseQueue implements Queue, WaitsForJobs
         }
         $db = $connection->writer();
         if (!$this->listening) {
-            $db->execute('LISTEN ' . $db->dialect()->quoteIdentifier(self::CHANNEL));
+            $db->execute(new \Shirakaba\Database\Internal\GeneratedSql('LISTEN ' . $db->dialect()->quoteIdentifier(self::CHANNEL)));
             $this->listening = true;
         }
 
@@ -132,6 +136,16 @@ final class DatabaseQueue implements Queue, WaitsForJobs
         return $db->transaction(function (Writer $db) use ($queues, $leaseSeconds): ?ReservedJob {
             $now = $this->clock->now();
             $due = static fn (Conditions $c): Conditions => $c->whereNull('reserved_until')->orWhere('reserved_until', '<', $now);
+            // A due job that already ran max_attempts times lost its last worker with the lease:
+            // it fails instead of running again (queue.qnt, attemptsWithinLimit).
+            Update::table($this->table)
+                ->set(['failed_at' => $now, 'error' => self::EXHAUSTED, 'reserved_until' => null, 'reservation' => null, 'unique_key' => null])
+                ->whereIn('queue', $queues)
+                ->whereNull('failed_at')
+                ->where('available_at', '<=', $now)
+                ->whereGroup($due)
+                ->whereColumn('attempts', '>=', 'max_attempts')
+                ->execute($db);
             $id = Select::from($this->table)
                 ->columns('id')
                 ->whereIn('queue', $queues)
@@ -146,12 +160,12 @@ final class DatabaseQueue implements Queue, WaitsForJobs
             if (!is_int($id) && !is_string($id)) {
                 return null;
             }
-            $token = bin2hex(random_bytes(16));
+            $token = bin2hex($this->random->getBytes(16));
             $taken = Update::table($this->table)
                 ->set([
                     'reserved_until' => $now->modify(sprintf('+%d seconds', $leaseSeconds)),
                     'reservation' => $token,
-                    'attempts' => Sql::raw($db->dialect()->quoteIdentifier('attempts') . ' + 1'),
+                    'attempts' => Sql::increment('attempts', $db->dialect()),
                 ])
                 ->where('id', '=', $id)
                 ->whereNull('failed_at')

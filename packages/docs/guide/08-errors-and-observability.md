@@ -17,8 +17,8 @@ as `Allow` and `WWW-Authenticate` are kept whatever the renderer does.
 
 Libraries that do not know HTTP throw their own exceptions. A `TranslatesFailures` turns
 them into failures: register one with `$app->translateFailures($translator)`, or let global
-middleware implement it, as `DatabaseMiddleware` does to answer the ORM's `EntityNotFound`
-with a 404 and `StaleEntity` with a 409 ([database](../design/08-database.md)). What a translator returns is shown to
+middleware implement it. `EntityFailures` from `shirakaba/orm-bridge` answers the ORM's
+`EntityNotFound` with a 404 and `StaleEntity` with a 409 ([database](../design/08-database.md)). What a translator returns is shown to
 clients, so pass on only messages written for them.
 
 Problems Shirakaba produces itself carry a stable `code` (`invalid-body`, `missing-parameter`,

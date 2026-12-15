@@ -26,7 +26,7 @@ final readonly class PostgresPubSub implements Publisher, Subscriber
         private Database $database,
     ) {}
 
-    public function publish(Writer $db, string $channel, string $payload): void
+    public function publish(string $channel, string $payload, Writer $db): void
     {
         [$channel] = Channels::check($channel);
         self::requirePostgres($db->dialect()->name());
@@ -43,7 +43,7 @@ final readonly class PostgresPubSub implements Publisher, Subscriber
         self::requirePostgres($connection->dialect->name());
         $writer = $connection->writer();
         foreach ($channels as $channel) {
-            $writer->execute('LISTEN ' . $connection->dialect->quoteIdentifier($channel));
+            $writer->execute(new \Shirakaba\Database\Internal\GeneratedSql('LISTEN ' . $connection->dialect->quoteIdentifier($channel)));
         }
         $receiver = new class($connection) implements Receiver {
             private bool $listening = true;

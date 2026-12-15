@@ -26,8 +26,10 @@ no unit of work, no `save()`.
    the migration list.
 6. **Apply and check.** `app db:migrate`, then `app db:lint` and `app entities:check` (or
    `SchemaCheck::entities()` in a test).
-7. **Read it through projections.** `Entities::query(Note::class)->with('user')->into(NoteView::class, $db)`;
-   write with `Entities::insert()`, `update()`, `patch()`.
+7. **Read it through projections.** `Entities::query(Note::class)->with('user')->projectAll(NoteView::class, $db)`;
+   write with `Entities::insert()`, `update()`, `patch()`. `Entities::get()` in a handler answers
+   404 only if the application registers `EntityFailures` from `shirakaba/orm-bridge`
+   (`$app->translateFailures(new EntityFailures())`); check that it does.
 
 ## Verify
 

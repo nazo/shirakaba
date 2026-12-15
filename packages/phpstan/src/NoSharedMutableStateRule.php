@@ -12,6 +12,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Shirakaba\PHPStan\Internal\PackageSource;
 
 /**
  * Forbids state that outlives a request in a long-running process (design/03-runtimes-and-scopes.md):
@@ -53,7 +54,10 @@ final readonly class NoSharedMutableStateRule implements Rule
             $message === null
                 ? []
                 : [
-                    RuleErrorBuilder::message($message)->identifier('shirakaba.sharedMutableState')->build(),
+                    RuleErrorBuilder::message($message)
+                        ->identifier('shirakaba.sharedMutableState')
+                        ->tip('See vendor/shirakaba/docs/fixes/shirakaba.sharedMutableState.md')
+                        ->build(),
                 ]
         );
     }

@@ -10,12 +10,33 @@
 #         clockPaths: []
 #         # Report database calls inside loops (N+1 queries).
 #         reportQueriesInLoops: false
+#         # Regular expressions of paths that may reach the tables of #[RequiredScope] entities
+#         # without the scope, with SQL or withoutScope(), such as administration and test
+#         # fixtures (design/08-database.md).
+#         unscopedPaths: []
+#         # Columns that tie a row to a tenant, such as "organisation_id". A table with one in
+#         # the schema the analysed code defines (migrations, CREATE TABLE) must be mapped to an
+#         # entity with #[RequiredScope] or filtered on that column, and a table that references
+#         # one through a foreign key filtered on it or on its parent (design/08-database.md).
+#         tenantColumns: []
+#         # Regular expressions of application code that must use the framework instead of
+#         # getenv(), superglobals, header(), curl, mail(), new PDO and exit. Empty: the rule is off.
+#         applicationPaths: []
+#         # Files among them that assemble the application, where those are allowed.
+#         wiringPaths: []
+#         # APIs allowed anyway, such as "getenv", "$_SERVER", "PDO" or "exit".
+#         allowedApis: []
 
 parametersSchema:
     shirakaba: structure([
         longRunningPaths: listOf(string())
         clockPaths: listOf(string())
         reportQueriesInLoops: bool()
+        unscopedPaths: listOf(string())
+        tenantColumns: listOf(string())
+        applicationPaths: listOf(string())
+        wiringPaths: listOf(string())
+        allowedApis: listOf(string())
     ])
 
 parameters:
@@ -23,10 +44,18 @@ parameters:
         longRunningPaths: []
         clockPaths: []
         reportQueriesInLoops: false
+        unscopedPaths: []
+        tenantColumns: []
+        applicationPaths: []
+        wiringPaths: []
+        allowedApis: []
 
 services:
     -
-        class: Shirakaba\PHPStan\PackageSource
+        class: Shirakaba\PHPStan\PublicApiNamingRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\Internal\PackageSource
         arguments:
             patterns: %shirakaba.longRunningPaths%
     -
@@ -39,6 +68,9 @@ services:
         class: Shirakaba\PHPStan\SafeMethodHandlerRule
         tags: [phpstan.rules.rule]
     -
+        class: Shirakaba\PHPStan\NoAmbientRandomnessRule
+        tags: [phpstan.rules.rule]
+    -
         class: Shirakaba\PHPStan\NoAmbientClockRule
         arguments:
             patterns: %shirakaba.clockPaths%
@@ -48,6 +80,70 @@ services:
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\RequiredScopeRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\Internal\EntityTableCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\Internal\TableAccessCollector
+        arguments:
+            unscopedPaths: %shirakaba.unscopedPaths%
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\ScopedTableAccessRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\Internal\TenantTableCollector
+        arguments:
+            tenantColumns: %shirakaba.tenantColumns%
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\Internal\TenantConditionCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\Internal\FunctionCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\Internal\CallCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\TenantTableRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\Internal\GuardCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\Internal\AuthorizedValueCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\Internal\GuardedChangeCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\GuardedFieldRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\WithoutRequiredScopeRule
+        arguments:
+            unscopedPaths: %shirakaba.unscopedPaths%
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\BypassedAbstractionRule
+        arguments:
+            applicationPaths: %shirakaba.applicationPaths%
+            wiringPaths: %shirakaba.wiringPaths%
+            allowedApis: %shirakaba.allowedApis%
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\RevealedSecretRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\EffectInTransactionRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\AuthorizePermitRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\PermitArgumentRule
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\QueryInLoopRule

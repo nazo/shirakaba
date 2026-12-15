@@ -1,0 +1,11 @@
+{
+    "level": 2,
+    "allowed": [
+        "src/App.php",
+        "src/Migrations/CreateNotes.php",
+        "src/Note.php",
+        "src/NoteRow.php",
+        "src/Schema.php",
+        "tests/*Test.php"
+    ]
+}

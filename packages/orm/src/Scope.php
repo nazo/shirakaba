@@ -19,7 +19,7 @@ namespace Shirakaba\Orm;
  *         }
  *     }
  *
- *     Entities::query(Task::class)->scoped(new InTenant($tenantId))->fetch($reader);
+ *     Entities::query(Task::class)->scoped(new InTenant($tenantId))->fetchAll($reader);
  *
  * Scopes also apply to related entities loaded with with() and to whereHas(). A query can
  * switch one off by class with withoutScope(); there is no switch for all of them.

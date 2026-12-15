@@ -88,7 +88,7 @@ final class DatabaseRateLimitStoreTest extends TestCase
         $clock->advance(60);
         self::inScope(static fn (RequestScope $scope) => self::assertTrue($limiter->hit($scope, 'posting', 1, 60, 'ada')->allowed, 'A new window.'));
 
-        self::assertSame(1, $store->prune($connection->writer(), new DateTimeImmutable('2026-11-14T00:01:30Z')));
+        self::assertSame(1, $store->prune(new DateTimeImmutable('2026-11-14T00:01:30Z'), $connection->writer()));
         self::assertEquals(1, $connection->reader()->fetchValue('SELECT COUNT(*) FROM shirakaba_rate_limits'));
 
         $this->expectException(LogicException::class);

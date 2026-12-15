@@ -1,13 +1,15 @@
 # Databases
 
 ```sh
-composer require shirakaba/database-bridge
+composer require shirakaba/database-bridge                     # connections and SQL
+composer require shirakaba/orm-bridge shirakaba/query          # entities, migrations, the query builder
 ```
 
-`shirakaba/database-bridge` connects the database packages to the framework and installs
-them: `shirakaba/database` (connections), `shirakaba/query` (the query builder),
-`shirakaba/orm` and `shirakaba/migrations`. The packages themselves do not depend on the
-framework and work on their own; see [Without the framework](#without-the-framework).
+`shirakaba/database-bridge` connects `shirakaba/database` (connections) to the framework.
+`shirakaba/orm-bridge` connects `shirakaba/orm` and `shirakaba/migrations`: it answers entity
+errors over HTTP and provides the entity and migration commands. The ORM installs
+`shirakaba/query`, the query builder, which also works without it. The packages themselves do
+not depend on the framework and work on their own; see [Without the framework](#without-the-framework).
 
 PHP needs the PDO driver for your database: `pdo_mysql`, `pdo_pgsql` (built against
 libpq) or `pdo_sqlite`. Check with `php -m | grep -i pdo`.
@@ -20,11 +22,27 @@ $database = new Database(static fn (): PDO => PDO::connect($dsn, $user, $passwor
 $app->middleware(new DatabaseMiddleware($database));
 ```
 
+For FrankenPHP workers, RoadRunner and Swoole, pass `reuse: true` to each `Database`
+constructor, including replicas ([deployment](11-deployment.md)).
+
 Connections are leased on first use and released with the request scope; a transaction left
-open is rolled back ([runtimes and scopes](../design/03-runtimes-and-scopes.md)). `DatabaseMiddleware` also answers the ORM's errors:
-`EntityNotFound` becomes a 404 and `StaleEntity` a 409.
+open is rolled back ([runtimes and scopes](../design/03-runtimes-and-scopes.md)).
+
+With the ORM, register `EntityFailures` from `shirakaba/orm-bridge` so that its errors answer
+clients: `EntityNotFound` becomes a 404 and `StaleEntity` a 409. Without it they are 500s.
+
+```php
+use Shirakaba\OrmBridge\EntityFailures;
+
+$app->translateFailures(new EntityFailures());
+```
 
 ## Queries and commands
+
+Pass SQL as a `literal-string` and bind request values, for example
+`$reader->fetchOne('SELECT title FROM notes WHERE id = ?', [$id])`. PHPStan checks the SQL
+argument on reads, writes and `Sql::raw()`. For migration SQL, keep statements, default
+expressions, custom types and index expressions literal as well.
 
 Data access classes take a `Reader` or a `Writer` in their constructor, and handlers ask for
 them with `#[Db]`; they are built for each request ([database](../design/08-database.md)):
@@ -48,10 +66,33 @@ public function show(#[Path] TaskId $id, #[Db] TaskQueries $tasks): Json
 public function create(#[JsonBody] NewTask $input, #[Db] TaskCommands $tasks): Json
 ```
 
-`Writer` can read too, and offers `transaction(fn (Writer $db) => ...)`. A transaction
+`Writer` can read too, and offers `transaction(fn (Transaction $tx) => ...)`. A transaction
 inside another runs in a savepoint, so an inner failure undoes only the inner work.
 `transaction($work, retries: 2)` reruns an outermost transaction that hit a deadlock or
-serialisation failure; `$work` must then be safe to repeat.
+serialisation failure. The work must be safe to repeat. Passing a nonzero retry count
+to a nested transaction throws `LogicException` before the callback runs.
+
+The work receives a `Transaction`, a `Writer` that only `transaction()` creates. Code that must
+run inside a transaction takes one, so it cannot be called with a plain `Writer`:
+
+```php
+public static function transfer(Transaction $tx, int $from, int $to, int $amount): void { ... }
+
+$db->transaction(static fn (Transaction $tx) => Accounts::transfer($tx, 1, 2, 500));
+```
+
+A `Transaction` used after its transaction ended throws `LogicException` rather than writing
+outside it. Closures written as `fn (Writer $db) => ...` keep working.
+
+Mail and HTTP requests cannot be rolled back. Send them after the commit, or queue them with the
+transaction's writer; `shirakaba/phpstan` reports a network call made directly inside a transaction:
+
+```php
+$db->transaction(static function (Transaction $tx) use ($mailer, $order): void {
+    Orders::confirm($tx, $order);
+    $tx->afterCommit(static fn () => $mailer->send(new ConfirmationEmail($order)));   // not $mailer->send() here
+});
+```
 
 The constructor's other parameters take application services, such as a clock, a storage
 client or a `Publisher`, by type from the request scope. Put them there once with the
@@ -127,7 +168,7 @@ statement to completion. Bound searches that may scan a whole table:
 
 ```php
 try {
-    $notes = Entities::query(Note::class)->whereColumns(...)->limit(20)->fetch($db->withTimeout(0.5));
+    $notes = Entities::query(Note::class)->whereColumns(...)->limit(20)->fetchAll($db->withTimeout(0.5));
 } catch (QueryTimedOut) {
     throw new HttpFailure(503, 'The search took too long; try a longer search term.');
 }
@@ -207,8 +248,8 @@ final readonly class Post
 }
 
 $post = Entities::insert(new Post($authorId, 'Hello'), $writer);      // id, createdAt, version filled
-$post = Entities::get(Post::class, $id, $reader);                      // 404 when missing
-$posts = Entities::query(Post::class)->where('status', '=', PostStatus::Published)->orderBy('id')->fetch($reader);
+$post = Entities::get(Post::class, $id, $reader);                      // 404 when missing, with EntityFailures
+$posts = Entities::query(Post::class)->where('status', '=', PostStatus::Published)->orderBy('id')->fetchAll($reader);
 $post = Entities::update(Entities::change($post, ['title' => 'Hi']), $writer); // 409 if stale
 Entities::patch(Post::class, $id, ['status' => PostStatus::Draft], $writer);   // named columns only
 Entities::delete($post, $writer);
@@ -229,8 +270,8 @@ Bulk changes go through a query and keep the managed columns right: versions inc
 `#[UpdatedAt]` is set, scopes and soft deletes apply.
 
 ```php
-Entities::query(Todo::class)->where('completed', '=', false)->update(['completed' => true], $writer);
-Entities::query(Todo::class)->where('completed', '=', true)->delete($writer);
+Entities::query(Todo::class)->where('completed', '=', false)->updateAll(['completed' => true], $writer);
+Entities::query(Todo::class)->where('completed', '=', true)->deleteAll($writer);
 ```
 
 Return entities from APIs through a response DTO or a projection, not as they are.
@@ -242,7 +283,7 @@ written; `#[JsonDto(name: 'Todo')]` fixes the public schema name independently o
 A response DTO needs no mapping code. Its constructor parameters take the entity
 properties of the same names, so it declares `int $id` where the entity has `?int $id`,
 and a null (an entity that was never inserted) fails instead of reaching the client.
-`into()` fills it from a query, `Entities::into()` from an entity in hand, such as the
+`projectAll()` fills it from a query, `Entities::project()` from an entity in hand, such as the
 result of `insert()` or `update()`:
 
 ```php
@@ -257,8 +298,8 @@ final readonly class TodoView
     ) {}
 }
 
-$views = Entities::query(Todo::class)->orderBy('id')->into(TodoView::class, $reader);
-$view = Entities::into(Entities::insert(new Todo('Write docs'), $writer), TodoView::class);
+$views = Entities::query(Todo::class)->orderBy('id')->projectAll(TodoView::class, $reader);
+$view = Entities::project(Entities::insert(new Todo('Write docs'), $writer), TodoView::class);
 return new Json($view, headers: ['Location' => '/todos/' . $view->id]);   // $view->id is an int
 ```
 
@@ -286,7 +327,7 @@ final readonly class PostView
     ) {}
 }
 
-$views = Entities::query(Post::class)->with('author', 'comments.author')->into(PostView::class, $reader);
+$views = Entities::query(Post::class)->with('author', 'comments.author')->projectAll(PostView::class, $reader);
 ```
 
 `withWhere('comments', fn (EntityQuery $c) => $c->where('approved', '=', true))` filters or
@@ -299,7 +340,7 @@ entity does not have, such as counts from a separate query. The callback receive
 loaded entities, so one query serves the page, and returns the values by index:
 
 ```php
-$views = Entities::query(Note::class)->with('user')->into(NoteView::class, $reader,
+$views = Entities::query(Note::class)->with('user')->projectAll(NoteView::class, $reader,
     static function (array $notes) use ($reactionCounts, $reader): array {
         $reactions = $reactionCounts->forNotes(array_map(static fn (Note $n): int => $n->id, $notes), $reader);
 
@@ -307,7 +348,7 @@ $views = Entities::query(Note::class)->with('user')->into(NoteView::class, $read
     });
 ```
 
-`Entities::into($note, NoteView::class, ['reactions' => $counts])` does the same for one
+`Entities::project($note, NoteView::class, ['reactions' => $counts])` does the same for one
 entity. A computed parameter with a default may be left out.
 
 Nested projections can have `#[Computed]` parameters too, such as the reply inside a note
@@ -342,7 +383,7 @@ Entities::query(Note::class)
         ->orWhereGroup(fn (PropertyConditions $g) => $g
             ->whereIn('userId', $followed)
             ->where('visibility', '=', Visibility::Public)))
-    ->fetch($db);
+    ->fetchAll($db);
 ```
 
 ### Scopes and soft deletes
@@ -357,9 +398,9 @@ must be passed by each query, so a forgotten tenant fails instead of leaking row
 #[SoftDelete]                                   // delete() sets deletedAt; queries skip such rows
 final readonly class Project { /* ... public ?DateTimeImmutable $deletedAt = null ... */ }
 
-Entities::query(Project::class)->scoped(new InTenant($tenantId))->fetch($reader);
+Entities::query(Project::class)->scoped(new InTenant($tenantId))->fetchAll($reader);
 Entities::get(Project::class, $id, $reader, [new InTenant($tenantId)]);
-Entities::query(Project::class)->scoped($tenant)->withoutScope(NotDeleted::class)->fetch($reader); // include deleted
+Entities::query(Project::class)->scoped($tenant)->withoutScope(NotDeleted::class)->fetchAll($reader); // include deleted
 ```
 
 Scopes also apply to related entities loaded with `with()`, to `whereHas()`, and to writes
@@ -371,8 +412,8 @@ switched off one by one with `withoutScope()`; there is no way to switch off all
 
 ### Multi-tenant applications
 
-Give every tenant-owned entity a required scope, and let the scope also check inserts, so a
-forged tenant id is refused:
+Give every tenant-owned entity a required scope, and check the tenant on insert, update and
+patch. A scoped patch loads the row in a transaction to check the proposed values:
 
 ```php
 final readonly class InOrganization implements Scope, ScopeOnInsert
@@ -408,6 +449,43 @@ handlers short; put the scope in them with `Provide` ([database](../design/08-da
 `insert()`, `insertAll()` or `load()` without it in `$scopes`. Queries built across functions
 are left to `ScopeMissing` at run time, so keep a test that reads as another tenant.
 
+The scope lives in the ORM, so SQL text and the query builder bypass it. `shirakaba/phpstan` also
+reports SQL given to a `Reader` or `Writer`, and `Select`, `Insert`, `Update`, `Delete` and joins,
+that reach the table of a `#[RequiredScope]` entity. It finds tables after `FROM`, `JOIN`, `INTO`,
+`UPDATE` and `TABLE` in constant strings, so SQL assembled at run time is not seen. Code that
+must reach every tenant's rows, such as administration or test fixtures, goes in paths listed in
+`unscopedPaths`. Outside them, `withoutScope()` cannot switch a required scope off either:
+
+```neon
+parameters:
+    shirakaba:
+        unscopedPaths: ['#/src/Admin/#', '#/tests/#']
+        tenantColumns: ['organisation_id']
+```
+
+Tables that no scoped entity maps are covered by `tenantColumns`. Every table that has one of
+these columns in your migrations or `CREATE TABLE` statements is a tenant table: an entity that
+maps it must have a `#[RequiredScope]`, SQL that reads, updates or deletes its rows must compare
+the column (`WHERE id = ? AND organisation_id = ?`), and a query builder chain must call
+`where('organisation_id', ...)` in the same expression. The check sees that the column is
+compared, not with which value, so mapping the table to a scoped entity remains the better fix.
+Keep migrations in the analysed paths, since that is where the tables are found.
+
+A table without the column that references a tenant table through a foreign key, such as tasks
+with `project REFERENCES projects(id)`, belongs to the tenant through its parent. Read it either
+with a join that compares the tenant column, or by its foreign key in a function that checks the
+parent first:
+
+```php
+$app->get('/projects/{id}/tasks', static function (#[Authenticated] Member $member, #[Path] int $id, #[Db] Reader $db): Json {
+    self::requireProject($member, $id, $db); // SELECT id FROM projects WHERE id = ? AND organisation = ?
+    return new Json($db->fetchAll('SELECT title FROM tasks WHERE project = ?', [$id]));
+});
+```
+
+The check follows calls by name (`self::`, `$this->`, functions) from the handler, but not into
+its caller, and it cannot tell which key was checked, so keep the check and the query together.
+
 On PostgreSQL, row-level security adds a second line of defence that also covers raw queries
 ([database](../design/08-database.md)). Set the tenant on the request's connection right after authentication:
 
@@ -424,9 +502,9 @@ final readonly class TenantSetting implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $scope = RequestScope::of($request);
-        $user = $scope->find(User::class);
-        if ($user !== null) {
+        $scope = RequestScope::from($request);
+        $user = $scope->find(\Shirakaba\Auth\Authentication::class)?->principal;
+        if ($user instanceof User) {
             RequestDatabase::setting($this->database, $scope, 'app.organization_id', $user->organizationId);
         }
 
@@ -435,7 +513,8 @@ final readonly class TenantSetting implements MiddlewareInterface
 }
 ```
 
-The setting applies to every statement of the request, is set again after a rollback, and is
+The setting applies on both the primary and the read replica, partitions cached results,
+is set again after a rollback, and is
 cleared before the connection serves another request. RLS binds only roles that do not own
 the table (or tables with `FORCE ROW LEVEL SECURITY`) and are not superusers, so connect as
 an application role; a pooler in transaction mode (PgBouncer) breaks session settings.
@@ -451,7 +530,7 @@ $cache = new QueryCache($psr16, 'shop');   // application-scoped; the namespace 
 
 $countries = $cache->fetchInto(Country::class, Select::from('countries')->orderBy('name'), $reader, ttl: 3600);
 $cache->execute(Update::table('countries')->set(['name' => $name])->where('code', '=', $code), $writer);
-$cache->invalidate($writer, 'pricing');   // a custom tag
+$cache->invalidate(['pricing'], $writer);   // a custom tag
 ```
 
 Writes through `execute()` and `invalidate()` retire tags after the transaction commits;
@@ -531,7 +610,11 @@ express (GIN on MySQL, operator classes outside PostgreSQL) fails when the migra
 Searches whose pattern is too short for trigrams still scan; bound them with `withTimeout()`.
 
 After migrating, `SchemaCheck::entities([Task::class, ...], $reader)` lists entity
-properties whose columns are missing or nullable when the property is not, for a CI step.
+properties whose columns are missing, nullable when the property is not, or of a type that
+cannot hold the property (a string over INTEGER, an int over text). Types are compared by family,
+so an int over BIGINT passes. Register it as a `verify` check
+([verification](20-verification.md)); SQLite accepts any value in any column, so nothing else
+catches such a mismatch there.
 
 ```sh
 vendor/bin/shirakaba-migrate lint --config=migrations.php            # risky changes in pending migrations
@@ -560,7 +643,7 @@ $database = new Database(static fn (): PDO => PDO::connect($dsn, $user, $passwor
 
 $lease = $database->lease();                    // borrow a pooled connection
 try {
-    $notes = Entities::query(Note::class)->where('done', '=', false)->fetch($lease->connection->reader());
+    $notes = Entities::query(Note::class)->where('done', '=', false)->fetchAll($lease->connection->reader());
 } finally {
     $lease->release();                          // roll back what is open, reset, return to the pool
 }
@@ -571,4 +654,4 @@ try {
 attributes); the bridge passes one that reports them to the request's observers.
 `#[Json]` columns holding arrays need nothing more; columns holding a DTO need
 `shirakaba/json`. The commands (`EntityCommands`, `MigrationCommands`, `shirakaba-migrate`)
-and the 404/409 answers for entity errors come with the bridge.
+and the 404/409 answers for entity errors (`EntityFailures`) come with `shirakaba/orm-bridge`.

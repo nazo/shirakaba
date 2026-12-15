@@ -23,3 +23,7 @@ feature are in the [design documents](../design/README.md); a complete applicati
 17. [Rate limits](17-rate-limits.md)
 18. [Sending mail](18-sending-mail.md)
 19. [HTML pages](19-html-pages.md)
+20. [Verification and API discovery](20-verification.md)
+
+Examples that omit implementation with `{ ... }` or `=> ...` are pseudocode.
+A trailing `(...)` on a method can be PHP first-class callable syntax.

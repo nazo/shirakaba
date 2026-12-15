@@ -5,3 +5,4 @@
 /packages/*/composer.lock
 CLAUDE.local.md
 /.infection/
+/tools/quint/node_modules/

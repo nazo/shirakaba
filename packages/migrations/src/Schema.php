@@ -86,6 +86,7 @@ final class Schema
 
     /**
      * Any other statement, for example data changes or dialect-specific DDL.
+     * @param literal-string $statement
      */
     public function sql(string $statement): void
     {

@@ -41,7 +41,7 @@ final readonly class Provide implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $scope = RequestScope::of($request);
+        $scope = RequestScope::from($request);
         foreach ($this->services as $type => $service) {
             $scope->set($service, $type);
         }

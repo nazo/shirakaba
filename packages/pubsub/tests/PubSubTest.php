@@ -51,17 +51,17 @@ final class PubSubTest extends TestCase
             $other = $pubsub->subscribe($scope, 'other');
 
             $db->transaction(static function (Writer $db) use ($pubsub, $notes): void {
-                $pubsub->publish($db, 'notes', 'n1');
+                $pubsub->publish('notes', 'n1', $db);
                 self::assertNull($notes->next(), 'Nothing is delivered before commit.');
             });
             try {
                 $db->transaction(static function (Writer $db) use ($pubsub): void {
-                    $pubsub->publish($db, 'notes', 'rolled back');
+                    $pubsub->publish('notes', 'rolled back', $db);
                     throw new \RuntimeException('abort');
                 });
             } catch (\RuntimeException) {
             }
-            $pubsub->publish($db, 'mentions', 'm1');
+            $pubsub->publish('mentions', 'm1', $db);
 
             self::assertEquals(new Message('notes', 'n1'), $notes->next());
             self::assertEquals(new Message('mentions', 'm1'), $notes->next());
@@ -80,7 +80,7 @@ final class PubSubTest extends TestCase
         $cancellation = new Cancellation();
         self::inScope(static function (RequestScope $scope) use ($pubsub, $db, $cancellation): void {
             $subscription = $pubsub->subscribe($scope, 'notes');
-            $pubsub->publish($db, 'notes', 'n1');
+            $pubsub->publish('notes', 'n1', $db);
             $seen = [];
             foreach ($subscription->messages(0.0) as $message) {
                 $seen[] = $message?->payload;
@@ -100,7 +100,7 @@ final class PubSubTest extends TestCase
         $clock = new \Shirakaba\Time\FrozenClock('2026-11-12T00:00:00Z');
         self::inScope(static function (RequestScope $scope) use ($pubsub, $db, $clock): void {
             $subscription = $pubsub->subscribe($scope, 'notes');
-            $pubsub->publish($db, 'notes', 'n1');
+            $pubsub->publish('notes', 'n1', $db);
             $seen = [];
             foreach ($subscription->messages(15.0, new \DateTimeImmutable('2026-11-12T00:05:00Z'), $clock) as $message) {
                 $seen[] = $message?->payload;
@@ -115,7 +115,7 @@ final class PubSubTest extends TestCase
     public function testRejectsChannelNamesThatAreNotIdentifiers(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new InMemoryPubSub()->publish(self::writer(), 'notes; DROP TABLE x', '');
+        new InMemoryPubSub()->publish('notes; DROP TABLE x', '', self::writer());
     }
 
     public function testPostgresDeliversAtCommitThroughListenAndNotify(): void
@@ -132,10 +132,10 @@ final class PubSubTest extends TestCase
             $before = RequestDatabase::connection($database, $scope)->statistics()[0];
 
             $publisher->transaction(static function (Writer $db) use ($pubsub, $subscription): void {
-                $pubsub->publish($db, 'shirakaba_notes', '{"id":1}');
+                $pubsub->publish('shirakaba_notes', '{"id":1}', $db);
                 self::assertNull($subscription->next(0.2), 'PostgreSQL holds the notification until commit.');
             });
-            $pubsub->publish($publisher, 'Mixed_Case', 'case kept');
+            $pubsub->publish('Mixed_Case', 'case kept', $publisher);
 
             self::assertEquals(new Message('shirakaba_notes', '{"id":1}'), $subscription->next(2.0));
             self::assertEquals(new Message('Mixed_Case', 'case kept'), $subscription->next(2.0));
@@ -147,7 +147,7 @@ final class PubSubTest extends TestCase
         // fresh scope on a fresh connection starts with no subscriptions.
         self::inScope(static function (RequestScope $scope) use ($pubsub, $publisher): void {
             $subscription = $pubsub->subscribe($scope, 'shirakaba_other');
-            $pubsub->publish($publisher, 'shirakaba_notes', 'unheard');
+            $pubsub->publish('shirakaba_notes', 'unheard', $publisher);
             self::assertNull($subscription->next(0.2));
         });
     }

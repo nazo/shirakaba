@@ -26,6 +26,11 @@ use Throwable;
 final class Connection
 {
     private int $depth = 0;
+
+    /** @var list<int> the open transactions, outermost first, for Transaction to check */
+    private array $frames = [];
+
+    private int $nextFrame = 0;
     private bool $released = false;
 
     /**
@@ -42,7 +47,7 @@ final class Connection
     private ?array $appliedSettings = [];
     private int $statements = 0;
 
-    /** @var list<\Closure(): void> callbacks waiting for the outermost commit */
+    /** @var list<\Closure(): mixed> callbacks waiting for the outermost commit; their results are ignored */
     private array $afterCommit = [];
     private float $seconds = 0.0;
 
@@ -57,6 +62,7 @@ final class Connection
         public readonly Dialect $dialect,
         private readonly ?EventSink $events = null,
         private readonly bool $leased = false,
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
     ) {}
 
     /**
@@ -67,6 +73,15 @@ final class Connection
     public function statistics(): array
     {
         return [$this->statements, $this->seconds];
+    }
+
+    /** A stable partition for results subject to session policies. */
+    public function settingsHash(): string
+    {
+        $settings = $this->settings;
+        ksort($settings);
+
+        return hash('sha256', serialize($settings));
     }
 
     public function reader(): Reader
@@ -233,7 +248,7 @@ final class Connection
      */
     private function execute(string $sql, array $parameters): PDOStatement
     {
-        $started = hrtime(true);
+        $started = $this->monotonic->nanoseconds();
         try {
             return $this->guard(function () use ($sql, $parameters): PDOStatement {
                 $statement = $this->pdo->prepare($sql);
@@ -248,7 +263,7 @@ final class Connection
                 return $statement;
             });
         } finally {
-            $seconds = (hrtime(true) - $started) / 1e9;
+            $seconds = ($this->monotonic->nanoseconds() - $started) / 1e9;
             $this->statements++;
             $this->seconds += $seconds;
             $this->events?->record(new StatementExecuted($sql, $seconds, $this->dialect->name()));
@@ -257,20 +272,24 @@ final class Connection
 
     /**
      * @template T
-     * @param \Closure(Writer): T $work
+     * @param \Closure(Transaction): T $work
      * @return T
      * @internal
      * @phpstan-impure io.db
      */
-    public function transaction(\Closure $work, Writer $writer): mixed
+    public function transaction(\Closure $work, Transaction $writer): mixed
     {
         $savepoint = $this->depth === 0 ? null : 'shirakaba_' . $this->depth;
         $pending = count($this->afterCommit);
         $this->guard(fn () => $savepoint === null ? $this->pdo->beginTransaction() : $this->pdo->exec('SAVEPOINT ' . $savepoint));
         $this->depth++;
+        $this->frames[] = $frame = ++$this->nextFrame;
+        $writer->bind($frame);
+        $this->record(new TransactionBoundary('begin', $this->depth));
         try {
             $result = $work($writer);
         } catch (Throwable $e) {
+            $this->frames = array_slice($this->frames, 0, -1);
             $this->depth--;
             // Callbacks registered by the rolled-back work are dropped with it.
             $this->afterCommit = array_slice($this->afterCommit, 0, $pending);
@@ -278,22 +297,40 @@ final class Connection
             // A rollback undoes a SET made inside the transaction on PostgreSQL.
             $this->limit = null;
             $this->appliedSettings = null;
+            $this->record(new TransactionBoundary('rollback', $this->depth + 1));
 
             throw $e;
         }
+        $this->frames = array_slice($this->frames, 0, -1);
         $this->depth--;
         try {
             $this->guard(fn () => $savepoint === null ? $this->pdo->commit() : $this->pdo->exec('RELEASE SAVEPOINT ' . $savepoint));
         } catch (Throwable $e) {
             $this->afterCommit = array_slice($this->afterCommit, 0, $pending);
+            // A commit that fails rolls back on the server, which undoes a SET made inside the
+            // transaction just as a rollback does.
+            $this->limit = null;
+            $this->appliedSettings = null;
 
             throw $e;
         }
+        $this->record(new TransactionBoundary('commit', $this->depth + 1));
         if ($savepoint === null) {
             $callbacks = $this->afterCommit;
             $this->afterCommit = [];
+            // Each callback is its own effect of the commit: one that fails (a queue that is
+            // down) must not keep the others (a mail) from running. The first failure is
+            // rethrown once all have run.
+            $failure = null;
             foreach ($callbacks as $callback) {
-                $callback();
+                try {
+                    $callback();
+                } catch (Throwable $e) {
+                    $failure ??= $e;
+                }
+            }
+            if ($failure !== null) {
+                throw $failure;
             }
         }
 
@@ -306,11 +343,22 @@ final class Connection
     }
 
     /**
+     * Whether the transaction numbered $frame is still open.
+     *
+     * @internal
+     */
+    public function isOpen(int $frame): bool
+    {
+        return in_array($frame, $this->frames, true);
+    }
+
+    /**
      * Runs $callback once the outermost transaction commits, or at once outside a
      * transaction. A rollback discards it, so work that must follow committed data (cache
-     * invalidation, messages) never follows data that was rolled back.
+     * invalidation, messages) never follows data that was rolled back. After a commit every
+     * callback runs even when an earlier one throws; transaction() then throws the first failure.
      *
-     * @param \Closure(): void $callback
+     * @param \Closure(): mixed $callback
      */
     public function afterCommit(\Closure $callback): void
     {
@@ -340,8 +388,10 @@ final class Connection
     {
         if ($this->pdo->inTransaction()) {
             $this->pdo->rollBack();
+            $this->record(new TransactionBoundary('rollback', 1));
         }
         $this->depth = 0;
+        $this->frames = [];
         $this->afterCommit = [];
         $this->released = $this->leased;
     }

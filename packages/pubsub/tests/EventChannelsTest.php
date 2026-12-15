@@ -61,7 +61,7 @@ final class EventChannelsTest extends TestCase
         );
         $db = self::writer();
 
-        $events->publish($db, [new BoardUserChannel('b1', 1), new BoardUserChannel('b1', 2)], new CardAdded(1, new Card('c', 'x')));
+        $events->publish([new BoardUserChannel('b1', 1), new BoardUserChannel('b1', 2)], new CardAdded(1, new Card('c', 'x')), $db);
 
         self::assertCount(1, $client->sent);
         $body = (string) $client->sent[0]->getBody();
@@ -78,7 +78,7 @@ final class EventChannelsTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('does not declare an event of class ' . PhaseChanged::class);
-        $events->publish($db, new BoardUserChannel('b1', 1), new PhaseChanged(2, 'write'));
+        $events->publish(new BoardUserChannel('b1', 1), new PhaseChanged(2, 'write'), $db);
     }
 
     public function testTokensNameTheSameTopics(): void

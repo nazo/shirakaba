@@ -1,6 +1,6 @@
 # Getting started
 
-Shirakaba needs PHP 8.5. The packages are not on Packagist yet, so add the Shirakaba
+Shirakaba needs PHP 8.5. The packages are not on Packagist, so add the Shirakaba
 repository to the application's `composer.json` first ([principles](../design/01-principles.md)):
 
 ```json
@@ -24,7 +24,7 @@ use Shirakaba\Core\Extraction\Path;
 use Shirakaba\Core\Http\Text;
 
 $app = new AppBuilder();
-$app->get('/hello/{name}', static fn (#[Path] string $name): Text => new Text('Hello, ' . $name));
+$app->get('/hello/{name}', static fn (#[Path] string $name): Text => new Text('Hello, ' . $name))->public();
 
 return $app;
 ```

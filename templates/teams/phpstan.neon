@@ -1,0 +1,17 @@
+includes:
+    - vendor/shirakaba/phpstan/extension.neon
+parameters:
+    level: max
+    paths: [src, tests, public, bin/app]
+    shirakaba:
+        longRunningPaths: ['#/src/#']
+        clockPaths: ['#/src/#']
+        reportQueriesInLoops: true
+        # Setup creates the tables, including those of scoped entities, with SQL.
+        unscopedPaths: ['#/src/Setup\.php$#']
+        # Tables with this column belong to an organisation and must be filtered on it.
+        tenantColumns: ['organisation']
+        # Application code uses the framework instead of getenv(), superglobals, header() or PDO;
+        # Wiring builds the services.
+        applicationPaths: ['#/src/#']
+        wiringPaths: ['#/src/Wiring\.php$#']

@@ -17,22 +17,30 @@ final readonly class ObservedMailer implements Mailer
     public function __construct(
         private Mailer $mailer,
         private RequestScope $scope,
+        private readonly \Shirakaba\Time\MonotonicClock $monotonic = new \Shirakaba\Time\SystemMonotonicClock(),
     ) {}
 
+    /** @phpstan-impure io.network, nondeterministic.time */
     public function send(Email $email): SentEmail
     {
-        $started = hrtime(true);
+        $started = $this->monotonic->nanoseconds();
         $transport = new \ReflectionClass($this->mailer)->getShortName();
         try {
             $sent = $this->mailer->send($email);
         } catch (MailError $e) {
             $this->scope->record(
-                new EmailSent($transport, count($email->recipients()), 0, (hrtime(true) - $started) / 1e9, $e->retryable ? 'temporary' : 'permanent'),
+                new EmailSent(
+                    $transport,
+                    count($email->recipients()),
+                    0,
+                    ($this->monotonic->nanoseconds() - $started) / 1e9,
+                    $e->retryable ? 'temporary' : 'permanent',
+                ),
             );
 
             throw $e;
         }
-        $this->scope->record(new EmailSent($transport, count($email->recipients()), $sent->size, (hrtime(true) - $started) / 1e9));
+        $this->scope->record(new EmailSent($transport, count($email->recipients()), $sent->size, ($this->monotonic->nanoseconds() - $started) / 1e9));
 
         return $sent;
     }

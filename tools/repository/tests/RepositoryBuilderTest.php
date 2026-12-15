@@ -66,6 +66,18 @@ final class RepositoryBuilderTest extends TestCase
         self::assertStringContainsString('acme/core', (string) file_get_contents($this->dir . '/out/index.html'));
     }
 
+    public function testProjectTemplatesShipWithTheirApplicationFiles(): void
+    {
+        $this->package('core', ['name' => 'acme/core']);
+        $this->file('templates/teams/composer.json', '{"name":"acme/teams","type":"project"}');
+        $this->file('templates/teams/bin/app', '<?php');
+        $this->commit('Add a project template');
+        $this->build('main');
+        $project = $this->entry('acme/teams', 'dev-main');
+        self::assertSame('project', $project['type'] ?? null);
+        self::assertContains('bin/app', $this->entries($this->archive($this->dist($project)['url'])));
+    }
+
     public function testRebuildingGivesTheSameArchives(): void
     {
         $this->package('core', ['name' => 'acme/core']);

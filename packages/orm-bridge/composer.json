@@ -1,0 +1,38 @@
+{
+    "name": "shirakaba/orm-bridge",
+    "description": "Connects shirakaba/orm and shirakaba/migrations to the framework: 404 and 409 for entity errors, the entity commands, the migration commands and shirakaba-migrate.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "shirakaba/console": "^0.1",
+        "shirakaba/core": "^0.1",
+        "shirakaba/migrations": "^0.1",
+        "shirakaba/orm": "^0.1",
+        "shirakaba/time": "^0.1",
+        "psr/clock": "^1.0"
+    },
+    "require-dev": {
+        "shirakaba/database": "^0.1",
+        "shirakaba/database-bridge": "^0.1",
+        "phpunit/phpunit": "^13.4"
+    },
+    "bin": [
+        "bin/shirakaba-migrate"
+    ],
+    "autoload": {
+        "psr-4": {
+            "Shirakaba\\OrmBridge\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Shirakaba\\OrmBridge\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
+    }
+}

@@ -42,8 +42,8 @@ final class StatementLogTest extends TestCase
                 }
 
                 return new Text('ok');
-            });
-            $app->get('/batched', static fn (#[Db] Reader $db): Text => new Text((string) count($db->fetchAll('SELECT id, body FROM notes'))));
+            })->public();
+            $app->get('/batched', static fn (#[Db] Reader $db): Text => new Text((string) count($db->fetchAll('SELECT id, body FROM notes'))))->public();
             $client = new TestClient($app->build());
 
             $client->get('/n-plus-one');

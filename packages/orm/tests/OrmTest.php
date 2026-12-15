@@ -107,7 +107,7 @@ final class OrmTest extends TestCase
                 ->where('publishedOn', '=', LocalDate::of(2026, 11, 11))
                 ->count($db),
         );
-        self::assertSame(['php'], Entities::query(Post::class)->first($db)?->meta['tags'] ?? null);
+        self::assertSame(['php'], Entities::query(Post::class)->fetchOne($db)?->meta['tags'] ?? null);
 
         self::assertTrue(Entities::delete($patched, $db));
         try {
@@ -151,7 +151,7 @@ final class OrmTest extends TestCase
         $views = Entities::query(Post::class)
             ->with('author', 'comments.author', 'tags')
             ->orderBy('id')
-            ->into(PostView::class, $db);
+            ->projectAll(PostView::class, $db);
 
         // Posts, comments, join rows, tags, and one statement for post and comment authors.
         self::assertSame(5, self::statements($connection) - $before);
@@ -167,11 +167,11 @@ final class OrmTest extends TestCase
             static fn (Post $post): string => $post->title,
             Entities::query(Post::class)
                 ->whereHas('comments', static fn (EntityQuery $c): EntityQuery => $c->where('approved', '=', true))
-                ->fetch($db),
+                ->fetchAll($db),
         ));
         self::assertSame(
             ['Third'],
-            array_map(static fn (Post $post): string => $post->title, Entities::query(Post::class)->whereDoesntHave('comments')->fetch($db)),
+            array_map(static fn (Post $post): string => $post->title, Entities::query(Post::class)->whereDoesntHave('comments')->fetchAll($db)),
         );
         self::assertSame(
             ['First', 'Second'],
@@ -180,7 +180,7 @@ final class OrmTest extends TestCase
                 Entities::query(Post::class)
                     ->whereHas('tags', static fn (EntityQuery $t): EntityQuery => $t->where('name', '=', 'sql'))
                     ->orderBy('id')
-                    ->fetch($db),
+                    ->fetchAll($db),
             ),
         );
 
@@ -189,7 +189,7 @@ final class OrmTest extends TestCase
             ->withWhere('comments', static fn (EntityQuery $c): EntityQuery => $c->where('approved', '=', true))
             ->withCount('comments', 'tags')
             ->orderBy('id')
-            ->into(\Shirakaba\Orm\Tests\Fixtures\PostSummary::class, $db);
+            ->projectAll(\Shirakaba\Orm\Tests\Fixtures\PostSummary::class, $db);
         self::assertSame(4, self::statements($connection) - $before, 'Posts, filtered comments, and one grouped count per relation.');
         self::assertSame(
             [['First', ['Thanks'], 2, 2], ['Second', [], 1, 1], ['Third', [], 0, 0]],
@@ -206,7 +206,7 @@ final class OrmTest extends TestCase
             ->with('author', 'post.author')
             ->withWhere('post', static fn (EntityQuery $p): EntityQuery => $p->orderBy('id'))
             ->orderBy('id')
-            ->into(\Shirakaba\Orm\Tests\Fixtures\CommentThread::class, $db);
+            ->projectAll(\Shirakaba\Orm\Tests\Fixtures\CommentThread::class, $db);
         self::assertSame(3, self::statements($connection) - $before, 'Comments, posts, and authors of both paths in one statement.');
         self::assertSame(
             [
@@ -221,14 +221,14 @@ final class OrmTest extends TestCase
         Entities::query(Comment::class)
             ->with('author', 'post')
             ->withWhere('author', static fn (EntityQuery $a): EntityQuery => $a->where('name', '=', 'Ada'))
-            ->into(\Shirakaba\Orm\Tests\Fixtures\CommentWithPost::class, $db);
+            ->projectAll(\Shirakaba\Orm\Tests\Fixtures\CommentWithPost::class, $db);
         self::assertSame(3, self::statements($connection) - $before, 'A filtered relation keeps its own statement.');
 
         $before = self::statements($connection);
         $tagged = Entities::query(Post::class)
             ->with('tags', 'comments.post.tags')
             ->orderBy('id')
-            ->into(\Shirakaba\Orm\Tests\Fixtures\TaggedPost::class, $db);
+            ->projectAll(\Shirakaba\Orm\Tests\Fixtures\TaggedPost::class, $db);
         self::assertSame(5, self::statements($connection) - $before, 'Posts, comments, their posts, one join-table read and one tag read for both paths.');
         $firstTagged = $tagged[0] ?? self::fail('No post was read.');
         self::assertSame(['sql', 'php'], array_map(static fn (Tag $tag): string => $tag->name, $firstTagged->tags));
@@ -253,7 +253,7 @@ final class OrmTest extends TestCase
         $author = Entities::insert(new Author('Ada', 'ada@example.com'), $db);
         $post = Entities::insert(new Post(new AuthorId($author->id ?? 0), 'Hello'), $db, new FrozenClock('2026-11-11T00:00:00Z'));
 
-        $view = Entities::into($post, PostTitle::class);
+        $view = Entities::project($post, PostTitle::class);
         self::assertSame([1, 'Hello', PostStatus::Draft, '2026-11-11', 1], [
             $view->id,
             $view->title,
@@ -261,14 +261,14 @@ final class OrmTest extends TestCase
             $view->createdAt->format('Y-m-d'),
             $view->version,
         ]);
-        self::assertEquals([$view], Entities::query(Post::class)->into(PostTitle::class, $db), 'into() needs no relations.');
+        self::assertEquals([$view], Entities::query(Post::class)->projectAll(PostTitle::class, $db), 'into() needs no relations.');
 
-        $card = Entities::query(Post::class)->with('author')->into(PostCard::class, $db)[0] ?? self::fail('No post was read.');
+        $card = Entities::query(Post::class)->with('author')->projectAll(PostCard::class, $db)[0] ?? self::fail('No post was read.');
         self::assertSame(['Hello', 'Ada'], [$card->title, $card->author->name], 'Fields by name and relations combine.');
 
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('requires "id"');
-        Entities::into(new Post(new AuthorId(1), 'Not stored'), PostTitle::class);
+        Entities::project(new Post(new AuthorId(1), 'Not stored'), PostTitle::class);
     }
 
     #[DataProvider('databases')]
@@ -281,15 +281,15 @@ final class OrmTest extends TestCase
         Entities::insertAll([new Post($authorId, 'a'), new Post($authorId, 'b'), new Post($authorId, 'c', PostStatus::Published)], $db, $clock);
         $clock->advance(3600);
 
-        $changed = Entities::query(Post::class)->where('status', '=', PostStatus::Draft)->update(['status' => PostStatus::Published], $db, $clock);
+        $changed = Entities::query(Post::class)->where('status', '=', PostStatus::Draft)->updateAll(['status' => PostStatus::Published], $db, $clock);
 
         self::assertSame(2, $changed);
-        $posts = Entities::query(Post::class)->orderBy('id')->fetch($db);
+        $posts = Entities::query(Post::class)->orderBy('id')->fetchAll($db);
         self::assertSame([2, 2, 1], array_map(static fn (Post $post): int => $post->version, $posts), 'Versions increase, so stale copies are detected.');
         self::assertSame(['01:00', '01:00', '00:00'], array_map(static fn (Post $post): string => $post->updatedAt?->format('H:i') ?? '-', $posts));
 
-        self::assertSame(1, Entities::query(Post::class)->where('title', '=', 'a')->delete($db));
-        self::assertSame(['b', 'c'], array_map(static fn (Post $post): string => $post->title, Entities::query(Post::class)->orderBy('id')->fetch($db)));
+        self::assertSame(1, Entities::query(Post::class)->where('title', '=', 'a')->deleteAll($db));
+        self::assertSame(['b', 'c'], array_map(static fn (Post $post): string => $post->title, Entities::query(Post::class)->orderBy('id')->fetchAll($db)));
     }
 
     public function testInsertedEntitiesKeepTheirClockTimestamps(): void

@@ -12,5 +12,6 @@ final readonly class RequestOptions
     public function __construct(
         public Cancellation $cancellation = new Cancellation(),
         public ?Deadline $deadline = null,
+        public bool $worker = false,
     ) {}
 }

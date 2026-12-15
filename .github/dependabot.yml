@@ -19,3 +19,11 @@ updates:
     versioning-strategy: lockfile-only
     cooldown:
       default-days: 5
+
+  # Quint, which checks and samples the specifications (tools/quint/package.json).
+  - package-ecosystem: npm
+    directory: /tools/quint
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5

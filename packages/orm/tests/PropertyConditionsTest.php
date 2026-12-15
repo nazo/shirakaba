@@ -63,24 +63,24 @@ final class PropertyConditionsTest extends TestCase
                         ->where('status', '=', PostStatus::Published),
                 ))
             ->orderBy('id')
-            ->fetch($db);
+            ->fetchAll($db);
         self::assertSame(['Ada draft', 'Bob published', 'Cy published'], self::titles($timeline));
 
         // The group is joined with AND to the rest of the query.
         $published = Entities::query(Post::class)
             ->where('status', '=', PostStatus::Published)
             ->whereGroup(static fn (PropertyConditions $c): PropertyConditions => $c->where('authorId', '=', $ada)->orWhere('authorId', '=', $bob))
-            ->fetch($db);
+            ->fetchAll($db);
         self::assertSame(['Bob published'], self::titles($published));
 
         // Negated lists, of values and of a subquery.
-        self::assertSame(['Bob published'], self::titles(Entities::query(Post::class)->whereNotIn('authorId', [$ada, $cy])->fetch($db)));
+        self::assertSame(['Bob published'], self::titles(Entities::query(Post::class)->whereNotIn('authorId', [$ada, $cy])->fetchAll($db)));
         $cyOnly = \Shirakaba\Query\Select::from('orm_authors')->columns('id')->where('name', '=', 'Cy');
         self::assertSame(
             ['Ada draft', 'Bob published'],
-            self::titles(Entities::query(Post::class)->whereNotIn('authorId', $cyOnly)->orderBy('id')->fetch($db)),
+            self::titles(Entities::query(Post::class)->whereNotIn('authorId', $cyOnly)->orderBy('id')->fetchAll($db)),
         );
-        self::assertCount(4, Entities::query(Post::class)->whereNotIn('authorId', [])->fetch($db));
+        self::assertCount(4, Entities::query(Post::class)->whereNotIn('authorId', [])->fetchAll($db));
         self::assertSame(
             ['Ada draft', 'Bob published', 'Cy published'],
             self::titles(
@@ -91,7 +91,7 @@ final class PropertyConditionsTest extends TestCase
                         PostStatus::Published,
                     )->orWhereNotIn('authorId', [$cy]))
                     ->orderBy('id')
-                    ->fetch($db),
+                    ->fetchAll($db),
             ),
         );
 

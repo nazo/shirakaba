@@ -18,7 +18,7 @@ final readonly class ClientAddress
     /**
      * The address recorded by TrustedProxies, or REMOTE_ADDR when the middleware did not run.
      */
-    public static function of(ServerRequestInterface $request): ?string
+    public static function from(ServerRequestInterface $request): ?string
     {
         $recorded = $request->getAttribute(self::class);
         if ($recorded instanceof self) {

@@ -20,5 +20,6 @@ work as they do.
 | [Real-time events](11-real-time-events.md) | typed Server-Sent Events, publish/subscribe, Mercure, typed hub channels |
 | [Mail and templates](12-mail-and-templates.md) | the template engine, HTML pages and contextual escaping, the mailer, sending through the queue |
 | [Static analysis and coding agents](13-static-analysis-and-agents.md) | PHPStan rules, effects and Steins, documentation for coding agents |
+| [API naming](14-api-naming.md) | Public API checklist and migration |
 
 A change to the design updates the relevant document in the same commit as the code.

@@ -56,7 +56,7 @@ final class ProjectionSourcesTest extends TestCase
             ->with('author')
             ->withCount('comments')
             ->orderBy('id')
-            ->into(PostDigest::class, $db, static function (array $posts) use (&$batches): array {
+            ->projectAll(PostDigest::class, $db, static function (array $posts) use (&$batches): array {
                 $batches++;
 
                 return array_map(
@@ -71,7 +71,7 @@ final class ProjectionSourcesTest extends TestCase
             array_map(static fn (PostDigest $d): array => [$d->headline, $d->writer->name, $d->comments, $d->words, $d->starred], $digests),
         );
 
-        self::assertEquals(new PostScore('Hello world', 3), Entities::into($first, PostScore::class, ['score' => 3]));
+        self::assertEquals(new PostScore('Hello world', 3), Entities::project($first, PostScore::class, ['score' => 3]));
     }
 
     #[DataProvider('databases')]
@@ -85,7 +85,7 @@ final class ProjectionSourcesTest extends TestCase
         $calls = 0;
         $views = Entities::query(Post::class)
             ->with('comments')
-            ->into(ScoredPost::class, $db, static function (array $posts, array $related) use (&$calls): array {
+            ->projectAll(ScoredPost::class, $db, static function (array $posts, array $related) use (&$calls): array {
                 $calls++;
                 self::assertContainsOnlyInstancesOf(Post::class, $posts);
                 self::assertContainsOnlyInstancesOf(Comment::class, $related);
@@ -108,7 +108,7 @@ final class ProjectionSourcesTest extends TestCase
         $this->expectExceptionMessage('have no #[Computed] parameter $likes');
         Entities::query(Post::class)
             ->with('comments')
-            ->into(ScoredPost::class, $db, static fn (array $posts): array => [['likes' => 1]]);
+            ->projectAll(ScoredPost::class, $db, static fn (array $posts): array => [['likes' => 1]]);
     }
 
     public function testComputedValuesMustMatchTheParameters(): void
@@ -116,7 +116,7 @@ final class ProjectionSourcesTest extends TestCase
         $post = new Post(new AuthorId(1), 'Hello', id: 1);
 
         try {
-            Entities::into($post, PostScore::class);
+            Entities::project($post, PostScore::class);
             self::fail('A computed parameter without a default needs a value.');
         } catch (MappingError $e) {
             self::assertStringContainsString('needs a value for the #[Computed] parameter $score', $e->getMessage());
@@ -124,7 +124,7 @@ final class ProjectionSourcesTest extends TestCase
 
         $this->expectException(MappingError::class);
         $this->expectExceptionMessage('has no #[Computed] parameter $name');
-        Entities::into($post, PostScore::class, ['score' => 1, 'name' => 'other']);
+        Entities::project($post, PostScore::class, ['score' => 1, 'name' => 'other']);
     }
 
     public function testFromMustNameASource(): void

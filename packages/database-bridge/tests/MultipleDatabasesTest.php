@@ -85,8 +85,8 @@ final class MultipleDatabasesTest extends TestCase
         $app->get(
             '/both',
             static fn (#[Db] Reader $main, #[Db('analytics')] Reader $analytics): Text => new Text(self::label($main) . ' ' . self::label($analytics)),
-        );
-        $app->get('/unknown', static fn (#[Db('missing')] Reader $db): Text => new Text(self::label($db)));
+        )->public();
+        $app->get('/unknown', static fn (#[Db('missing')] Reader $db): Text => new Text(self::label($db)))->public();
         $client = new TestClient($app->build());
 
         self::assertSame('main analytics', (string) $client->get('/both')->getBody());
@@ -99,14 +99,64 @@ final class MultipleDatabasesTest extends TestCase
         $primary = $this->database('new', replica: $this->database('old'));
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($primary));
-        $app->get('/read', static fn (#[Db] Reader $db): Text => new Text(self::label($db)));
-        $app->get('/current', static fn (#[Db(primary: true)] Reader $db): Text => new Text(self::label($db)));
-        $app->post('/write', static fn (#[Db] Reader $db, #[Db] Writer $writer): Text => new Text(self::label($db) . ' ' . self::label($writer)));
+        $app->get('/read', static fn (#[Db] Reader $db): Text => new Text(self::label($db)))->public();
+        $app->get('/current', static fn (#[Db(primary: true)] Reader $db): Text => new Text(self::label($db)))->public();
+        $app->post('/write', static fn (#[Db] Reader $db, #[Db] Writer $writer): Text => new Text(self::label($db) . ' ' . self::label($writer)))->public();
         $client = new TestClient($app->build());
 
         self::assertSame('old', (string) $client->get('/read')->getBody());
         self::assertSame('new', (string) $client->get('/current')->getBody());
         self::assertSame('new new', (string) $client->post('/write')->getBody(), 'Other methods read from the primary.');
+    }
+
+    public function testWorkerRequiresReusableLeases(): void
+    {
+        $app = new AppBuilder();
+        $app->middleware(new DatabaseMiddleware($this->database('main')));
+        $app->get('/', static fn (#[Db] Reader $db): Text => new Text(self::label($db)))->public();
+        $request = new \Shirakaba\Http\Message\HttpFactory()->createServerRequest('GET', 'https://example.org/');
+        $response = $app->build()->handleWith($request, new \Shirakaba\Core\Scope\RequestOptions(worker: true));
+
+        self::assertSame(500, $response->getStatusCode());
+    }
+
+    public function testWorkerChecksEachLeaseBeforeConnecting(): void
+    {
+        $replica = new Database(static fn (): PDO => self::fail('The replica must be rejected before connecting.'));
+        $primary = new Database(static fn (): PDO => PDO::connect('sqlite::memory:'), reuse: true, replica: $replica);
+        $app = new AppBuilder();
+        $app->get('/', static function (RequestScope $scope) use ($primary): Text {
+            RequestDatabase::reader($primary, $scope);
+            try {
+                RequestDatabase::replicaReader($primary, $scope);
+            } catch (\LogicException $error) {
+                return new Text($error->getMessage());
+            }
+
+            return new Text('unexpected lease');
+        })->public();
+        $request = new \Shirakaba\Http\Message\HttpFactory()->createServerRequest('GET', 'https://example.org/');
+        $response = $app->build()->handleWith($request, new \Shirakaba\Core\Scope\RequestOptions(worker: true));
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('Worker runtimes require Database(reuse: true).', (string) $response->getBody());
+    }
+
+    public function testSettingsFollowTheReplicaAndPrimary(): void
+    {
+        $replica = \Shirakaba\Database\Testing\TestDatabases::available()['pgsql'][0] ?? null;
+        if ($replica === null) {
+            self::markTestSkipped('Needs PostgreSQL.');
+        }
+        $primary = new Database(static fn (): PDO => $replica->connect()->pdo, replica: $replica);
+        $error = ScopedWork::run([], 'TEST', 'settings', new Cancellation(), static function (RequestScope $scope) use ($primary): void {
+            $reader = RequestDatabase::replicaReader($primary, $scope);
+            foreach (['one', 'two', null] as $value) {
+                RequestDatabase::setting($primary, $scope, 'app.tenant', $value);
+                self::assertSame($value ?? '', $reader->fetchValue("SELECT current_setting('app.tenant')"));
+                self::assertSame($value ?? '', RequestDatabase::reader($primary, $scope)->fetchValue("SELECT current_setting('app.tenant')"));
+            }
+        });
+        self::assertNull($error);
     }
 
     public function testARequestReadsItsOwnWrites(): void

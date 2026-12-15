@@ -52,6 +52,8 @@ jobs:
       SHIRAKABA_TEST_PGSQL_PASSWORD: shirakaba
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.5'
@@ -98,6 +100,24 @@ jobs:
           done
           exit 1
       - run: composer check
+      - run: python3 -B tools/evals/test_runner.py
+      - run: python3 -B tools/evals/teams.py
+      - name: Compare Teams verification conditions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            echo "::notice::Initial push has no comparison commit"
+          else
+            git rev-parse --verify "$BASE^{commit}"
+            if git cat-file -e "$BASE:templates/teams/tools/compare.php"; then
+              git show "$BASE:templates/teams/tools/compare.php" > "$RUNNER_TEMP/compare.php"
+              php "$RUNNER_TEMP/compare.php" "$BASE" HEAD templates/teams
+            else
+              php templates/teams/tools/compare.php "$BASE" HEAD templates/teams
+            fi
+          fi
+      - run: COMPOSER_PROCESS_TIMEOUT=1200 composer evals:reference -- --variant=both --controls
 
   standalone:
     name: Standalone packages
@@ -163,8 +183,77 @@ jobs:
           -e SHIRAKABA_TEST_PGSQL_USER=postgres -e SHIRAKABA_TEST_PGSQL_PASSWORD=shirakaba
           shirakaba-swoole
           php -d memory_limit=1G -d zend.assertions=1 -d allow_url_fopen=0 vendor/bin/phpunit -c phpunit.dist.xml
-          --do-not-record-test-run-history
+          --do-not-record-test-run-history --cache-directory /tmp/phpunit
           tests/conformance packages/runtime-swoole/tests packages/database/tests packages/pubsub/tests packages/queue/tests
+
+  offline:
+    name: Offline measurements
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          coverage: none
+          extensions: pdo_sqlite
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: composer install -d tools/evals/comparison/laravel --no-interaction --no-progress --no-plugins --no-scripts
+      - run: composer install -d tools/evals/comparison/symfony --no-interaction --no-progress --no-plugins --no-scripts
+      # docs/roadmap.md: while no model runs the tasks, these measurements decide. The correct
+      # applications must pass and every earliest stage must match the record; a change that
+      # moves one updates docs/research/evals/baseline-defects.json in the same commit.
+      - run: python3 -B tools/evals/comparison/run.py --compare docs/research/evals/baseline-defects.json > offline.json
+      - run: python3 -B tools/evals/teams_defects.py --compare docs/research/evals/teams-defects.json > teams-defects.json
+      # Timings depend on the runner; this keeps the recorder working.
+      - run: python3 -B tools/evals/complexity.py --runs=1 > complexity.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-measurements
+          path: |
+            offline.json
+            teams-defects.json
+            complexity.json
+          if-no-files-found: ignore
+
+  specifications:
+    name: Specifications
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: npm ci --prefix tools/quint --no-audit --no-fund
+      # Quint fetches its evaluator from the GitHub API without a token, which shared runners
+      # exhaust; fetch it with the workflow's token instead.
+      - run: sh tools/quint/evaluator.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Type check, then simulate the models against their invariants.
+      - run: composer spec:check
+      # The traces QueueModelTest replays must be the ones the model generates.
+      - run: composer spec:traces && git diff --exit-code -- tests/conformance/traces
+
+  bounded-verification:
+    name: Bounded verification (non-blocking)
+    runs-on: ubuntu-latest
+    # docs/research/2026-12-formal-methods.md §5: Apalache starts as a non-blocking check, like Steins.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - run: npm ci --prefix tools/quint --no-audit --no-fund
+      # Apalache 0.62 needs Java 21, which the runner image provides beside its default Java.
+      - run: PATH="$JAVA_HOME_21_X64/bin:$PATH" composer spec:verify
 
   steins:
     name: Steins (non-blocking)

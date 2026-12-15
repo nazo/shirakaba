@@ -41,6 +41,7 @@ final readonly class MercureTokens
         private int $lifetime = 3600,
         private ClockInterface $clock = new SystemClock(),
         private string $clientId = 'shirakaba',
+        private readonly \Random\Randomizer $random = new \Random\Randomizer(),
     ) {
         if (strlen($secret) < 32) {
             throw new InvalidArgumentException('A Mercure HS256 secret must be at least 32 bytes.');
@@ -120,7 +121,7 @@ final readonly class MercureTokens
             'client_id' => $this->clientId,
             'iat' => $now,
             'exp' => $now + $this->lifetime,
-            'jti' => bin2hex(random_bytes(16)),
+            'jti' => bin2hex($this->random->getBytes(16)),
             'authorization_details' => [[
                 'type' => self::DETAIL_TYPE,
                 'actions' => [$action],

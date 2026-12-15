@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+use Shirakaba\Database\Reader;
+use Shirakaba\Database\Writer;
+use Shirakaba\Migrations\Blueprint;
+use Shirakaba\Migrations\Column;
+use Shirakaba\Migrations\Schema;
+use Shirakaba\Query\Sql;
+use Shirakaba\Session\CsrfProtection;
+use Shirakaba\Session\SessionMiddleware;
+use Shirakaba\Session\SessionStore;
+
+function contracts(SessionStore $store, Reader $reader, Writer $writer, Schema $schema, Blueprint $table, Column $column, string $input): void
+{
+    new SessionMiddleware($store, new CsrfProtection([]));
+    new SessionMiddleware($store, CsrfProtection::none('Verified at the gateway'));
+    new SessionMiddleware($store); // arguments.count
+
+    $reader->fetchAll('SELECT ?', [$input]);
+    $reader->fetchOne('SELECT ?', [$input]);
+    $reader->fetchValue('SELECT ?', [$input]);
+    $reader->iterate('SELECT ?', [$input]);
+    $writer->execute('DELETE FROM notes WHERE id = ?', [$input]);
+    Sql::raw('title = ?', [$input]);
+    $schema->sql('DROP TABLE notes');
+    $table->expressionIndex('idx', 'lower(title)');
+    $table->custom('title', ['mysql' => 'TEXT', 'pgsql' => 'TEXT', 'sqlite' => 'TEXT']);
+    $column->defaultSql('CURRENT_TIMESTAMP');
+
+    $reader->fetchAll($input); // argument.type
+    $reader->fetchOne($input); // argument.type
+    $reader->fetchValue($input); // argument.type
+    $reader->iterate($input); // argument.type
+    $writer->execute($input); // argument.type
+    Sql::raw($input); // argument.type
+    $schema->sql($input); // argument.type
+    $table->expressionIndex('idx', $input); // argument.type
+    $table->custom('title', ['mysql' => $input, 'pgsql' => 'TEXT', 'sqlite' => 'TEXT']); // argument.type
+    $column->defaultSql($input); // argument.type
+}

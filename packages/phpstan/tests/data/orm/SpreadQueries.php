@@ -17,11 +17,11 @@ final class SpreadQueries
      */
     public static function queries(Reader $db, string $dynamic, array $names): void
     {
-        Entities::query(Note::class)->with(...self::RELATIONS)->into(NoteView::class, $db);
-        Entities::query(Note::class)->with(...self::MISSPELT)->fetch($db);
-        Entities::query(Note::class)->with('author', ...['replies'])->into(NoteView::class, $db);
-        Entities::query(Note::class)->with(...['author'])->into(NoteView::class, $db);
-        Entities::query(Note::class)->with('author', ...$names)->into(NoteView::class, $db);
-        Entities::query(Note::class)->with($dynamic)->into(NoteView::class, $db);
+        Entities::query(Note::class)->with(...self::RELATIONS)->projectAll(NoteView::class, $db);
+        Entities::query(Note::class)->with(...self::MISSPELT)->fetchAll($db);
+        Entities::query(Note::class)->with('author', ...['replies'])->projectAll(NoteView::class, $db);
+        Entities::query(Note::class)->with(...['author'])->projectAll(NoteView::class, $db);
+        Entities::query(Note::class)->with('author', ...$names)->projectAll(NoteView::class, $db);
+        Entities::query(Note::class)->with($dynamic)->projectAll(NoteView::class, $db);
     }
 }

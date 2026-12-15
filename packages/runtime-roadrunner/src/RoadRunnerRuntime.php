@@ -76,7 +76,7 @@ final readonly class RoadRunnerRuntime
 
         $cancellation = new Cancellation();
         $response = $application instanceof Application
-            ? $application->handleWith($serverRequest, new RequestOptions($cancellation))
+            ? $application->handleWith($serverRequest, new RequestOptions($cancellation, worker: true))
             : $application->handle($serverRequest);
         $this->emit($worker, $response, $cancellation);
     }

@@ -1,0 +1,4 @@
+framework:
+    secret: comparison-fixture
+    mailer:
+        dsn: 'null://null'

@@ -86,8 +86,8 @@ final class LazyBuildTest extends TestCase
     public function testLazyBuildMovesHandlerErrorsToRequestTime(): void
     {
         $app = new AppBuilder();
-        $app->get('/ok', static fn (): Text => new Text('ok'));
-        $app->get('/broken', static fn (int $id): Text => new Text('never'));
+        $app->get('/ok', static fn (): Text => new Text('ok'))->public();
+        $app->get('/broken', static fn (int $id): Text => new Text('never'))->public();
 
         $client = new TestClient($app->build(lazy: true));
         self::assertSame('ok', (string) $client->get('/ok')->getBody());

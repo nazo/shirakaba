@@ -1,0 +1,33 @@
+name: Verify
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - name: Compare verification conditions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            echo "::notice::Initial push has no comparison commit"
+          else
+            git show "$BASE:tools/compare.php" > "$RUNNER_TEMP/compare.php"
+            php "$RUNNER_TEMP/compare.php" "$BASE" HEAD
+          fi
+      - run: php bin/app setup
+      - run: php bin/app verify

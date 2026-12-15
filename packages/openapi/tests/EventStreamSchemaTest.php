@@ -24,7 +24,7 @@ final class EventStreamSchemaTest extends TestCase
             '/stream',
             #[SseResponse(['activity' => Activity::class, 'unfollowed' => Unfollowed::class, 'ping' => 'string'], 'Live activity.')]
             static fn (): Sse => new Sse([]),
-        );
+        )->public();
         $json = json_decode(
             new Generator(new Info('Stream', '1'))
                 ->generate($app->describe())

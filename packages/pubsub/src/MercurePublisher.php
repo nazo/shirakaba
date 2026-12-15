@@ -20,8 +20,8 @@ use Shirakaba\PubSub\Internal\Channels;
  *
  *     $tokens = new MercureTokens('https://example.com', 'https://example.com/.well-known/mercure', $secret);
  *     $publisher = new MercurePublisher($client, $factory, $factory, 'http://localhost/.well-known/mercure', $tokens, 'https://example.com/streams/');
- *     $publisher->publish($db, 'notes', (string) $note->id);                      // public, after commit
- *     $publisher->publishTo($db, $followerChannels, $json, private: true);        // one update, many topics
+ *     $publisher->publish('notes', (string) $note->id, $db);                      // public, after commit
+ *     $publisher->publishTo($followerChannels, $json, $db, private: true);        // one update, many topics
  *     // Browser: new EventSource('/.well-known/mercure?match=' + encodeURIComponent('https://example.com/streams/notes'))
  *
  * Updates go out after the writer's transaction commits (afterCommit), never after a rollback.
@@ -50,9 +50,15 @@ final readonly class MercurePublisher implements Publisher
         private ?LoggerInterface $logger = null,
     ) {}
 
-    public function publish(Writer $db, string $channel, string $payload): void
+    /**
+     * Sends after $db's transaction commits, or at once outside one, so it is not a network call
+     * at the point of the call (design/08-database.md).
+     *
+     * @phpstan-impure io.db
+     */
+    public function publish(string $channel, string $payload, Writer $db): void
     {
-        $this->publishTo($db, [$channel], $payload, $this->private);
+        $this->publishTo([$channel], $payload, $db, $this->private);
     }
 
     /**
@@ -62,8 +68,9 @@ final readonly class MercurePublisher implements Publisher
      * @param non-empty-list<string> $channels
      * @param string|null $event the SSE event name (`type`); "message" when null
      * @throws \InvalidArgumentException for an invalid channel name or event
+     * @phpstan-impure io.db
      */
-    public function publishTo(Writer $db, array $channels, string $payload, bool $private = false, ?string $event = null): void
+    public function publishTo(array $channels, string $payload, Writer $db, bool $private = false, ?string $event = null): void
     {
         $channels = Channels::checkTopics($channels);
         if ($event !== null && ($event === '' || $event === 'mercure' || preg_match('/[\r\n\0]/', $event) === 1)) {

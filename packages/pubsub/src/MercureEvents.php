@@ -12,7 +12,7 @@ use Shirakaba\PubSub\Internal\ChannelMap;
  * Publishes typed events on #[EventChannel]s through a Mercure hub (design/11-real-time-events.md):
  *
  *     $events = new MercureEvents($publisher);                         // application-scoped
- *     $events->publish($db, new BoardChannel($board->id), new CardAdded($board->seq, $card));
+ *     $events->publish(new BoardChannel($board->id), new CardAdded($board->seq, $card), $db);
  *
  * The update carries `{"type": "card.added", ...}` without an SSE event name, so every update
  * reaches EventSource.onmessage; it is sent after the writer's transaction commits, privately
@@ -28,8 +28,9 @@ final readonly class MercureEvents
      * @param object|non-empty-list<object> $channels instances of one #[EventChannel] class
      * @throws InvalidArgumentException for an event the channel does not declare, or channels of different classes
      * @throws \UnexpectedValueException when the event holds an object Json cannot encode
+     * @phpstan-impure io.network.http
      */
-    public function publish(Writer $db, object|array $channels, object $event): void
+    public function publish(object|array $channels, object $event, Writer $db): void
     {
         $channels = is_array($channels) ? $channels : [$channels];
         $first = $channels[0] ?? throw new InvalidArgumentException('Publish to at least one channel.');
@@ -42,6 +43,6 @@ final readonly class MercureEvents
             }
             $topics[] = $map->topic($channel);
         }
-        $this->publisher->publishTo($db, $topics, EventChannels::payload($first, $event), $map->private);
+        $this->publisher->publishTo($topics, EventChannels::payload($first, $event), $db, $map->private);
     }
 }

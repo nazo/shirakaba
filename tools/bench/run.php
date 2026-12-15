@@ -117,7 +117,7 @@ for ($i = 0; $i < 100; $i++) {
 }
 Shirakaba\Orm\Entities::insertAll($ormPosts, $ormDb);
 $ormQuery = Shirakaba\Orm\Entities::query(Shirakaba\Orm\Tests\Fixtures\Post::class)->orderBy('id');
-$results['ORM: 100 entities from SQLite (enum, JSON, dates, value object)'] = measure(static fn () => $ormQuery->fetch($ormDb));
+$results['ORM: 100 entities from SQLite (enum, JSON, dates, value object)'] = measure(static fn () => $ormQuery->fetchAll($ormDb));
 $results['ORM: same rows as arrays (Select::fetchAll)'] = measure(static fn () => $ormQuery->select()->fetchAll($ormDb));
 
 $width = max(array_map(strlen(...), array_keys($results)));

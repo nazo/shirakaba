@@ -34,6 +34,23 @@ use stdClass;
 #[CoversClass(MiddlewareNode::class)]
 final class RequestScopeTest extends TestCase
 {
+    public function testDeadlineIsIndependentOfWallClockCorrections(): void
+    {
+        $clock = new \Shirakaba\Time\FrozenClock();
+        $deadline = Deadline::in(1.5, $clock);
+        $clock->sleep(250_000);
+        $clock->advance(-60);
+        $clock->set('2030-01-01T00:00:00Z');
+        self::assertSame(1.25, $deadline->remaining());
+        $clock->advance(1);
+        self::assertFalse($deadline->isExpired());
+        $clock->sleep(250_000);
+        self::assertTrue($deadline->isExpired());
+        self::assertSame(0.0, $deadline->remaining());
+        $this->expectException(HttpFailure::class);
+        $deadline->throwIfExpired();
+    }
+
     public function testCleanupRunsInReverseOrderAndSurvivesFailures(): void
     {
         $log = new EventLog();
@@ -54,7 +71,7 @@ final class RequestScopeTest extends TestCase
             });
 
             return new Text('ok');
-        });
+        })->public();
 
         $response = new TestClient($app->build())->get('/');
 
@@ -73,7 +90,7 @@ final class RequestScopeTest extends TestCase
             });
 
             throw new LogicException('handler broke');
-        });
+        })->public();
 
         $response = new TestClient($app->build())->get('/');
 
@@ -91,7 +108,7 @@ final class RequestScopeTest extends TestCase
 
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
-                RequestScope::of($request)->set(clone $this->principal);
+                RequestScope::from($request)->set(clone $this->principal);
 
                 return $handler->handle($request);
             }
@@ -100,7 +117,7 @@ final class RequestScopeTest extends TestCase
             $name = $scope->get(stdClass::class)->name ?? null;
 
             return new Text(is_string($name) ? $name : '?');
-        });
+        })->public();
 
         self::assertSame('alice', (string) new TestClient($app->build())->get('/')->getBody());
     }
@@ -125,7 +142,7 @@ final class RequestScopeTest extends TestCase
     public function testRequestWithoutApplicationHasNoScope(): void
     {
         $this->expectException(LogicException::class);
-        RequestScope::of(new ServerRequest('GET', '/'));
+        RequestScope::from(new ServerRequest('GET', '/'));
     }
 
     public function testCancellationAndDeadlineComeFromTheRuntime(): void
@@ -136,7 +153,7 @@ final class RequestScopeTest extends TestCase
             $scope->cancellation()->throwIfRequested();
 
             return new Text('ran');
-        });
+        })->public();
         $application = $app->build();
 
         $cancellation = new Cancellation();
@@ -182,7 +199,7 @@ final class RequestScopeTest extends TestCase
             {
                 $id = new stdClass();
                 $id->value = $request->getHeaderLine('X-User');
-                RequestScope::of($request)->set($id);
+                RequestScope::from($request)->set($id);
                 Fiber::suspend();
 
                 return $handler->handle($request);
@@ -193,7 +210,7 @@ final class RequestScopeTest extends TestCase
             $user = $scope->get(stdClass::class)->value ?? null;
 
             return new Text(sprintf('%d:%s', $id, is_string($user) ? $user : '?'));
-        });
+        })->public();
         $application = $app->build();
 
         $fibers = [];
@@ -224,7 +241,7 @@ final class RequestScopeTest extends TestCase
     public function testHttpFailureFromScopeHelpersIsRendered(): void
     {
         $app = new AppBuilder();
-        $app->get('/', static fn (): Text => throw new HttpFailure(503, 'Busy.'));
+        $app->get('/', static fn (): Text => throw new HttpFailure(503, 'Busy.'))->public();
 
         self::assertSame(503, new TestClient($app->build())->get('/')->getStatusCode());
     }
@@ -239,7 +256,7 @@ final class RequestScopeTest extends TestCase
             $captured->scope = $scope;
 
             return new Text('');
-        });
+        })->public();
         new TestClient($app->build())->get('/');
         $scope = $captured->scope;
         self::assertInstanceOf(RequestScope::class, $scope);

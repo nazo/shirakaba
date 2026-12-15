@@ -68,15 +68,15 @@ final class RedisSessionStoreTest extends TestCase
         $prefix = 'shirakaba:test:' . bin2hex(random_bytes(4)) . ':';
         $client = static function () use ($redis, $prefix): TestClient {
             $app = new AppBuilder();
-            $app->middleware(new SessionMiddleware(new RedisSessionStore($redis, prefix: $prefix)));
+            $app->middleware(new SessionMiddleware(new RedisSessionStore($redis, prefix: $prefix), csrf: new \Shirakaba\Session\CsrfProtection([])));
             $app->get('/count', static function (RequestScope $scope): Text {
-                $session = Session::of($scope);
-                $count = $session->get('count', 0);
+                $session = Session::in($scope);
+                $count = $session->value('count', 0);
                 $next = is_int($count) ? $count + 1 : 1;
                 $session->set('count', $next);
 
                 return new Text((string) $next);
-            });
+            })->public();
 
             return new TestClient($app->build());
         };
@@ -90,8 +90,10 @@ final class RedisSessionStoreTest extends TestCase
     public function testAnUnreachableRedisIsA503(): void
     {
         $app = new AppBuilder();
-        $app->middleware(new SessionMiddleware(new RedisSessionStore(new RedisClient('127.0.0.1', 1, timeout: 0.5))));
-        $app->get('/', static fn (): Text => new Text('ok'));
+        $app->middleware(
+            new SessionMiddleware(new RedisSessionStore(new RedisClient('127.0.0.1', 1, timeout: 0.5)), csrf: new \Shirakaba\Session\CsrfProtection([])),
+        );
+        $app->get('/', static fn (): Text => new Text('ok'))->public();
 
         $response = new TestClient($app->build())->get('/', ['Cookie' => '__Host-session=' . Session::newId()]);
         self::assertSame(503, $response->getStatusCode());

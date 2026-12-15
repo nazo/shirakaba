@@ -47,7 +47,7 @@ final class JsonBodyTest extends TestCase
             $body === null
                 ? static fn (#[JsonBody] CreateUser $input): Json => new Json(self::summary($input))
                 : static fn (#[JsonBody(maxBytes: 200)] CreateUser $input): Json => new Json(self::summary($input)),
-        );
+        )->public();
 
         return new TestClient($app->build());
     }
@@ -229,7 +229,7 @@ final class JsonBodyTest extends TestCase
     public function testRejectsDocumentsDeeperThanTheLimit(): void
     {
         $app = new AppBuilder();
-        $app->post('/', static fn (#[JsonBody(maxDepth: 2)] CreateUser $input): Json => new Json(null));
+        $app->post('/', static fn (#[JsonBody(maxDepth: 2)] CreateUser $input): Json => new Json(null))->public();
         $response = new TestClient($app->build())->post('/', self::VALID, ['Content-Type' => 'application/json']);
 
         self::assertSame(400, $response->getStatusCode());
@@ -238,7 +238,7 @@ final class JsonBodyTest extends TestCase
     public function testLimitsObjectMembers(): void
     {
         $app = new AppBuilder();
-        $app->post('/', static fn (#[JsonBody(allowUnknownFields: true, maxMembers: 3)] Address $input): Json => new Json($input->city));
+        $app->post('/', static fn (#[JsonBody(allowUnknownFields: true, maxMembers: 3)] Address $input): Json => new Json($input->city))->public();
         $client = new TestClient($app->build());
         $headers = ['Content-Type' => 'application/json'];
 
@@ -250,7 +250,7 @@ final class JsonBodyTest extends TestCase
     public function testReportsABoundedNumberOfErrors(): void
     {
         $app = new AppBuilder();
-        $app->post('/', static fn (#[JsonBody] Address $input): Json => new Json($input->city));
+        $app->post('/', static fn (#[JsonBody] Address $input): Json => new Json($input->city))->public();
         $members = implode(',', array_map(static fn (int $i): string => sprintf('"x%d":1', $i), range(1, 500)));
         $response = new TestClient($app->build())->post('/', '{"city":"Tokyo","zip":"100-0001",' . $members . '}', ['Content-Type' => 'application/json']);
         $errors = ResponseJson::at($response, '/errors');
@@ -263,7 +263,7 @@ final class JsonBodyTest extends TestCase
     public function testAllowsUnknownFieldsWhenAsked(): void
     {
         $app = new AppBuilder();
-        $app->post('/', static fn (#[JsonBody(allowUnknownFields: true)] Address $input): Json => new Json($input->city));
+        $app->post('/', static fn (#[JsonBody(allowUnknownFields: true)] Address $input): Json => new Json($input->city))->public();
         $response = new TestClient($app->build())->post('/', '{"city":"Tokyo","zip":"100-0001","extra":1}', ['Content-Type' => 'application/json']);
 
         self::assertSame('"Tokyo"', (string) $response->getBody());
@@ -286,7 +286,7 @@ final class JsonBodyTest extends TestCase
     public function testRejectsUnmappableDtosAtBuildTime(Closure $handler, string $message): void
     {
         $app = new AppBuilder();
-        $app->post('/', $handler);
+        $app->post('/', $handler)->public();
 
         $this->expectException(InvalidApplication::class);
         $this->expectExceptionMessage($message);

@@ -21,7 +21,7 @@ final class InMemoryPubSub implements Publisher, Subscriber
     private array $subscriptions = [];
     private int $nextId = 0;
 
-    public function publish(Writer $db, string $channel, string $payload): void
+    public function publish(string $channel, string $payload, Writer $db): void
     {
         [$channel] = Channels::check($channel);
         $db->afterCommit(function () use ($channel, $payload): void {

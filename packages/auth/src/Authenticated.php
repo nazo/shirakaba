@@ -11,21 +11,30 @@ use Shirakaba\Core\Description\MixedType;
 use Shirakaba\Core\Description\ParameterDescription;
 use Shirakaba\Core\Extraction\ArgumentResolver;
 use Shirakaba\Core\Extraction\HandlerParameter;
-use Shirakaba\Core\Extraction\ParameterExtractor;
+use Shirakaba\Core\Extraction\RequiresIdentity;
 use Shirakaba\Core\InvalidApplication;
 
 /**
  * Requires an authenticated principal of the parameter's type:
  * `#[Authenticated] User $user`. Without one the request is a 401; a nullable parameter
- * makes authentication optional.
+ * makes authentication optional. A principal of another type is a 403.
+ *
+ * `via` names the authentication mechanism the route accepts, for applications with several
+ * (design/09-security.md): `#[Authenticated(via: 'partners')] Partner $partner` answers 401 to
+ * a principal that another mechanism, such as the session, authenticated.
  */
 #[Attribute(Attribute::TARGET_PARAMETER)]
-final readonly class Authenticated implements ParameterExtractor, DescribesParameter
+final readonly class Authenticated implements RequiresIdentity, DescribesParameter
 {
     public const string SOURCE = 'bearer';
 
+    /**
+     * @param string $realm the realm of the WWW-Authenticate challenge
+     * @param string|null $via the name of the only mechanism accepted; null accepts any
+     */
     public function __construct(
         public string $realm = 'api',
+        public ?string $via = null,
     ) {}
 
     public function plan(HandlerParameter $parameter): ArgumentResolver
@@ -33,14 +42,15 @@ final readonly class Authenticated implements ParameterExtractor, DescribesParam
         [$class, $optional] = $this->type($parameter);
         $realm = $this->realm;
 
-        return new AuthenticatedResolver($class, $optional, $realm);
+        return new AuthenticatedResolver($class, $optional, $realm, $this->via);
     }
 
     public function describe(HandlerParameter $parameter): ParameterDescription
     {
         [, $optional] = $this->type($parameter);
 
-        return new ParameterDescription(self::SOURCE, $this->realm, $parameter->name(), new MixedType(), required: !$optional);
+        // The name is the required mechanism, empty when any is accepted.
+        return new ParameterDescription(self::SOURCE, $this->via ?? '', $parameter->name(), new MixedType(), required: !$optional);
     }
 
     /**

@@ -67,11 +67,12 @@ final class SwooleRuntimeTest extends TestCase
     {
         $app = new AppBuilder();
         $app->get('/whoami', static function (ServerRequestInterface $request, RequestScope $scope): Text {
+            self::assertTrue($scope->worker);
             $seen = $scope->find(\stdClass::class);
             $scope->set(new \stdClass());
 
             return new Text($request->getHeaderLine('X-User') . ($seen === null ? ' fresh' : ' leaked'));
-        });
+        })->public();
         $application = $app->build();
 
         $alice = self::serve($application, '/whoami', ['host' => 'localhost', 'x-user' => 'alice']);
@@ -140,7 +141,7 @@ final class SwooleRuntimeTest extends TestCase
                 })(),
                 'text/plain',
             );
-        });
+        })->public();
         $application = $app->build();
 
         $complete = self::serve($application, '/stream');

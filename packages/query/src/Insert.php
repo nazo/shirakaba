@@ -176,7 +176,7 @@ final readonly class Insert
     {
         $compiled = $this->toSql($db->dialect());
 
-        return $db->execute($compiled->sql, $compiled->parameters);
+        return $db->execute(new \Shirakaba\Database\Internal\GeneratedSql($compiled->sql), $compiled->parameters);
     }
 
     /**
@@ -192,7 +192,7 @@ final readonly class Insert
         }
         $compiled = $this->toSql($db->dialect());
 
-        return $db->fetchAll($compiled->sql, $compiled->parameters);
+        return $db->fetchAll(new \Shirakaba\Database\Internal\GeneratedSql($compiled->sql), $compiled->parameters);
     }
 
     /**
