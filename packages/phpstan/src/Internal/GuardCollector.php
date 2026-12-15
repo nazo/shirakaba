@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PhpParser\Node;
 use PhpParser\Node\Name;
@@ -17,6 +17,8 @@ use PHPStan\Node\InClassNode;
  * its find() returns and the fields.
  *
  * @implements Collector<InClassNode, array{string, list<string>, list<string>}>
+ *
+ * @internal
  */
 final readonly class GuardCollector implements Collector
 {

@@ -9,6 +9,7 @@ use PhpParser\Node\Expr\FuncCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Shirakaba\PHPStan\Internal\PackageSource;
 
 /** @implements Rule<FuncCall> */
 final readonly class NoAmbientRandomnessRule implements Rule

@@ -12,6 +12,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Shirakaba\PHPStan\Internal\PackageSource;
 
 /**
  * Forbids state that outlives a request in a long-running process (design/03-runtimes-and-scopes.md):

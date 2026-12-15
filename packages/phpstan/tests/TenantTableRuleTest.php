@@ -6,12 +6,12 @@ namespace Shirakaba\PHPStan\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
-use Shirakaba\PHPStan\CallCollector;
-use Shirakaba\PHPStan\EntityTableCollector;
-use Shirakaba\PHPStan\FunctionCollector;
-use Shirakaba\PHPStan\TableAccessCollector;
-use Shirakaba\PHPStan\TenantConditionCollector;
-use Shirakaba\PHPStan\TenantTableCollector;
+use Shirakaba\PHPStan\Internal\CallCollector;
+use Shirakaba\PHPStan\Internal\EntityTableCollector;
+use Shirakaba\PHPStan\Internal\FunctionCollector;
+use Shirakaba\PHPStan\Internal\TableAccessCollector;
+use Shirakaba\PHPStan\Internal\TenantConditionCollector;
+use Shirakaba\PHPStan\Internal\TenantTableCollector;
 use Shirakaba\PHPStan\TenantTableRule;
 
 /**

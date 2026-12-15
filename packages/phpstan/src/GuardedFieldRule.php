@@ -10,6 +10,10 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Shirakaba\PHPStan\Internal\AuthorizedValueCollector;
+use Shirakaba\PHPStan\Internal\FunctionCollector;
+use Shirakaba\PHPStan\Internal\GuardCollector;
+use Shirakaba\PHPStan\Internal\GuardedChangeCollector;
 
 /**
  * Reports changes to fields a policy guards made on a resource that did not come through that
@@ -97,7 +101,7 @@ final readonly class GuardedFieldRule implements Rule
             foreach ($entries as [$at, $name, $found]) {
                 // The value counts where the function it belongs to also surrounds the change, so
                 // a closure sees its own values and those of the functions around it, not a sibling's.
-                $owner = self::innermost($functions, $at);
+                $owner = FunctionCollector::innermost($functions, $at);
                 if ($name === $variable && $at <= $line && ($owner === null || $owner[0] <= $line && $line <= $owner[1])) {
                     array_push($policies, ...$found);
                 }
@@ -105,22 +109,6 @@ final readonly class GuardedFieldRule implements Rule
         }
 
         return $policies;
-    }
-
-    /**
-     * @param list<array{int, int, ?string}> $functions
-     * @return array{int, int, ?string}|null
-     */
-    private static function innermost(array $functions, int $line): ?array
-    {
-        $best = null;
-        foreach ($functions as $function) {
-            if ($function[0] <= $line && $line <= $function[1] && ($best === null || ($function[1] - $function[0]) < ($best[1] - $best[0]))) {
-                $best = $function;
-            }
-        }
-
-        return $best;
     }
 
     private static function short(string $class): string

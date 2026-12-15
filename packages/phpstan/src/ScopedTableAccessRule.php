@@ -10,6 +10,8 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Shirakaba\PHPStan\Internal\EntityTableCollector;
+use Shirakaba\PHPStan\Internal\TableAccessCollector;
 
 /**
  * Reports SQL text and query builder calls that reach the table of an entity with a

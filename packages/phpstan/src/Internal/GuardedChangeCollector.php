@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
@@ -19,6 +19,8 @@ use PHPStan\Collectors\Collector;
  * whose resource it is; for patch(), the policies of the permits in scope.
  *
  * @implements Collector<StaticCall, array{int, list<string>, list<string>, ?string, list<string>}>
+ *
+ * @internal
  */
 final readonly class GuardedChangeCollector implements Collector
 {

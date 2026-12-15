@@ -10,9 +10,15 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Shirakaba\PHPStan\Internal\CallCollector;
+use Shirakaba\PHPStan\Internal\EntityTableCollector;
+use Shirakaba\PHPStan\Internal\FunctionCollector;
+use Shirakaba\PHPStan\Internal\TableAccessCollector;
 use Shirakaba\PHPStan\Internal\TenantAccess;
+use Shirakaba\PHPStan\Internal\TenantConditionCollector;
 use Shirakaba\PHPStan\Internal\TenantQueries;
 use Shirakaba\PHPStan\Internal\TenantSchema;
+use Shirakaba\PHPStan\Internal\TenantTableCollector;
 
 /**
  * Reports tenant tables reached without a tenant condition (design/08-database.md).

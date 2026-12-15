@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
@@ -15,6 +15,8 @@ use PHPStan\Node\InClassNode;
  * line of the class.
  *
  * @implements Collector<InClassNode, array{string, string, list<string>, int}>
+ *
+ * @internal
  */
 final readonly class EntityTableCollector implements Collector
 {

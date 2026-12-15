@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PHPStan\Analyser\Scope;
 
@@ -10,6 +10,8 @@ use PHPStan\Analyser\Scope;
  * Which files the long-running safety rules check, configured with
  * `parameters.shirakaba.longRunningPaths` (regular expressions; empty for every file).
  * Tests often keep static state in fixtures, so applications usually limit this to src/.
+ *
+ * @internal
  */
 final readonly class PackageSource
 {

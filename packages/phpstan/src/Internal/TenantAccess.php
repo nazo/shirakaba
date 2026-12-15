@@ -43,7 +43,7 @@ final readonly class TenantAccess
             return array_intersect($this->conditions, $columns) !== [];
         }
         foreach ($this->sql as $sql) {
-            if (!\Shirakaba\PHPStan\TableAccessCollector::compares($sql, $columns)) {
+            if (!TableAccessCollector::compares($sql, $columns)) {
                 return false;
             }
         }

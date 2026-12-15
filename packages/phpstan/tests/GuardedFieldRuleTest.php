@@ -6,11 +6,11 @@ namespace Shirakaba\PHPStan\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
-use Shirakaba\PHPStan\AuthorizedValueCollector;
-use Shirakaba\PHPStan\FunctionCollector;
-use Shirakaba\PHPStan\GuardCollector;
-use Shirakaba\PHPStan\GuardedChangeCollector;
 use Shirakaba\PHPStan\GuardedFieldRule;
+use Shirakaba\PHPStan\Internal\AuthorizedValueCollector;
+use Shirakaba\PHPStan\Internal\FunctionCollector;
+use Shirakaba\PHPStan\Internal\GuardCollector;
+use Shirakaba\PHPStan\Internal\GuardedChangeCollector;
 
 /**
  * @extends RuleTestCase<GuardedFieldRule>

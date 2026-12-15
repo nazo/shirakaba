@@ -6,8 +6,8 @@ namespace Shirakaba\PHPStan\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Shirakaba\PHPStan\Internal\PackageSource;
 use Shirakaba\PHPStan\NoAmbientRandomnessRule;
-use Shirakaba\PHPStan\PackageSource;
 
 /** @extends RuleTestCase<NoAmbientRandomnessRule> */
 final class NoAmbientRandomnessRuleTest extends RuleTestCase

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
@@ -23,6 +23,8 @@ use PHPStan\Type\Type;
  * name and the policies.
  *
  * @implements Collector<Node, list<array{int, string, list<string>}>>
+ *
+ * @internal
  */
 final readonly class AuthorizedValueCollector implements Collector
 {

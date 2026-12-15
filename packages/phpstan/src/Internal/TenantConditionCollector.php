@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -21,6 +21,8 @@ use PHPStan\Collectors\Collector;
  * variable is not seen.
  *
  * @implements Collector<MethodCall, array{string, string}>
+ *
+ * @internal
  */
 final readonly class TenantConditionCollector implements Collector
 {

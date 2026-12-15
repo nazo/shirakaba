@@ -7678,17 +7678,6 @@ getNodeType(): class-string<PhpParser\Node\FunctionLike>
 processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
-### `Shirakaba\PHPStan\AuthorizedValueCollector`
-
-class · `phpstan/src/AuthorizedValueCollector.php` Collects the variables that hold a resource some policy allowed, for GuardedFieldRule: parameters with #[Authorize(Policy::class)], and variables assigned the resource of a Permit (`$order = $permit->resource`).
-
-```text
-getNodeType(): class-string<PhpParser\Node>
-processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<array<int, int|list<string>|string>>|null
-static resourcePolicies(PhpParser\Node\Expr $expression, PHPStan\Analyser\Scope $scope): list<string>|null
-static policies(PHPStan\Type\Type $type): list<string>|null
-```
-
 ### `Shirakaba\PHPStan\BypassedAbstractionRule`
 
 class · `phpstan/src/BypassedAbstractionRule.php` Reports PHP APIs that bypass what the framework provides for them, in application code (design/13-static-analysis-and-agents.md): the environment, superglobals, PHP sessions, header() and exit, curl and mail(), and PDO built by hand.
@@ -7697,16 +7686,6 @@ class · `phpstan/src/BypassedAbstractionRule.php` Reports PHP APIs that bypass 
 __construct(list<string> $applicationPaths = array{}, list<string> $wiringPaths = array{}, list<string> $allowedApis = array{})
 getNodeType(): class-string<PhpParser\Node>
 processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
-```
-
-### `Shirakaba\PHPStan\CallCollector`
-
-class · `phpstan/src/CallCollector.php` Collects calls whose target is known without types, for TenantTableRule, which follows them to find where a query's parent row was checked: `self::`, `static::` and `Class::` methods, `$this->` methods and functions.
-
-```text
-__construct(PHPStan\Reflection\ReflectionProvider $reflection)
-getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
-processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|string>|null
 ```
 
 ### `Shirakaba\PHPStan\EffectInTransactionRule`
@@ -7727,42 +7706,6 @@ class · `phpstan/src/EntityQueryRule.php` Checks ORM queries against entity map
 __construct(PHPStan\Reflection\ReflectionProvider $reflection)
 getNodeType(): class-string<PhpParser\Node\Expr>
 processNode(PhpParser\Node\Expr $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
-```
-
-### `Shirakaba\PHPStan\EntityTableCollector`
-
-class · `phpstan/src/EntityTableCollector.php` Collects the tables of entities, for ScopedTableAccessRule and TenantTableRule: the table, the entity class, the classes of its #[RequiredScope]s (none for an entity without one) and the line of the class.
-
-```text
-getNodeType(): class-string<PHPStan\Node\InClassNode>
-processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string>|null
-```
-
-### `Shirakaba\PHPStan\FunctionCollector`
-
-class · `phpstan/src/FunctionCollector.php` Collects the lines of functions, methods and closures, for TenantTableRule, which attributes a query to the innermost one around it: the first and last line, and the name of a function or method (`class::method`, in lower case) or null for a closure.
-
-```text
-getNodeType(): class-string<PhpParser\Node\FunctionLike>
-processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): array<int, int|string|null>
-```
-
-### `Shirakaba\PHPStan\GuardCollector`
-
-class · `phpstan/src/GuardCollector.php` Collects the fields policies guard with #[Guards], for GuardedFieldRule: the policy, the classes its find() returns and the fields.
-
-```text
-getNodeType(): class-string<PHPStan\Node\InClassNode>
-processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<string>|string>|null
-```
-
-### `Shirakaba\PHPStan\GuardedChangeCollector`
-
-class · `phpstan/src/GuardedChangeCollector.php` Collects the fields `Entities::change()` and `Entities::patch()` set, for GuardedFieldRule: the line, the entity classes, the fields (constant keys of the changes), and what proves a policy allowed it: for change(), the variable the entity is read from or the policies of the Permit whose resource it is; for patch(), the policies of the permits in scope.
-
-```text
-getNodeType(): class-string<PhpParser\Node\Expr\StaticCall>
-processNode(PhpParser\Node\Expr\StaticCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string|null>|null
 ```
 
 ### `Shirakaba\PHPStan\GuardedFieldRule`
@@ -7789,7 +7732,7 @@ processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\
 class · `phpstan/src/NoAmbientRandomnessRule.php`
 
 ```text
-__construct(Shirakaba\PHPStan\PackageSource $source)
+__construct(Shirakaba\PHPStan\Internal\PackageSource $source)
 getNodeType(): class-string<PhpParser\Node\Expr\FuncCall>
 processNode(PhpParser\Node\Expr\FuncCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
@@ -7799,7 +7742,7 @@ processNode(PhpParser\Node\Expr\FuncCall $node, PHPStan\Analyser\CollectedDataEm
 class · `phpstan/src/NoSharedMutableStateRule.php` Forbids state that outlives a request in a long-running process (design/03-runtimes-and-scopes.md): static properties, `global` and function-level `static` variables.
 
 ```text
-__construct(Shirakaba\PHPStan\PackageSource $source)
+__construct(Shirakaba\PHPStan\Internal\PackageSource $source)
 getNodeType(): class-string<PhpParser\Node>
 processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
@@ -7809,18 +7752,9 @@ processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\
 class · `phpstan/src/NoStateInAppScopedObjectRule.php` Objects that live for the whole application (middleware, handlers, extractors and resolvers) must not write to their own properties after construction: under a worker runtime the next request, or a concurrent one, would see the value (design/03-runtimes-and-scopes.md).
 
 ```text
-__construct(Shirakaba\PHPStan\PackageSource $source, list<class-string> $appScopedTypes = array{'Psr\\Http\\Server…', 'Psr\\Http\\Server…', 'Shirakaba\\Core…', 'Shirakaba\\Core…'})
+__construct(Shirakaba\PHPStan\Internal\PackageSource $source, list<class-string> $appScopedTypes = array{'Psr\\Http\\Server…', 'Psr\\Http\\Server…', 'Shirakaba\\Core…', 'Shirakaba\\Core…'})
 getNodeType(): class-string<PhpParser\Node\Expr>
 processNode(PhpParser\Node\Expr $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
-```
-
-### `Shirakaba\PHPStan\PackageSource`
-
-class · `phpstan/src/PackageSource.php` Which files the long-running safety rules check, configured with `parameters.shirakaba.longRunningPaths` (regular expressions; empty for every file).
-
-```text
-__construct(list<string> $patterns = array{})
-contains(PHPStan\Analyser\Scope $scope): bool
 ```
 
 ### `Shirakaba\PHPStan\PermitArgumentRule`
@@ -7897,40 +7831,6 @@ class · `phpstan/src/SelectResultTypeExtension.php` Types the rows of `Select::
 getClass(): class-string
 isMethodSupported(PHPStan\Reflection\MethodReflection $methodReflection): bool
 getTypeFromMethodCall(PHPStan\Reflection\MethodReflection $methodReflection, PhpParser\Node\Expr\MethodCall $methodCall, PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): PHPStan\Type\Type|null
-```
-
-### `Shirakaba\PHPStan\TableAccessCollector`
-
-class · `phpstan/src/TableAccessCollector.php` Collects the tables that code reaches without the ORM, for ScopedTableAccessRule and TenantTableRule: SQL text given to a Reader or Writer, and tables given to the query builder.
-
-```text
-__construct(list<string> $unscopedPaths = array{})
-getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
-processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string|null>|null
-static tablesIn(string $sql): list<string>
-static filteredTablesIn(string $sql): list<string>
-static compares(string $sql, list<string> $columns): bool
-```
-
-### `Shirakaba\PHPStan\TenantConditionCollector`
-
-class · `phpstan/src/TenantConditionCollector.php` Collects where() and whereIn() calls on a constant column, for TenantTableRule: the query builder call their chain starts from, which TableAccessCollector records with the table, and the column without its table.
-
-```text
-getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
-processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<string>|null
-static root(PhpParser\Node\Expr $call, PHPStan\Analyser\Scope $scope): string|null
-```
-
-### `Shirakaba\PHPStan\TenantTableCollector`
-
-class · `phpstan/src/TenantTableCollector.php` Collects, for TenantTableRule, the tables that have a column of `shirakaba.tenantColumns` and the foreign keys of every table, from the schema the analysed code defines: migrations (`$schema->create('projects', fn (Blueprint $table) => $table->integer('organisation'))`, or alter(), with `$table->foreign('project')->references('projects')`) and SQL text that creates a table or adds a column (`project INTEGER REFERENCES projects(id)`, `FOREIGN KEY (project) REFERENCES projects`).
-
-```text
-__construct(list<string> $tenantColumns = array{})
-getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
-processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<list<string>|string>|string>|null
-definedIn(string $sql): list<list<list<string>|string>|string>|null
 ```
 
 ### `Shirakaba\PHPStan\TenantTableRule`

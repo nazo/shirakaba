@@ -55,7 +55,7 @@ services:
         class: Shirakaba\PHPStan\PublicApiNamingRule
         tags: [phpstan.rules.rule]
     -
-        class: Shirakaba\PHPStan\PackageSource
+        class: Shirakaba\PHPStan\Internal\PackageSource
         arguments:
             patterns: %shirakaba.longRunningPaths%
     -
@@ -82,10 +82,10 @@ services:
         class: Shirakaba\PHPStan\RequiredScopeRule
         tags: [phpstan.rules.rule]
     -
-        class: Shirakaba\PHPStan\EntityTableCollector
+        class: Shirakaba\PHPStan\Internal\EntityTableCollector
         tags: [phpstan.collector]
     -
-        class: Shirakaba\PHPStan\TableAccessCollector
+        class: Shirakaba\PHPStan\Internal\TableAccessCollector
         arguments:
             unscopedPaths: %shirakaba.unscopedPaths%
         tags: [phpstan.collector]
@@ -93,30 +93,30 @@ services:
         class: Shirakaba\PHPStan\ScopedTableAccessRule
         tags: [phpstan.rules.rule]
     -
-        class: Shirakaba\PHPStan\TenantTableCollector
+        class: Shirakaba\PHPStan\Internal\TenantTableCollector
         arguments:
             tenantColumns: %shirakaba.tenantColumns%
         tags: [phpstan.collector]
     -
-        class: Shirakaba\PHPStan\TenantConditionCollector
+        class: Shirakaba\PHPStan\Internal\TenantConditionCollector
         tags: [phpstan.collector]
     -
-        class: Shirakaba\PHPStan\FunctionCollector
+        class: Shirakaba\PHPStan\Internal\FunctionCollector
         tags: [phpstan.collector]
     -
-        class: Shirakaba\PHPStan\CallCollector
+        class: Shirakaba\PHPStan\Internal\CallCollector
         tags: [phpstan.collector]
     -
         class: Shirakaba\PHPStan\TenantTableRule
         tags: [phpstan.rules.rule]
     -
-        class: Shirakaba\PHPStan\GuardCollector
+        class: Shirakaba\PHPStan\Internal\GuardCollector
         tags: [phpstan.collector]
     -
-        class: Shirakaba\PHPStan\AuthorizedValueCollector
+        class: Shirakaba\PHPStan\Internal\AuthorizedValueCollector
         tags: [phpstan.collector]
     -
-        class: Shirakaba\PHPStan\GuardedChangeCollector
+        class: Shirakaba\PHPStan\Internal\GuardedChangeCollector
         tags: [phpstan.collector]
     -
         class: Shirakaba\PHPStan\GuardedFieldRule

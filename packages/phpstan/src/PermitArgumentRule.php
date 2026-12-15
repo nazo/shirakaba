@@ -19,8 +19,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
-use PHPStan\Type\ObjectType;
-use PHPStan\Type\Type;
+use Shirakaba\PHPStan\Internal\AuthorizedValueCollector;
 
 /**
  * Reports a Permit whose policy is unknown passed to a parameter that requires the permit of one
@@ -32,7 +31,6 @@ use PHPStan\Type\Type;
  */
 final readonly class PermitArgumentRule implements Rule
 {
-    private const string PERMIT = 'Shirakaba\Auth\Permit';
     private const string POLICY = 'Shirakaba\Auth\Policy';
 
     public function __construct(
@@ -77,11 +75,11 @@ final readonly class PermitArgumentRule implements Rule
             if ($parameter === null) {
                 continue;
             }
-            $required = self::policies($parameter->getType());
+            $required = AuthorizedValueCollector::policies($parameter->getType());
             if ($required === null || $required === [] || $required === [self::POLICY]) {
                 continue;
             }
-            $given = self::policies($scope->getType($argument->value));
+            $given = AuthorizedValueCollector::policies($scope->getType($argument->value));
             if ($given === null || $given !== [] && $given !== [self::POLICY]) {
                 continue;
             }
@@ -98,20 +96,6 @@ final readonly class PermitArgumentRule implements Rule
         }
 
         return $errors;
-    }
-
-    /**
-     * The policy classes of a Permit type, or null for a type that is not a Permit.
-     *
-     * @return list<string>|null
-     */
-    private static function policies(Type $type): ?array
-    {
-        if (!new ObjectType(self::PERMIT)->isSuperTypeOf($type)->yes()) {
-            return null;
-        }
-
-        return $type->getTemplateType(self::PERMIT, 'TPolicy')->getObjectClassNames();
     }
 
     private function acceptor(CallLike $call, Scope $scope): ?ParametersAcceptor

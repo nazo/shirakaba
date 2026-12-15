@@ -132,13 +132,7 @@ final class TenantQueries
      */
     private static function around(array $functions, string $file, int $line): string
     {
-        $best = null;
-        foreach ($functions as $function) {
-            [$start, $end] = $function;
-            if ($start <= $line && $line <= $end && ($best === null || ($end - $start) < ($best[1] - $best[0]))) {
-                $best = $function;
-            }
-        }
+        $best = FunctionCollector::innermost($functions, $line);
         if ($best === null) {
             return $file;
         }

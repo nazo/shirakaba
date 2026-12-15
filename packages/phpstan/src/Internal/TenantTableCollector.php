@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -26,6 +26,8 @@ use PHPStan\Type\ObjectType;
  * Each entry is a table, its tenant columns and its foreign keys as column and referenced table.
  *
  * @implements Collector<MethodCall, array{string, list<string>, list<array{string, string}>}>
+ *
+ * @internal
  */
 final readonly class TenantTableCollector implements Collector
 {

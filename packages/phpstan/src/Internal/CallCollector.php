@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\PHPStan;
+namespace Shirakaba\PHPStan\Internal;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;
@@ -22,6 +22,8 @@ use PHPStan\Reflection\ReflectionProvider;
  * `$this->` methods and functions. The line and the target, named as FunctionCollector names it.
  *
  * @implements Collector<CallLike, array{int, string}>
+ *
+ * @internal
  */
 final readonly class CallCollector implements Collector
 {

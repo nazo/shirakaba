@@ -6,9 +6,9 @@ namespace Shirakaba\PHPStan\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
-use Shirakaba\PHPStan\EntityTableCollector;
+use Shirakaba\PHPStan\Internal\EntityTableCollector;
+use Shirakaba\PHPStan\Internal\TableAccessCollector;
 use Shirakaba\PHPStan\ScopedTableAccessRule;
-use Shirakaba\PHPStan\TableAccessCollector;
 
 /**
  * @extends RuleTestCase<ScopedTableAccessRule>
