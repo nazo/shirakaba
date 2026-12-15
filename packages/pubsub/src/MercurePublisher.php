@@ -50,7 +50,12 @@ final readonly class MercurePublisher implements Publisher
         private ?LoggerInterface $logger = null,
     ) {}
 
-    /** @phpstan-impure io.network.http */
+    /**
+     * Sends after $db's transaction commits, or at once outside one, so it is not a network call
+     * at the point of the call (design/08-database.md).
+     *
+     * @phpstan-impure io.db
+     */
     public function publish(string $channel, string $payload, Writer $db): void
     {
         $this->publishTo([$channel], $payload, $db, $this->private);
@@ -63,7 +68,7 @@ final readonly class MercurePublisher implements Publisher
      * @param non-empty-list<string> $channels
      * @param string|null $event the SSE event name (`type`); "message" when null
      * @throws \InvalidArgumentException for an invalid channel name or event
-     * @phpstan-impure io.network.http
+     * @phpstan-impure io.db
      */
     public function publishTo(array $channels, string $payload, Writer $db, bool $private = false, ?string $event = null): void
     {

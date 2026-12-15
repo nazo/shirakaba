@@ -602,6 +602,16 @@ $db->transaction(static fn (Transaction $tx) => Accounts::transfer($tx, 1, 2, 50
 A `Transaction` used after its transaction ended throws `LogicException` rather than writing
 outside it. Closures written as `fn (Writer $db) => ...` keep working.
 
+Mail and HTTP requests cannot be rolled back. Send them after the commit, or queue them with the
+transaction's writer; `shirakaba/phpstan` reports a network call made directly inside a transaction:
+
+```php
+$db->transaction(static function (Transaction $tx) use ($mailer, $order): void {
+    Orders::confirm($tx, $order);
+    $tx->afterCommit(static fn () => $mailer->send(new ConfirmationEmail($order)));   // not $mailer->send() here
+});
+```
+
 The constructor's other parameters take application services, such as a clock, a storage
 client or a `Publisher`, by type from the request scope. Put them there once with the
 `Provide` middleware ([database](../design/08-database.md)); a parameter with a default may be left unprovided:
@@ -1711,6 +1721,8 @@ parameters:
   query;
 - queries of a `#[RequiredScope]` entity without the scope, and, outside `unscopedPaths`, SQL
   text or query builder calls that reach its table and `withoutScope()` switching the scope off;
+- network calls (mail, HTTP, Redis, Mercure) made directly inside a database transaction, outside
+  `afterCommit()`;
 - permits whose policy is unknown passed where a permit of one policy is required, and
   `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 
@@ -3682,6 +3694,15 @@ transactions, and a `Transaction` checks that its own is still open before each 
 kept after its work returns throws instead of writing outside any transaction, or inside a later
 one it was not given. `Writer` is therefore not final; its methods are.
 
+A rollback cannot take back a mail or an HTTP request, and a transaction that waits on the network
+holds its locks meanwhile. `EffectInTransactionRule` reports network calls in the work passed to
+`transaction()` and in functions that take a `Transaction`, except in `afterCommit()` callbacks. A
+call is a network call when its method carries `@phpstan-impure io.network...`, the effect tags that
+Steins also reads, so the mailer, the HTTP client, Redis and Mercure are covered without a list in
+the rule; a method that only schedules the call after the commit, such as
+`MercurePublisher::publish()`, is tagged `io.db` instead. Calls through other functions are not
+followed; Steins' effect inference is meant for that.
+
 ## Connections in worker runtimes
 
 A request leases one connection per `Database` object, kept in the scope by object, so any number of
@@ -4475,6 +4496,7 @@ templates read, is marked `@api`.
 | `NoAmbientClockRule` | reads of the wall clock other than a PSR-20 clock |
 | `EntityQueryRule` | unknown columns and relations, and value types that do not match the mapping |
 | `RequiredScopeRule` | a query of a scoped entity that cannot have its required scope |
+| `EffectInTransactionRule` | a call to a method tagged `@phpstan-impure io.network...` (or PSR-18, `mail()`, curl) inside the work of `transaction()` or a function taking a `Transaction`, outside `afterCommit()` |
 | `AuthorizePermitRule` | an `#[Authorize(P::class)] Permit` parameter whose `@param` does not name `P`, or that sits in a closure, where PHPStan reads no `@param` |
 | `PermitArgumentRule` | a `Permit` whose policy is unknown passed to a parameter that requires the permit of one policy |
 | `WithoutRequiredScopeRule` | `withoutScope()` switching off a required scope outside `unscopedPaths`; default scopes may be switched off anywhere |
@@ -7433,6 +7455,16 @@ class · `phpstan/src/AuthorizePermitRule.php` Reports an #[Authorize(SomePolicy
 __construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider)
 getNodeType(): class-string<PhpParser\Node\FunctionLike>
 processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
+### `Shirakaba\PHPStan\EffectInTransactionRule`
+
+class · `phpstan/src/EffectInTransactionRule.php` Reports network calls made inside a database transaction (design/08-database.md): a rollback cannot take back a mail or an HTTP request, and the transaction holds its locks while it waits.
+
+```text
+__construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider)
+getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
+processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
 ### `Shirakaba\PHPStan\EntityQueryRule`

@@ -104,6 +104,15 @@ transactions, and a `Transaction` checks that its own is still open before each 
 kept after its work returns throws instead of writing outside any transaction, or inside a later
 one it was not given. `Writer` is therefore not final; its methods are.
 
+A rollback cannot take back a mail or an HTTP request, and a transaction that waits on the network
+holds its locks meanwhile. `EffectInTransactionRule` reports network calls in the work passed to
+`transaction()` and in functions that take a `Transaction`, except in `afterCommit()` callbacks. A
+call is a network call when its method carries `@phpstan-impure io.network...`, the effect tags that
+Steins also reads, so the mailer, the HTTP client, Redis and Mercure are covered without a list in
+the rule; a method that only schedules the call after the commit, such as
+`MercurePublisher::publish()`, is tagged `io.db` instead. Calls through other functions are not
+followed; Steins' effect inference is meant for that.
+
 ## Connections in worker runtimes
 
 A request leases one connection per `Database` object, kept in the scope by object, so any number of

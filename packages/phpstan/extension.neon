@@ -78,6 +78,9 @@ services:
             unscopedPaths: %shirakaba.unscopedPaths%
         tags: [phpstan.rules.rule]
     -
+        class: Shirakaba\PHPStan\EffectInTransactionRule
+        tags: [phpstan.rules.rule]
+    -
         class: Shirakaba\PHPStan\AuthorizePermitRule
         tags: [phpstan.rules.rule]
     -

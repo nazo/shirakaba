@@ -2298,6 +2298,16 @@ getNodeType(): class-string<PhpParser\Node\FunctionLike>
 processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
+### `Shirakaba\PHPStan\EffectInTransactionRule`
+
+class · `phpstan/src/EffectInTransactionRule.php` Reports network calls made inside a database transaction (design/08-database.md): a rollback cannot take back a mail or an HTTP request, and the transaction holds its locks while it waits.
+
+```text
+__construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider)
+getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
+processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
 ### `Shirakaba\PHPStan\EntityQueryRule`
 
 class · `phpstan/src/EntityQueryRule.php` Checks ORM queries against entity mappings: property and relation names in EntityQuery calls and Entities::patch(), the types of compared and patched values, and projections against the relations requested in the same call chain (or, for Entities::project(), against the entity alone).

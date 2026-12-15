@@ -84,6 +84,16 @@ $db->transaction(static fn (Transaction $tx) => Accounts::transfer($tx, 1, 2, 50
 A `Transaction` used after its transaction ended throws `LogicException` rather than writing
 outside it. Closures written as `fn (Writer $db) => ...` keep working.
 
+Mail and HTTP requests cannot be rolled back. Send them after the commit, or queue them with the
+transaction's writer; `shirakaba/phpstan` reports a network call made directly inside a transaction:
+
+```php
+$db->transaction(static function (Transaction $tx) use ($mailer, $order): void {
+    Orders::confirm($tx, $order);
+    $tx->afterCommit(static fn () => $mailer->send(new ConfirmationEmail($order)));   // not $mailer->send() here
+});
+```
+
 The constructor's other parameters take application services, such as a clock, a storage
 client or a `Publisher`, by type from the request scope. Put them there once with the
 `Provide` middleware ([database](../design/08-database.md)); a parameter with a default may be left unprovided:

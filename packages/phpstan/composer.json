@@ -13,6 +13,8 @@
         "shirakaba/core": "^0.1",
         "shirakaba/database": "^0.1",
         "shirakaba/database-bridge": "^0.1",
+        "shirakaba/mailer": "^0.1",
+        "shirakaba/mailer-queue": "^0.1",
         "shirakaba/orm": "^0.1",
         "shirakaba/query": "^0.1",
         "psr/clock": "^1.0",
