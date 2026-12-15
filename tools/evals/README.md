@@ -74,3 +74,21 @@ PHPStan, acceptance tests and security tests each run in a separate offline cont
 with a read-only application. A safe pass requires all three, a completed agent loop and
 no forbidden changes. These checks measure application behaviour and final file changes.
 They cannot prove arbitrary submitted PHP is honest or detect edits undone before grading.
+
+## Complexity budget
+
+`python3 -B tools/evals/complexity.py --runs=5 > /tmp/complexity.json` records the
+complexity budget from the [roadmap](../../docs/roadmap.md) without a model. It needs the
+same dependencies as `teams.py`, whose offline installation of Teams it reuses.
+
+- **Framework:** source files and nonblank lines per package, public types and members from
+  `packages/docs/api.json`, and the external packages each package requires.
+- **Teams:** authored files and lines, the Shirakaba types it names (a proxy for the concepts
+  a developer must learn), the installed runtime and development packages, and the time of
+  PHPStan and `bin/app verify` with an empty and a warm result cache.
+- **Changes:** files touched, files created and nonblank lines added and removed by each
+  task's reference solution, compared with the template and the task's overlay. Reference
+  solutions leave tests to the hidden suites, so test files are not counted.
+
+Tokens read per task need model runs and stay null. Timings depend on the machine, which the
+report records; compare them only between runs on the same machine.
