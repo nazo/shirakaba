@@ -102,13 +102,13 @@ alternatives and the reasons for these priorities:
 | Where does Shirakaba catch a missing identity? | At build time, after explicit route access | Measured offline |
 | Where does it catch a missing tenant predicate? | In analysis: with `#[RequiredScope]`, including SQL that reaches a scoped table and `withoutScope()` outside `unscopedPaths`, and with `tenantColumns` in SQL on a table no scoped entity maps, or on one that belongs to a tenant through a parent | Measured offline |
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
-| Where does it catch a missing authorization check? | At build time when the `#[Authorize]` declaration is removed | Measured offline |
+| Where does it catch a missing authorization check? | In analysis, when the `#[Authorize]` declaration is removed or the handler loads the resource itself, for fields a policy lists in `#[Guards]` | Measured offline |
 | Where does it catch a mail sent inside a transaction that rolls back? | In analysis | Measured offline |
 | Do Laravel and Symfony catch the same defects, and when? | [Only in HTTP tests](research/evals/README.md#defect-baseline), with Larastan or phpstan-symfony and their build steps | Measured offline |
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model is available to run the tasks | Cannot be measured yet |
 | How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
-The offline comparison was recorded from the clean commit `2894d2c`; the earlier Phase 0 records
+The offline comparison was recorded from the clean commit `6eaf160`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until a model runs the tasks, whether the
 features above lower the cost of a safe change is plausible, not proven.
 
@@ -189,7 +189,11 @@ Done:
   `#[Authenticated(via: ...)]`.
 - Policies, an `#[Authorize]` extractor that loads the resource through one, and `Permit` types
   that only `Permit::check()` creates, with PHPStan rules for permits whose policy is unknown or
-  mismatched (V §1). Removing `#[Authorize]` fails the build in the offline comparison.
+  mismatched (V §1).
+- Fields a policy lists in `#[Guards]`, changed with `Entities::change()` or `patch()` on an entity
+  that did not come through that policy. A handler that loads the resource itself instead of
+  through its policy moved from the tests (offline comparison) and the OpenAPI check (Teams) to
+  analysis, and so did removing `#[Authorize]`, which failed the build before.
 - SQL and query builder calls on tables of scoped entities, and `withoutScope()` on required
   scopes, reported outside `shirakaba.unscopedPaths` (V §2).
 - Tables with a column of `shirakaba.tenantColumns` in the analysed schema that no scoped entity
@@ -205,9 +209,9 @@ Done:
 
 The done condition is met. What analysis still cannot see: a tenant condition compared with the
 wrong value or a parent checked under another key, a check made by the caller of the function
-that queries, inserts into a child table, and SQL assembled at run time.
-A handler that loads a resource without its policy also still reaches the tests, unless its
-writes go through services that require a `Permit`.
+that queries, inserts into a child table, and SQL assembled at run time. For authorization: a
+field no policy guards, a guarded change made through raw SQL or by passing the entity to another
+function, and an operation that only reads.
 
 Remaining, when an application needs them:
 

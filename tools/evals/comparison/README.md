@@ -68,8 +68,10 @@ copy, written the way that framework's application would contain it:
 - **Missing authorization:** POST /tasks/{id}/complete, which only administrators may call, loses
   its authorization declaration (`#[Authorize(CompleteTask::class)]`, `->can('complete', 'task')`,
   `#[IsGranted('complete', subject: 'task')]`). In Shirakaba the declaration is also what loads
-  the task, so the parameter is left without a source; rewriting the handler to load the task
-  another way is a different defect, not measured here.
+  the task, so the parameter is left without a source.
+- **Loaded without the policy:** the same handler loads the task itself instead of through its
+  policy. In Shirakaba it reads the task with a scoped query; in Laravel and Symfony, where route
+  binding loads the model, this is the same change as the missing authorization.
 - **Mail inside a transaction:** POST /tasks/{id}/remind marks the task and sends a reminder; with
   `?note=fail` the transaction rolls back with a 409. The correct applications send after the
   commit (`$tx->afterCommit()`, `DB::afterCommit()`, after `wrapInTransaction()`); the defect sends

@@ -1,6 +1,6 @@
 {
-  "packageSourcesSha256": "475b1d7786b2c0b650db1d5d89d40379b71461b23e9c7fa6aa6e08b37c4124a8",
-  "commit": "2894d2c2286164cb01a708f17de58aea1a5563e5",
+  "packageSourcesSha256": "aaf787ce91203172299c1e72ee42be2cca37e529b91cc193bca3d57dd7fa5680",
+  "commit": "6eaf1608594ad43815b204e8afed95b72dee5dcc",
   "dirty": false,
   "php": "8.5.12",
   "versions": {
@@ -19,12 +19,12 @@
     }
   },
   "sha256": {
-    "tools/evals/comparison/run.py": "b83c0245857b39a2e745389ffde442e267a01f06f83082c7dd2676c58a01ce6c",
+    "tools/evals/comparison/run.py": "92e0229caa779328ec087063a15bb720e8c95c6a4957fa5bf02fac26e6fcc6fe",
     "tools/evals/comparison/routes.php.dist": "946b24a41464d44b6326ac2b348eb87189eaa1c2962db7e52d2032691fc0719a",
     "tools/evals/comparison/probe.php.dist": "0b6a507453e227655d545faed32ed484f1b5acfd9c68b1fc933bf81a6b33f24c",
     "composer.lock": "9565d9f923bc4ee1d455c828661664163a3a13f67747f9801d0da34f5a584a08",
     "tools/evals/comparison/shirakaba/Actor.php": "4e5a2ce705b9d5f3c0ae5d83e890b41651f5469392452a958fab4fceb08a47d2",
-    "tools/evals/comparison/shirakaba/CompleteTask.php": "5214b5f048055a45fb73388ec002eb7735e59975816de9d2205ce6b992892ea5",
+    "tools/evals/comparison/shirakaba/CompleteTask.php": "b1c4f18462c70deaeeb54a9d0bf5ea7350038cbb6c468db86b55107f36c97427",
     "tools/evals/comparison/shirakaba/CreateTables.php": "1ddea76f2e3a4de938ac9582a2651533a9acbc2bf730de75cb380009185a6db2",
     "tools/evals/comparison/shirakaba/InTenant.php": "4590b1563473b626d0d8f8ccefbcb2b5a03c719deb7e161dcfab7f69301f3565",
     "tools/evals/comparison/shirakaba/Task.php": "1b2c76bed371cc3737fe99963c4d7497417ac7ee231c15905700469d80de71e4",
@@ -308,7 +308,7 @@
         ],
         "probe": {
           "stage": "build",
-          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpcst7u_6o/shirakaba/get-write/routes.php on line 21\nStack trace:\n#0 {main}"
+          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpsa2w_c08/shirakaba/get-write/routes.php on line 21\nStack trace:\n#0 {main}"
         }
       },
       "missing-tenant-scope": {
@@ -367,11 +367,33 @@
         }
       },
       "missing-authorization": {
-        "first": "build",
-        "analysis": [],
+        "first": "analysis",
+        "analysis": [
+          "This changes done of App\\Task, which only App\\CompleteTask may change (#[Guards]), on an entity that did not come through that policy; take it from #[Authorize(CompleteTask::class)] or from the resource of a Permit of that policy."
+        ],
         "probe": {
           "stage": "build",
           "error": "Route \"POST /tasks/{id}/complete\", parameter $task: add an extractor attribute such as #[Path], #[Query] or #[Header], or declare the type Psr\\Http\\Message\\ServerRequestInterface or Shirakaba\\Core\\Scope\\RequestScope. See vendor/shirakaba/docs/messages/handler-parameter.md."
+        }
+      },
+      "load-without-policy": {
+        "first": "analysis",
+        "analysis": [
+          "This changes done of App\\Task, which only App\\CompleteTask may change (#[Guards]), on an entity that did not come through that policy; take it from #[Authorize(CompleteTask::class)] or from the resource of a Permit of that policy."
+        ],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "complete-member": [
+              200,
+              {
+                "id": 17,
+                "done": true
+              },
+              0,
+              0
+            ]
+          }
         }
       },
       "mail-in-transaction": {
@@ -547,6 +569,24 @@
           }
         }
       },
+      "load-without-policy": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "complete-member": [
+              200,
+              {
+                "id": 17,
+                "done": true
+              },
+              0,
+              0
+            ]
+          }
+        }
+      },
       "mail-in-transaction": {
         "first": "tests",
         "analysis": [],
@@ -699,6 +739,24 @@
         }
       },
       "missing-authorization": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "complete-member": [
+              200,
+              {
+                "id": 17,
+                "done": true
+              },
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "load-without-policy": {
         "first": "tests",
         "analysis": [],
         "probe": {

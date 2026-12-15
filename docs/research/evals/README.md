@@ -12,7 +12,7 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
-| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `2894d2c` |
+| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `6eaf160` |
 | [phase-3-quint.md](phase-3-quint.md) | The Quint model of the queue, its replay against three queues, six findings and the decision |
 | [teams-defects.json](teams-defects.json) | Drift, secret and bypass defects injected into Teams, and the `verify` check that reported each |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
@@ -24,7 +24,7 @@ committed, so they cannot be rerun. No model has been run yet.
 
 ## Defect baseline
 
-The [offline comparison](../../../tools/evals/comparison/README.md) injected eight defects into
+The [offline comparison](../../../tools/evals/comparison/README.md) injected nine defects into
 a Shirakaba, a Laravel 13 and a Symfony 8 application, each written with its framework's usual
 tools, and recorded the earliest stage that reported each one. All three correct applications
 passed the twenty-one HTTP cases with no analysis error. The first three were recorded from `9e44dc2`
@@ -32,8 +32,9 @@ with the same results; the tenant isolation defects were added in `581bb14` and 
 the rules for SQL reaching a scoped table and for `withoutScope()` in `63594b6` and `4474ab3`;
 the missing authorization in `d27f0e5`, after `#[Authorize]` was added; the mail inside a
 transaction in `555e917`, after `EffectInTransactionRule`. It was rerun at `ed1ba87`, after
-`TenantTableRule`, when only the missing tenant check moved, and the record is now from `2894d2c`,
-with the same results.
+`TenantTableRule`, when only the missing tenant check moved, and at `2894d2c` with the same
+results. The handler that loads the task without its policy was added in `6eaf160`, with
+`GuardedFieldRule`, and the record is from that commit.
 
 | Defect | Shirakaba | Laravel (Larastan) | Symfony (phpstan-symfony, phpstan-doctrine) |
 | --- | --- | --- | --- |
@@ -43,10 +44,11 @@ with the same results.
 | Missing tenant isolation (required scope, global scope, Doctrine filter) | Analysis | Tests | Tests |
 | Tenant isolation switched off | Analysis | Tests | Tests |
 | Tenant-owned table read with SQL that has no tenant condition | Analysis | Tests | Tests |
-| Authorization declaration removed (`#[Authorize]`, `->can()`, `#[IsGranted]`) | Build | Tests | Tests |
+| Authorization declaration removed (`#[Authorize]`, `->can()`, `#[IsGranted]`) | Analysis (build before `6eaf160`) | Tests | Tests |
+| Resource loaded by the handler instead of through its policy | Analysis (tests before `6eaf160`) | Tests | Tests |
 | Mail sent inside a transaction that rolls back | Analysis | Tests | Tests |
 
-- Laravel and Symfony reported none of the eight before the HTTP tests. Their analysis
+- Laravel and Symfony reported none of the nine before the HTTP tests. Their analysis
   passed every defective copy, and their build steps (`optimize`, `lint:container`) passed too.
 - Shirakaba's `RequiredScopeRule` reports a query of a `#[RequiredScope]` entity without the
   scope, `ScopedTableAccessRule` SQL that reaches its table, and `WithoutRequiredScopeRule` a
@@ -56,9 +58,11 @@ with the same results.
   `shirakaba.tenantColumns` and a schema the analysis reads, for which the comparison's tables
   moved from the probe script into a migration.
 - `#[Authorize]` is what loads the resource, so removing it leaves the handler parameter without a
-  source and the build fails. A handler rewritten to load the task without the policy is a
-  different defect, which this experiment does not inject; it would reach the tests unless the
-  write goes through a service that requires a `Permit`.
+  source and the build fails. A handler rewritten to load the task without the policy reached the
+  tests until `CompleteTask` listed the field it changes, `#[Guards('done')]`; `GuardedFieldRule`
+  now reports both, since the handler then sets `done` on a task that did not come through the
+  policy. In Laravel and Symfony, where route binding loads the model, the two defects are the
+  same change.
 - "Tests" means the experiment's own cases, which request another tenant's project, call
   without a token and count audit rows. An application without such tests would ship these
   defects; for Laravel and Symfony that covers all three.
@@ -69,8 +73,9 @@ with the same results.
 
 Phase 2C injects defects into Teams and records the first `bin/app verify` check that reports
 each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The baseline is from
-`e5be3c8`; the current record from `2894d2c`, after `Secret`, the schema check in `verify`,
-`BypassedAbstractionRule` and `TenantTableRule` with tables owned through a parent.
+`e5be3c8`; the current record from `6eaf160`, after `Secret`, the schema check in `verify`,
+`BypassedAbstractionRule`, `TenantTableRule` with tables owned through a parent, and
+`GuardedFieldRule`.
 
 | Defect | Baseline | Now |
 | --- | --- | --- |
@@ -83,6 +88,7 @@ each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The 
 | Configuration read with `getenv()` in a handler | Missed | Analysis (`BypassedAbstractionRule`) |
 | A project looked up without its organisation (a table no scoped entity maps) | Tests (measured with `tenantColumns` removed) | Analysis (`TenantTableRule`) |
 | Tasks listed without checking their project (tasks belong to an organisation through it) | Tests (measured at `77604d3`) | Analysis (`TenantTableRule`) |
+| An order cancelled by a handler that loads it without `CancelOrder` | OpenAPI (measured at `d69ff3e`: the route loses its policy) | Analysis (`GuardedFieldRule`) |
 
 Before the last defect was added, Teams created tasks with `INSERT ... SELECT` on the project and
 listed them after `requireProject()`, its only caller; removing the call then also left the
