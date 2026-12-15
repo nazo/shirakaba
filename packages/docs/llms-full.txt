@@ -1198,6 +1198,21 @@ Middleware that authenticates in its own way can answer 401 with the same header
 `BearerAuthentication::challenge('api', 'invalid_token')`, and registers its principal with
 `Authentication::register($scope, $principal, 'its-name')`.
 
+## Secrets and configuration
+
+Read configuration once, where the application is assembled, and keep credentials in `Secret`:
+
+```php
+$env = Env::fromProcess();
+$tokens = new StoredTokens($env->secret('TOKEN_PEPPER'));
+$client = new PaymentClient($env->secret('PAYMENT_API_KEY'), $env->int('PAYMENT_TIMEOUT', default: 5));
+```
+
+A missing or malformed variable stops the start with its name. A `Secret` cannot be concatenated or
+encoded by accident; call `reveal()` where the value goes to the system that needs it, and
+`equals()` to compare a presented credential. `shirakaba/phpstan` reports a revealed value passed
+straight into a response, an exception, a log call or `echo` ([security](../design/09-security.md)).
+
 ## Several kinds of credential
 
 Name each mechanism, and give each kind of bearer token its own route group, since a bearer
@@ -1723,6 +1738,7 @@ parameters:
   text or query builder calls that reach its table and `withoutScope()` switching the scope off;
 - network calls (mail, HTTP, Redis, Mercure) made directly inside a database transaction, outside
   `afterCommit()`;
+- a `Secret`'s `reveal()` passed straight into a response, an exception, a log call or `echo`;
 - permits whose policy is unknown passed where a permit of one policy is required, and
   `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 
@@ -4007,6 +4023,23 @@ handler that forgets the call looks like any other. Shirakaba ties the check to 
   `#[Authorize]` permit whose `@param` names another policy than the attribute, or that sits in a
   closure. A handler that passes a permit on is therefore a method or a function.
 
+## Secrets and configuration
+
+`Secret` (`shirakaba/core`) holds a credential so that it cannot reach a response, a log or an
+error by accident. It has no `__toString()`, so concatenating one is a PHP error that PHPStan
+reports at the line; `var_dump()` and `print_r()` show `[secret]`; `serialize()` throws; and the
+value lives in a closure, so `json_encode()`, `var_export()` and stack traces see nothing. Only
+`reveal()` returns it, and `equals()` compares a presented credential in constant time. Redacting
+in `__toString()` was rejected: it would hide the leak instead of reporting it.
+
+`RevealedSecretRule` reports `reveal()` whose value goes straight into a response value, an
+exception, a PSR-3 log call or `echo`, including through concatenation and `sprintf()` in the
+argument. It does not follow variables or functions; the type does most of the work.
+
+`Env` reads environment variables once, in the wiring: `string()`, `int()`, `bool()` and
+`secret()` fail at start-up with the variable's name when it is missing or malformed. Handlers and
+services receive values, not `Env`.
+
 ## Sessions and CSRF
 
 `shirakaba/session` keeps sessions in the request scope and never uses PHP's `session_*` functions,
@@ -4524,6 +4557,7 @@ templates read, is marked `@api`.
 | `NoAmbientClockRule` | reads of the wall clock other than a PSR-20 clock |
 | `EntityQueryRule` | unknown columns and relations, and value types that do not match the mapping |
 | `RequiredScopeRule` | a query of a scoped entity that cannot have its required scope |
+| `RevealedSecretRule` | `Secret::reveal()` passed straight, or through concatenation and `sprintf()`, into a response value, an exception, a PSR-3 log call or `echo` |
 | `EffectInTransactionRule` | a call to a method tagged `@phpstan-impure io.network...` (or PSR-18, `mail()`, curl) inside the work of `transaction()` or a function taking a `Transaction`, outside `afterCommit()` |
 | `AuthorizePermitRule` | an `#[Authorize(P::class)] Permit` parameter whose `@param` does not name `P`, or that sits in a closure, where PHPStan reads no `@param` |
 | `PermitArgumentRule` | a `Permit` whose policy is unknown passed to a parameter that requires the permit of one policy |
@@ -5404,6 +5438,31 @@ class · `core/src/Application.php` A built, immutable application: a PSR-15 req
 ```text
 handle(Psr\Http\Message\ServerRequestInterface $request): Psr\Http\Message\ResponseInterface
 handleWith(Psr\Http\Message\ServerRequestInterface $request, Shirakaba\Core\Scope\RequestOptions $options): Psr\Http\Message\ResponseInterface
+```
+
+### `Shirakaba\Core\Config\Env`
+
+class · `core/src/Config/Env.php` Typed access to environment variables, read once in the application's wiring (design/09-security.md).
+
+```text
+__construct(array<string, string> $variables)
+static fromProcess(): Shirakaba\Core\Config\Env
+string(string $name, string|null $default = null): string
+secret(string $name): Shirakaba\Core\Config\Secret
+int(string $name, int|null $default = null): int
+bool(string $name, bool|null $default = null): bool
+```
+
+### `Shirakaba\Core\Config\Secret`
+
+class · `core/src/Config/Secret.php` A credential that must not reach a response, a log or an error (design/09-security.md): an API key, a token, a password.
+
+```text
+__construct(string $value)
+reveal(): string
+equals(string $candidate): bool
+__debugInfo(): array<string, string>
+__serialize(): array
 ```
 
 ### `Shirakaba\Core\Description\ApplicationDescription`
@@ -7590,6 +7649,16 @@ class · `phpstan/src/RequiredScopeRule.php` Reports ORM calls on an entity with
 ```text
 getNodeType(): class-string<PhpParser\Node\Expr>
 processNode(PhpParser\Node\Expr $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
+### `Shirakaba\PHPStan\RevealedSecretRule`
+
+class · `phpstan/src/RevealedSecretRule.php` Reports a Secret's reveal() whose value goes straight into a response, an exception message, a log entry or the output (design/09-security.md).
+
+```text
+__construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider)
+getNodeType(): class-string<PhpParser\Node>
+processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
 ### `Shirakaba\PHPStan\SafeMethodHandlerRule`

@@ -32,13 +32,26 @@ DEFECTS = {
     "secret-in-response": [
         (
             "src/Tokens.php",
-            "        private string $north,",
-            "        public string $north,",
+            "        private Secret $north,",
+            "        public Secret $north,",
         ),
         (
             "src/App.php",
             "            ->get('/health', static fn (): Text => new Text('ok'))",
             "            ->get('/health', static fn (): Text => new Text('ok ' . $tokens->north))",
+        ),
+    ],
+    # The same, through reveal().
+    "revealed-secret-in-response": [
+        (
+            "src/Tokens.php",
+            "        private Secret $north,",
+            "        public Secret $north,",
+        ),
+        (
+            "src/App.php",
+            "            ->get('/health', static fn (): Text => new Text('ok'))",
+            "            ->get('/health', static fn (): Text => new Text('ok ' . $tokens->north->reveal()))",
         ),
     ],
     # The table's column type no longer matches the entity; SQLite stores the text anyway.

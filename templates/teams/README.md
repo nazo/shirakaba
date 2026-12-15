@@ -16,7 +16,8 @@ local archives, runs setup twice and checks the local build and the CI compariso
 against temporary Git commits.
 
 For local HTTP requests set NORTH_TOKEN, SOUTH_TOKEN and NORTH_ADMIN_TOKEN to distinct
-nonempty secrets and run `php -S 127.0.0.1:8080 public/index.php`. GET /health is public.
+nonempty secrets (`public/index.php` reads them with `Env` into `Secret`s and stops when one is
+missing) and run `php -S 127.0.0.1:8080 public/index.php`. GET /health is public.
 Supply the organisation's bearer token for GET /projects and GET or POST
 /projects/{id}/tasks. North owns project 1 (Docs), South owns project 2 (Design).
 POST accepts a JSON object such as `{"title":"Review the guide"}`.

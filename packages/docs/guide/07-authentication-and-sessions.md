@@ -46,6 +46,21 @@ Middleware that authenticates in its own way can answer 401 with the same header
 `BearerAuthentication::challenge('api', 'invalid_token')`, and registers its principal with
 `Authentication::register($scope, $principal, 'its-name')`.
 
+## Secrets and configuration
+
+Read configuration once, where the application is assembled, and keep credentials in `Secret`:
+
+```php
+$env = Env::fromProcess();
+$tokens = new StoredTokens($env->secret('TOKEN_PEPPER'));
+$client = new PaymentClient($env->secret('PAYMENT_API_KEY'), $env->int('PAYMENT_TIMEOUT', default: 5));
+```
+
+A missing or malformed variable stops the start with its name. A `Secret` cannot be concatenated or
+encoded by accident; call `reveal()` where the value goes to the system that needs it, and
+`equals()` to compare a presented credential. `shirakaba/phpstan` reports a revealed value passed
+straight into a response, an exception, a log call or `echo` ([security](../design/09-security.md)).
+
 ## Several kinds of credential
 
 Name each mechanism, and give each kind of bearer token its own route group, since a bearer

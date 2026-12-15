@@ -94,6 +94,23 @@ handler that forgets the call looks like any other. Shirakaba ties the check to 
   `#[Authorize]` permit whose `@param` names another policy than the attribute, or that sits in a
   closure. A handler that passes a permit on is therefore a method or a function.
 
+## Secrets and configuration
+
+`Secret` (`shirakaba/core`) holds a credential so that it cannot reach a response, a log or an
+error by accident. It has no `__toString()`, so concatenating one is a PHP error that PHPStan
+reports at the line; `var_dump()` and `print_r()` show `[secret]`; `serialize()` throws; and the
+value lives in a closure, so `json_encode()`, `var_export()` and stack traces see nothing. Only
+`reveal()` returns it, and `equals()` compares a presented credential in constant time. Redacting
+in `__toString()` was rejected: it would hide the leak instead of reporting it.
+
+`RevealedSecretRule` reports `reveal()` whose value goes straight into a response value, an
+exception, a PSR-3 log call or `echo`, including through concatenation and `sprintf()` in the
+argument. It does not follow variables or functions; the type does most of the work.
+
+`Env` reads environment variables once, in the wiring: `string()`, `int()`, `bool()` and
+`secret()` fail at start-up with the variable's name when it is missing or malformed. Handlers and
+services receive values, not `Env`.
+
 ## Sessions and CSRF
 
 `shirakaba/session` keeps sessions in the request scope and never uses PHP's `session_*` functions,

@@ -29,6 +29,7 @@ templates read, is marked `@api`.
 | `NoAmbientClockRule` | reads of the wall clock other than a PSR-20 clock |
 | `EntityQueryRule` | unknown columns and relations, and value types that do not match the mapping |
 | `RequiredScopeRule` | a query of a scoped entity that cannot have its required scope |
+| `RevealedSecretRule` | `Secret::reveal()` passed straight, or through concatenation and `sprintf()`, into a response value, an exception, a PSR-3 log call or `echo` |
 | `EffectInTransactionRule` | a call to a method tagged `@phpstan-impure io.network...` (or PSR-18, `mail()`, curl) inside the work of `transaction()` or a function taking a `Transaction`, outside `afterCommit()` |
 | `AuthorizePermitRule` | an `#[Authorize(P::class)] Permit` parameter whose `@param` does not name `P`, or that sits in a closure, where PHPStan reads no `@param` |
 | `PermitArgumentRule` | a `Permit` whose policy is unknown passed to a parameter that requires the permit of one policy |

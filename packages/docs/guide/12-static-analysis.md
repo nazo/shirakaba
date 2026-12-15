@@ -43,6 +43,7 @@ parameters:
   text or query builder calls that reach its table and `withoutScope()` switching the scope off;
 - network calls (mail, HTTP, Redis, Mercure) made directly inside a database transaction, outside
   `afterCommit()`;
+- a `Secret`'s `reveal()` passed straight into a response, an exception, a log call or `echo`;
 - permits whose policy is unknown passed where a permit of one policy is required, and
   `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 

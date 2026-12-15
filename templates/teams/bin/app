@@ -7,6 +7,7 @@ use Shirakaba\Console\ConsoleBuilder;
 use Shirakaba\Console\RouteCommands;
 use Shirakaba\Console\VerifyCommand;
 use Shirakaba\Core\AppBuilder;
+use Shirakaba\Core\Config\Secret;
 use Shirakaba\Docs\AgentCommands;
 use Shirakaba\OpenApi\Generator;
 use Shirakaba\OpenApi\Info;
@@ -18,7 +19,7 @@ use Teams\Tokens;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $cli = new ConsoleBuilder('app');
-$builder = static fn (): AppBuilder => App::builder(App::database(), new Tokens('', '', ''));
+$builder = static fn (): AppBuilder => App::builder(App::database(), new Tokens(new Secret(''), new Secret('')));
 $generator = static fn (): Generator => new Generator(new Info('Teams', '1.0'));
 $cli->command('setup', static function (): void {
     Setup::run(App::database());

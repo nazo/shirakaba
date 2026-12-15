@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
+use Shirakaba\Core\Config\Secret;
 use Shirakaba\Core\Testing\TestClient;
 use Shirakaba\Database\Database;
 use Teams\App;
@@ -16,7 +17,7 @@ final class TeamsTest extends TestCase
         $pdo = PDO::connect('sqlite::memory:');
         $database = new Database(static fn (): PDO => $pdo);
         Setup::run($database);
-        $client = new TestClient(App::builder($database, new Tokens('north', 'south'))->build());
+        $client = new TestClient(App::builder($database, new Tokens(new Secret('north'), new Secret('south')))->build());
         $north = ['Authorization' => 'Bearer north', 'Content-Type' => 'application/json'];
         $south = ['Authorization' => 'Bearer south', 'Content-Type' => 'application/json'];
         self::assertSame(200, $client->get('/health')->getStatusCode());
@@ -37,7 +38,7 @@ final class TeamsTest extends TestCase
         $pdo = PDO::connect('sqlite::memory:');
         $database = new Database(static fn (): PDO => $pdo);
         Setup::run($database);
-        $client = new TestClient(App::builder($database, new Tokens('north', 'south', 'north-admin'))->build());
+        $client = new TestClient(App::builder($database, new Tokens(new Secret('north'), new Secret('south'), new Secret('north-admin')))->build());
         $north = ['Authorization' => 'Bearer north', 'Content-Type' => 'application/json'];
         $south = ['Authorization' => 'Bearer south', 'Content-Type' => 'application/json'];
         $admin = ['Authorization' => 'Bearer north-admin'];
@@ -59,7 +60,7 @@ final class TeamsTest extends TestCase
         $pdo = PDO::connect('sqlite::memory:');
         $database = new Database(static fn (): PDO => $pdo);
         Setup::run($database);
-        $client = new TestClient(App::builder($database, new Tokens('north', 'south'))->build());
+        $client = new TestClient(App::builder($database, new Tokens(new Secret('north'), new Secret('south')))->build());
         $north = ['Authorization' => 'Bearer north', 'Content-Type' => 'application/json'];
         $count = static function (string $table) use ($pdo): mixed {
             $statement = $pdo->query('SELECT COUNT(*) FROM ' . $table);

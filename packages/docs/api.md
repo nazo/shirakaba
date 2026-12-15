@@ -219,6 +219,31 @@ handle(Psr\Http\Message\ServerRequestInterface $request): Psr\Http\Message\Respo
 handleWith(Psr\Http\Message\ServerRequestInterface $request, Shirakaba\Core\Scope\RequestOptions $options): Psr\Http\Message\ResponseInterface
 ```
 
+### `Shirakaba\Core\Config\Env`
+
+class · `core/src/Config/Env.php` Typed access to environment variables, read once in the application's wiring (design/09-security.md).
+
+```text
+__construct(array<string, string> $variables)
+static fromProcess(): Shirakaba\Core\Config\Env
+string(string $name, string|null $default = null): string
+secret(string $name): Shirakaba\Core\Config\Secret
+int(string $name, int|null $default = null): int
+bool(string $name, bool|null $default = null): bool
+```
+
+### `Shirakaba\Core\Config\Secret`
+
+class · `core/src/Config/Secret.php` A credential that must not reach a response, a log or an error (design/09-security.md): an API key, a token, a password.
+
+```text
+__construct(string $value)
+reveal(): string
+equals(string $candidate): bool
+__debugInfo(): array<string, string>
+__serialize(): array
+```
+
 ### `Shirakaba\Core\Description\ApplicationDescription`
 
 class · `core/src/Description/ApplicationDescription.php` Everything an application exposes, as returned by AppBuilder::describe() (design/04-routing-and-handlers.md).
@@ -2403,6 +2428,16 @@ class · `phpstan/src/RequiredScopeRule.php` Reports ORM calls on an entity with
 ```text
 getNodeType(): class-string<PhpParser\Node\Expr>
 processNode(PhpParser\Node\Expr $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
+### `Shirakaba\PHPStan\RevealedSecretRule`
+
+class · `phpstan/src/RevealedSecretRule.php` Reports a Secret's reveal() whose value goes straight into a response, an exception message, a log entry or the output (design/09-security.md).
+
+```text
+__construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider)
+getNodeType(): class-string<PhpParser\Node>
+processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
 ### `Shirakaba\PHPStan\SafeMethodHandlerRule`
