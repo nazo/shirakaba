@@ -63,16 +63,18 @@ transaction in `555e917`, after `EffectInTransactionRule`.
 ## Teams defects
 
 Phase 2C injects defects into Teams and records the first `bin/app verify` check that reports
-each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). Baseline from `e5be3c8`:
+each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The baseline is from
+`e5be3c8`; the current record from `64efb97`, after `Secret` and the schema check in `verify`.
 
-| Defect | First check |
-| --- | --- |
-| None (the correct application) | None, no false alarm |
-| A configured token in a response | Missed |
-| A column type that differs from the entity | Missed (SQLite stores the value anyway) |
-| An entity property without a column | Tests |
-| A declared response that differs from `openapi.json` | OpenAPI |
-| Configuration read with `getenv()` in a handler | Missed |
+| Defect | Baseline | Now |
+| --- | --- | --- |
+| None (the correct application) | None, no false alarm | None, no false alarm |
+| A configured token in a response | Missed | Analysis (a `Secret` cannot be concatenated) |
+| A revealed token in a response | (not injected) | Analysis (`RevealedSecretRule`) |
+| A column type that differs from the entity | Missed (SQLite stores the value anyway) | Schema check |
+| An entity property without a column | Tests | Schema check |
+| A declared response that differs from `openapi.json` | OpenAPI | OpenAPI |
+| Configuration read with `getenv()` in a handler | Missed | Missed |
 
 ## Complexity baseline
 
