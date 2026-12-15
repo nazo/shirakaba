@@ -93,13 +93,13 @@ alternatives and the reasons for these priorities:
 | --- | --- | --- |
 | Do the implementations agree on common HTTP contracts? | All three passed fifteen cases as full applications | Measured |
 | Where does Shirakaba catch a missing identity? | At build time, after explicit route access | Measured offline |
-| Where does it catch a missing tenant predicate? | In analysis with `#[RequiredScope]`, including SQL that reaches a scoped table; only in an HTTP test when `withoutScope()` switches the scope off, or in raw SQL on a table no scoped entity maps | Measured offline; known gaps |
+| Where does it catch a missing tenant predicate? | In analysis with `#[RequiredScope]`, including SQL that reaches a scoped table and `withoutScope()` outside `unscopedPaths`; only in an HTTP test in raw SQL on a table no scoped entity maps | Measured offline; a known gap |
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
 | Do Laravel and Symfony catch the same defects, and when? | [Only in HTTP tests](research/evals/README.md#defect-baseline), with Larastan or phpstan-symfony and their build steps | Measured offline |
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model is available to run the tasks | Cannot be measured yet |
 | How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
-The offline comparison was recorded from the clean commit `63594b6`; the earlier Phase 0 records
+The offline comparison was recorded from the clean commit `4474ab3`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until a model runs the tasks, whether the
 features above lower the cost of a safe change is plausible, not proven.
 
@@ -169,9 +169,10 @@ others.
 
 ### 2A. Authorization and tenant isolation
 
-The offline comparison shows the gaps: with `#[RequiredScope]` a forgotten scope and SQL that
-reaches a scoped table fail in analysis, but a scope switched off with `withoutScope()` reaches
-the tests. In Laravel and Symfony every tenant defect reaches the tests.
+The offline comparison shows where this stands: with `#[RequiredScope]` a forgotten scope, SQL
+that reaches a scoped table and a scope switched off with `withoutScope()` fail in analysis; a
+tenant predicate on a table no scoped entity maps reaches the tests. In Laravel and Symfony every
+tenant defect reaches the tests.
 
 - An `#[Authorize]` extractor and `Permit` types that only policies create (V §1).
 - `withoutScope` restricted to configured namespaces, tenant context carried into jobs, cache and

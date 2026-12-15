@@ -1,6 +1,6 @@
 {
-  "packageSourcesSha256": "265a88fa15a6c569b14f7a89dbbbb1ec5d7ed6ab600b25c4cb05b2abf8a4674d",
-  "commit": "63594b61300d3a8d8d1b8a94755eb73fbab053c8",
+  "packageSourcesSha256": "ac727ed50cda4370ba204eaa9f7e328ff66343e23a05d3bc9c36f91bfbeffd61",
+  "commit": "4474ab3e65c372faeee653233ff9fb8140eef62e",
   "dirty": false,
   "php": "8.5.12",
   "versions": {
@@ -270,7 +270,7 @@
       "missing-tenant-scope": {
         "first": "analysis",
         "analysis": [
-          "App\\Task requires the scope App\\InTenant (#[RequiredScope]); pass ->scoped(new InTenant(...)) or ->withoutScope(InTenant::class) in the query."
+          "App\\Task requires the scope App\\InTenant (#[RequiredScope]); pass ->scoped(new InTenant(...)) in the query, or ->withoutScope(InTenant::class) in a path listed in shirakaba.unscopedPaths."
         ],
         "probe": {
           "stage": "tests",
@@ -299,8 +299,10 @@
         }
       },
       "bypass-tenant-scope": {
-        "first": "tests",
-        "analysis": [],
+        "first": "analysis",
+        "analysis": [
+          "withoutScope(InTenant::class) switches off the scope App\\Task requires (#[RequiredScope]); pass ->scoped(new InTenant(...)), or move code that must reach every tenant to a path in shirakaba.unscopedPaths."
+        ],
         "probe": {
           "stage": "tests",
           "failures": {

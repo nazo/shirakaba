@@ -12,7 +12,7 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
-| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `63594b6` |
+| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `4474ab3` |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
 
 The Phase 1 offline comparison, the defect baseline and the complexity baseline were recorded
@@ -26,8 +26,8 @@ The [offline comparison](../../../tools/evals/comparison/README.md) injected six
 a Shirakaba, a Laravel 13 and a Symfony 8 application, each written with its framework's usual
 tools, and recorded the earliest stage that reported each one. All three correct applications
 passed the fifteen HTTP cases with no analysis error. The first three were recorded from `9e44dc2`
-with the same results; the tenant isolation defects were added in `581bb14` and `63594b6`, the
-second with the rule that catches SQL reaching a scoped table.
+with the same results; the tenant isolation defects were added in `581bb14` and `63594b6`, and
+the rules for SQL reaching a scoped table and for `withoutScope()` in `63594b6` and `4474ab3`.
 
 | Defect | Shirakaba | Laravel (Larastan) | Symfony (phpstan-symfony, phpstan-doctrine) |
 | --- | --- | --- | --- |
@@ -35,15 +35,16 @@ second with the rule that catches SQL reaching a scoped table.
 | Missing tenant check in raw SQL, a policy or a voter | Tests | Tests | Tests |
 | Write on GET | Analysis | Tests | Tests |
 | Missing tenant isolation (required scope, global scope, Doctrine filter) | Analysis | Tests | Tests |
-| Tenant isolation switched off | Tests | Tests | Tests |
+| Tenant isolation switched off | Analysis | Tests | Tests |
 | Tenant-owned table read with SQL that has no tenant condition | Analysis | Tests | Tests |
 
 - Laravel and Symfony reported none of the six before the HTTP tests. Their analysis
   passed every defective copy, and their build steps (`optimize`, `lint:container`) passed too.
 - Shirakaba's `RequiredScopeRule` reports a query of a `#[RequiredScope]` entity without the
-  scope, and `ScopedTableAccessRule` reports SQL that reaches its table. A `withoutScope()` that
-  switches the scope off still reaches the tests, and so does a tenant predicate in raw SQL on a
-  table that no scoped entity maps (the projects lookup).
+  scope, `ScopedTableAccessRule` SQL that reaches its table, and `WithoutRequiredScopeRule` a
+  `withoutScope()` that switches it off, the last two outside `shirakaba.unscopedPaths`. A tenant
+  predicate in raw SQL on a table that no scoped entity maps (the projects lookup) still reaches
+  the tests.
 - "Tests" means the experiment's own cases, which request another tenant's project, call
   without a token and count audit rows. An application without such tests would ship these
   defects; for Laravel and Symfony that covers all three.
