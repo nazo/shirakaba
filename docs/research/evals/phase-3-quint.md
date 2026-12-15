@@ -199,7 +199,9 @@ the start.
   is a built-in name). The replay's first version shared an in-memory SQLite database that the
   database queue's own connections could not see; a temporary file fixed it.
 - Quint adds a Node toolchain to development and CI; PHPUnit does not need it, since the traces are
-  committed.
+  committed. `quint run` fetches a Rust evaluator from the GitHub API without a token, which the
+  shared addresses of CI runners exhaust; CI fetches it first with the workflow's token
+  (`tools/quint/evaluator.sh`).
 - The transactions model needed no correction; its replay needed the `@throws LogicException`
   that `Reader` and `Writer` statement methods now declare for a released lease or an ended
   `Transaction`, and a rollback of the levels a trace leaves open, without which the next test

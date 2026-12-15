@@ -229,7 +229,12 @@ jobs:
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
       - run: npm ci --prefix tools/quint --no-audit --no-fund
-      # Type check, then simulate the queue model against its invariants.
+      # Quint fetches its evaluator from the GitHub API without a token, which shared runners
+      # exhaust; fetch it with the workflow's token instead.
+      - run: sh tools/quint/evaluator.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Type check, then simulate the models against their invariants.
       - run: composer spec:check
       # The traces QueueModelTest replays must be the ones the model generates.
       - run: composer spec:traces && git diff --exit-code -- tests/conformance/traces
