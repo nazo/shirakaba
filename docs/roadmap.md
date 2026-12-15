@@ -176,13 +176,27 @@ that reaches a scoped table and a scope switched off with `withoutScope()` fail 
 tenant predicate on a table no scoped entity maps reaches the tests. In Laravel and Symfony every
 tenant defect reaches the tests.
 
-- An `#[Authorize]` extractor and `Permit` types that only policies create (V §1).
-- `withoutScope` restricted to configured namespaces, tenant context carried into jobs, cache and
-  storage keys partitioned by tenant, and composite foreign keys checked (V §2).
+Done:
 
-**Done when** tests show that unauthorised users cannot change orders and tenants cannot see each
-other's data, and the missing tenant predicate is caught before HTTP tests, or the reason it
-cannot be is documented.
+- Named authentication mechanisms that refuse conflicting credentials, and
+  `#[Authenticated(via: ...)]`.
+- Policies, an `#[Authorize]` extractor that loads the resource through one, and `Permit` types
+  that only `Permit::check()` creates, with PHPStan rules for permits whose policy is unknown or
+  mismatched (V §1). Removing `#[Authorize]` fails the build in the offline comparison.
+- SQL and query builder calls on tables of scoped entities, and `withoutScope()` on required
+  scopes, reported outside `shirakaba.unscopedPaths` (V §2).
+- Teams orders with roles: its tests show that a member cannot cancel an order, that another
+  organisation's order is not found, and that organisations do not see each other's orders.
+
+The done condition is met, with one documented exception: a tenant predicate on a table that no
+`#[RequiredScope]` entity maps is invisible to analysis, so tenant-owned tables should be mapped.
+A handler that loads a resource without its policy also still reaches the tests, unless its
+writes go through services that require a `Permit`.
+
+Remaining, when an application needs them:
+
+- Tenant context carried into jobs, cache and storage keys partitioned by tenant (with the PSR-16
+  package), and composite foreign keys checked (V §2).
 
 ### 2B. Transactions and side effects
 
