@@ -234,6 +234,22 @@ jobs:
       # The traces QueueModelTest replays must be the ones the model generates.
       - run: composer spec:traces && git diff --exit-code -- tests/conformance/traces/queue
 
+  bounded-verification:
+    name: Bounded verification (non-blocking)
+    runs-on: ubuntu-latest
+    # docs/research/2026-12-formal-methods.md §5: Apalache starts as a non-blocking check, like Steins.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - run: npm ci --prefix tools/quint --no-audit --no-fund
+      # Apalache 0.62 needs Java 21, which the runner image provides beside its default Java.
+      - run: PATH="$JAVA_HOME_21_X64/bin:$PATH" composer spec:verify
+
   steins:
     name: Steins (non-blocking)
     runs-on: ubuntu-latest

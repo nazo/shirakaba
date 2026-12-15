@@ -54,6 +54,37 @@ The fixes:
 After the fixes all 50 regenerated traces conform on all three queues; they include 12
 reservations that fail an exhausted job and 20 reservations at a lease's last second.
 
+## Bounded verification
+
+Simulation samples behaviours; `quint verify` checks every behaviour up to a number of steps with
+Apalache. `composer spec:verify` runs it with all three invariants. Apalache 0.62.4 needs Java 21:
+CI uses the runner's Java 21 in a non-blocking job, as Steins does, and a machine without it
+points `APALACHE_ENDPOINT` at the same Apalache in an `eclipse-temurin:21-jre` container
+(`tools/quint/verify.php` shows the command).
+
+| Model | Steps | Result | Time |
+| --- | --- | --- | --- |
+| Before the fix for finding 6 | 7 | Violation of `attemptsWithinLimit`: push, reserve, 11 s, reserve, 11 s, reserve | 13 s |
+| After the fix | 5 / 6 | No violation | 6 s / 66 s |
+| After the fix | 7, 10 | Not finished after 25 minutes | |
+| With unique keys and several queues | 5 / 6 | No violation | 15 s / 70 s |
+
+Six steps cover the shortest run that broke the invariant before the fix. Each step more multiplies
+the time by about ten, so the bound grows with faster solvers or a smaller model, not by waiting.
+
+## Unique keys and several queues
+
+The model now pushes to queue `a` or `b` with or without a unique key, and reserves from `{a}`,
+`{b}` or both. A key is taken while its job waits or runs, and failing or finishing frees it; the
+invariant `uniqueKeysAreUnique` says at most one job holds a key. The Redis queue answers `true` to
+every push and drops a duplicate when it reaches Redis, as documented, so the replay compares its
+push results through the reservations that follow rather than directly.
+
+The 50 regenerated traces include 69 pushes refused for a taken key and 54 reservations from both
+queues. All three queues followed the model on the first run: the extension found nothing new,
+which is evidence that the fixes above left the queues consistent where the first model did not
+look.
+
 ## Cost
 
 - The model needed two corrections before it type-checked (`has` does not exist on maps; `next`
@@ -73,7 +104,7 @@ Keep the model and the replay: they found a design defect (finding 6) and four d
 production queue (2 to 5) at a small cost, and they guard every queue against the contract from
 now on.
 
-Do not build `shirakaba/quint` yet. The ITF reading and the replay fit in one 181-line test; a
-package would be designed from one example. Revisit it when a second model (the outbox, the
-scheduler or connection leases) needs the same reader, and extend the queue model first with
-unique keys and several queues, which are the next likely sources of divergence.
+Do not build `shirakaba/quint` yet. The ITF reading and the replay fit in one test; a package
+would be designed from one example. Revisit it when a second model needs the same reader. The
+next model is transactions and `afterCommit()`, which `Inbox::once()` and mail sent after the
+commit rely on, and which can be replayed against SQLite, MySQL and PostgreSQL.

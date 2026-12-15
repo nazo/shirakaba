@@ -3,8 +3,8 @@
 // DatabaseQueue and RedisQueue by QueueModelTest; docs/research/evals/phase-3-quint.md records
 // the experiment.
 module queue {
-  // token 0: not reserved. until: the last second of the lease.
-  type Job = { availableAt: int, attempts: int, token: int, until: int, failed: bool }
+  // token 0: not reserved. until: the last second of the lease. key "": no unique key.
+  type Job = { queue: str, key: str, availableAt: int, attempts: int, token: int, until: int, failed: bool }
 
   // What the last action returned, for comparison with the implementation.
   type Outcome = { kind: str, job: int, attempt: int, ok: bool }
@@ -24,9 +24,9 @@ module queue {
   pure val NOTHING = { kind: "", job: 0, attempt: 0, ok: false }
 
   // A job can be taken when it is due, not failed, and not held by a live lease.
-  def takeable(id: int): bool = {
+  def takeable(id: int, queues: Set[str]): bool = {
     val j = jobs.get(id)
-    and { not(j.failed), j.availableAt <= now, j.token == 0 or j.until < now }
+    and { queues.contains(j.queue), not(j.failed), j.availableAt <= now, j.token == 0 or j.until < now }
   }
 
   // The next job: the earliest available time first, then the oldest.
@@ -38,11 +38,15 @@ module queue {
 
   // A takeable job that already ran MAX_ATTEMPTS times, its last worker gone with its lease, is
   // failed instead of run again.
-  def exhausted(id: int): bool = takeable(id) and jobs.get(id).attempts >= MAX_ATTEMPTS
+  def exhausted(id: int, queues: Set[str]): bool = takeable(id, queues) and jobs.get(id).attempts >= MAX_ATTEMPTS
 
-  def nextJob: int = jobs.keys().filter(id => takeable(id) and not(exhausted(id))).fold(0, (best, id) => if (best == 0 or first(id, best)) id else best)
+  // Across all the given queues: the earliest available time, then the oldest job.
+  def nextJob(queues: Set[str]): int = jobs.keys().filter(id => takeable(id, queues) and not(exhausted(id, queues))).fold(0, (best, id) => if (best == 0 or first(id, best)) id else best)
 
-  def withoutExhausted: int -> Job = jobs.keys().mapBy(id => if (exhausted(id)) { ...jobs.get(id), token: 0, until: 0, failed: true } else jobs.get(id))
+  def withoutExhausted(queues: Set[str]): int -> Job = jobs.keys().mapBy(id => if (exhausted(id, queues)) { ...jobs.get(id), token: 0, until: 0, failed: true, key: "" } else jobs.get(id))
+
+  // A unique key is taken while a job with it waits or runs; failing or finishing frees it.
+  def keyTaken(key: str): bool = key != "" and jobs.keys().exists(id => jobs.get(id).key == key and not(jobs.get(id).failed))
 
   def holds(id: int, token: int): bool = jobs.keys().contains(id) and jobs.get(id).token == token
 
@@ -55,27 +59,33 @@ module queue {
     outcome' = NOTHING,
   }
 
-  action push(delay: int): bool = all {
+  action push(delay: int, queue: str, key: str): bool = all {
     nextId <= MAX_JOBS,
-    jobs' = jobs.put(nextId, { availableAt: now + delay, attempts: 0, token: 0, until: 0, failed: false }),
-    nextId' = nextId + 1,
+    if (keyTaken(key)) all {
+      jobs' = jobs,
+      nextId' = nextId,
+      outcome' = { ...NOTHING, kind: "push", job: nextId, ok: false },
+    } else all {
+      jobs' = jobs.put(nextId, { queue: queue, key: key, availableAt: now + delay, attempts: 0, token: 0, until: 0, failed: false }),
+      nextId' = nextId + 1,
+      outcome' = { ...NOTHING, kind: "push", job: nextId, ok: true },
+    },
     nextToken' = nextToken,
     issued' = issued,
     now' = now,
-    outcome' = { ...NOTHING, kind: "push", job: nextId, ok: true },
   }
 
-  action reserve: bool = {
-    val id = nextJob
+  action reserve(queues: Set[str]): bool = {
+    val id = nextJob(queues)
     if (id == 0) all {
-      jobs' = withoutExhausted,
+      jobs' = withoutExhausted(queues),
       nextId' = nextId,
       nextToken' = nextToken,
       issued' = issued,
       now' = now,
       outcome' = { ...NOTHING, kind: "reserve" },
     } else all {
-      jobs' = withoutExhausted.setBy(id, j => { ...j, attempts: j.attempts + 1, token: nextToken, until: now + LEASE }),
+      jobs' = withoutExhausted(queues).setBy(id, j => { ...j, attempts: j.attempts + 1, token: nextToken, until: now + LEASE }),
       nextId' = nextId,
       nextToken' = nextToken + 1,
       issued' = issued.union(Set((id, nextToken))),
@@ -91,7 +101,7 @@ module queue {
       jobs' = if (not(ok)) jobs
         else if (kind == "acknowledge") jobs.keys().exclude(Set(id)).mapBy(k => jobs.get(k))
         else if (kind == "release") jobs.setBy(id, j => { ...j, token: 0, until: 0, availableAt: now + delay })
-        else jobs.setBy(id, j => { ...j, token: 0, until: 0, failed: true }),
+        else jobs.setBy(id, j => { ...j, token: 0, until: 0, failed: true, key: "" }),
       nextId' = nextId,
       nextToken' = nextToken,
       issued' = issued,
@@ -111,8 +121,11 @@ module queue {
 
   action step = any {
     nondet delay = oneOf(Set(0, 5))
-    push(delay),
-    reserve,
+    nondet queue = oneOf(Set("a", "b"))
+    nondet key = oneOf(Set("", "k"))
+    push(delay, queue, key),
+    nondet queues = oneOf(Set(Set("a"), Set("b"), Set("a", "b")))
+    reserve(queues),
     all {
       issued.size() > 0,
       nondet held = oneOf(issued)
@@ -130,4 +143,9 @@ module queue {
 
   // A job runs at most MAX_ATTEMPTS times, also when its workers die and leases expire.
   val attemptsWithinLimit = jobs.keys().forall(id => jobs.get(id).attempts <= MAX_ATTEMPTS)
+
+  // At most one job holds a unique key while it waits or runs.
+  val uniqueKeysAreUnique = jobs.keys().forall(a => jobs.keys().forall(b =>
+    a == b or jobs.get(a).key == "" or jobs.get(a).failed or jobs.get(b).failed or jobs.get(a).key != jobs.get(b).key
+  ))
 }

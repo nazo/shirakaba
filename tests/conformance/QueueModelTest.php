@@ -69,14 +69,16 @@ final class QueueModelTest extends TestCase
             $kindOf = $outcome['kind'] ?? '';
             $where = sprintf('%s, step %s (%s)', basename($file), (string) $index, is_string($kindOf) ? $kindOf : '?');
             match ($kindOf) {
-                'push' => $queue->push(
-                    'job',
-                    (string) self::int($outcome['job'] ?? null),
-                    $db,
-                    new PushOptions(delay: max(0, self::int(self::pick($picks, 'delay'))), maxAttempts: 2),
-                ),
+                'push' => self::pushed($queue, $kind, $db, $outcome, $picks, $where),
                 'tick' => $clock->advance(self::int($outcome['job'] ?? null)),
-                'reserve' => self::reserved($queue, $outcome, $where, $held, self::int($previous['nextToken'] ?? null)),
+                'reserve' => self::reserved(
+                    $queue,
+                    self::queues(self::pick($picks, 'queues')),
+                    $outcome,
+                    $where,
+                    $held,
+                    self::int($previous['nextToken'] ?? null),
+                ),
                 'acknowledge', 'release', 'fail' => self::finished($queue, $kindOf, $outcome, $picks, $held, $where),
                 default => self::fail('Unknown action in ' . $where),
             };
@@ -87,11 +89,38 @@ final class QueueModelTest extends TestCase
 
     /**
      * @param array<array-key, mixed> $outcome
+     * @param array<array-key, mixed> $picks
+     */
+    private static function pushed(Queue $queue, string $kind, Writer $db, array $outcome, array $picks, string $where): void
+    {
+        $name = self::pick($picks, 'queue');
+        $key = self::pick($picks, 'key');
+        $options = new PushOptions(
+            queue: is_string($name) ? $name : 'a',
+            delay: max(0, self::int(self::pick($picks, 'delay'))),
+            uniqueKey: is_string($key) && $key !== '' ? $key : null,
+            maxAttempts: 2,
+        );
+        $accepted = $queue->push('job', (string) self::int($outcome['job'] ?? null), $db, $options);
+        // The Redis queue cannot tell yet and drops a duplicate when it arrives (RedisQueue); the
+        // next reservations show whether it did.
+        if ($kind !== 'redis') {
+            self::assertSame(
+                $outcome['ok'] ?? null,
+                $accepted,
+                $where . ': the model ' . (($outcome['ok'] ?? false) === true ? 'accepts the job' : 'refuses a second job with the key'),
+            );
+        }
+    }
+
+    /**
+     * @param non-empty-list<string> $queues
+     * @param array<array-key, mixed> $outcome
      * @param array<int, ReservedJob> $held
      */
-    private static function reserved(Queue $queue, array $outcome, string $where, array &$held, int $token): void
+    private static function reserved(Queue $queue, array $queues, array $outcome, string $where, array &$held, int $token): void
     {
-        $job = $queue->reserve(['default'], 10);
+        $job = $queue->reserve($queues, 10);
         $expected = self::int($outcome['job'] ?? null);
         self::assertSame(
             $expected === 0 ? null : [$expected, self::int($outcome['attempt'] ?? null)],
@@ -159,6 +188,19 @@ final class QueueModelTest extends TestCase
         $option = self::map($picks[$name] ?? null);
 
         return ($option['tag'] ?? null) === 'Some' ? $option['value'] ?? null : null;
+    }
+
+    /**
+     * An ITF set of queue names: {"#set": ["a", "b"]}.
+     *
+     * @return non-empty-list<string>
+     */
+    private static function queues(mixed $value): array
+    {
+        $names = array_values(array_filter(self::map(self::map($value)['#set'] ?? null), is_string(...)));
+        sort($names);
+
+        return $names === [] ? ['a'] : $names;
     }
 
     /**

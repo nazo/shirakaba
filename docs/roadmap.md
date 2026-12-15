@@ -268,11 +268,13 @@ time and ordered jobs due together at random; and every queue ran a job that kil
 forever, whatever `maxAttempts` said.
 
 The decision is to keep the model and the replay, and not to build `shirakaba/quint` until a
-second model needs the same trace reader. Next, when they are worth it:
+second model needs the same trace reader. Since then, `composer spec:verify` checks every
+behaviour up to six steps with Apalache (in a non-blocking CI job), and the model covers unique
+keys and several queues; the queues followed it without changes. Next, when they are worth it:
 
-- Extend the queue model with unique keys and several queues.
-- A second model, for the outbox, the scheduler or connection leases (F §7–8, §11), which would
-  justify `shirakaba/quint` with an ITF reader and a harness with shrinking.
+- A second model, for transactions and `afterCommit()`, then the outbox, the scheduler or
+  connection leases (F §7–8, §11), which would justify `shirakaba/quint` with an ITF reader and a
+  harness with shrinking.
 - An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
   Quint exports; contracts and property-based tests (F §2); trace validation, concurrency and
   fault injection.
