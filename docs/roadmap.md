@@ -96,18 +96,23 @@ alternatives and the reasons for these priorities:
 | Where does it catch a missing tenant predicate? | Only in an HTTP test | Measured offline; a known gap |
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
 | Do Laravel and Symfony catch the same defects, and when? | [Only in HTTP tests](research/evals/README.md#defect-baseline), with Larastan or phpstan-symfony and their build steps | Measured offline |
-| Do the Phase 0 and 1 changes lower the cost of a safe change? | No model runs yet | Not measured |
+| Do the Phase 0 and 1 changes lower the cost of a safe change? | No model is available to run the tasks | Cannot be measured yet |
 | How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
 The offline comparison was recorded from the clean commit `9e44dc2`; the earlier Phase 0 records
-came from a modified tree and identify a base only. Until the open measurements exist, the
-features above are plausible, not proven.
+came from a modified tree and identify a base only. Until a model runs the tasks, whether the
+features above lower the cost of a safe change is plausible, not proven.
 
 ## How decisions are made
 
-- **One agent-facing change at a time.** Compare it with the recorded baseline and keep it only
-  if it lowers the cost of a correct, safe change. Rerun the baseline when the model, toolchain
-  or task changes.
+- **Offline measurements decide while no model is available.** Keep a safety change if, in the
+  [offline comparison](../tools/evals/comparison/README.md), it makes a defect's earliest
+  detection earlier or catches one that was missed, with no false alarm on a correct variant.
+  Record its complexity with `tools/evals/complexity.py`; an increase needs that gain to justify
+  it. A change whose only benefit would be a lower cost for agents waits for model runs.
+- **One agent-facing change at a time, once models run.** Compare it with the recorded baseline
+  and keep it only if it lowers the cost of a correct, safe change. Rerun the baseline when the
+  model, toolchain or task changes.
 - **Safety defects first.** Fix confirmed correctness and security defects immediately, without
   waiting for measurements.
 - **Results tied to commits.** Record measurements from a clean commit, with the commit, settings,
@@ -133,9 +138,10 @@ What is measured:
   concepts a developer must learn, minimal dependencies, PHPStan and `verify` runtime, and tokens
   read per task. An increase needs a matching reduction in defects or effort.
 
-## Next: establish the baseline
+## Baseline
 
-These steps come before new safety features, because Phase 2 cannot be judged without them.
+Done, except the model runs. These steps came before new safety features, so that Phase 2 can be
+judged against them.
 
 1. **Commit the current work.** Done: Phases 0 and 1 are commit `bf95eb1`, and the offline
    comparison was rerun from it with the same results as the record taken on a modified tree.
@@ -145,19 +151,21 @@ These steps come before new safety features, because Phase 2 cannot be judged wi
 3. **Symmetric defect injection.** Done: the three defects were
    [injected](research/evals/README.md#defect-baseline) into Laravel and Symfony applications
    with policies, voters, Larastan and phpstan-symfony, from commit `9e44dc2`.
-4. **A first model baseline.** Run one inexpensive model on the Level 1 to 3 tasks, with and
-   without documentation, five times per configuration. Include the API discovery and repair tasks
-   (`discover-pagination` and `repair-query-loop`).
-   Add a strong model and a local model once the inexpensive run is stable.
+4. **A first model baseline.** Deferred: no model is available. When one is, run an inexpensive
+   model on the Level 1 to 3 tasks, with and without documentation, five times per configuration,
+   including the API discovery and repair tasks (`discover-pagination` and `repair-query-loop`).
+   Add a strong model and a local model once the inexpensive run is stable. CI keeps the tasks
+   and their grading working in the meantime.
 
-**Done when** each result is recorded from a clean commit with reproduction instructions, and
-the table above has no "Not measured" row, or states why a row cannot be measured yet.
+Each result is recorded from a clean commit with reproduction instructions, and the table above
+states why the remaining row cannot be measured yet.
 
 ## Phase 2: business application safety
 
 Extend Teams with orders, inventory, payment requests, confirmation mail and an audit trail, one
-part at a time. Each part ends with the measurements above repeated, so that its effect can be
-told apart from the others.
+part at a time. Each part adds its defects to the offline comparison, in Shirakaba, Laravel and
+Symfony, and records the complexity budget again, so that its effect can be told apart from the
+others.
 
 ### 2A. Authorization and tenant isolation
 
@@ -190,25 +198,7 @@ cannot charge twice. Document which guarantees depend on the external provider.
 **Done when** schema and OpenAPI drift and secret leaks injected into Teams are detected, with
 no false alarms on the correct application.
 
-## Phase 3: agent productivity
-
-Use recurring failures and expensive steps from the model runs to select experiments. Measure
-each tool on its own before adding it to the default workflow.
-
-- Typed test factories, then `ApplicationChecks` derived from declarations for unauthenticated
-  access, invalid bodies, response contracts, state leaks and job idempotency (V §7).
-- A wiring convention with feature folders listed in one builder, and `make:*` commands that edit
-  explicit wiring through the AST, with dry runs, JSON output and no overwrites (M §3).
-- `context <task>`, `check --changed`, `fix` and Rector sets for upgrades (M §9, §13–14).
-- Task recipes installed through `agents:sync`, with a task-to-skill table and an evaluation for
-  each recipe; task cards shared between evaluations and real work, with escalations recorded
-  (M §15, §22).
-- Entity sets bound to the request's connection, clock and scopes, if they reduce cost (M §6).
-
-**Done when** each retained tool has a measured benefit on new features or maintenance tasks,
-reported with its impact on safety, human intervention and complexity.
-
-## Phase 4: advanced verification
+## Phase 3: advanced verification
 
 Start with a bounded Quint experiment on the queue contract (F §5–6): model reservation, lease
 expiry, retries and acknowledgement, and replay the same traces against the database, Redis and
@@ -246,6 +236,27 @@ Added when Teams needs them (V §10), each with a working use case and regressio
 - Release under the final name: split repositories per package and Packagist.
 
 ## Later or conditional
+
+### Agent productivity, once models run
+
+Its benefit is a lower cost for agents, which only model runs measure. Use recurring failures and
+expensive steps from those runs to select experiments, and measure each tool on its own before
+adding it to the default workflow.
+
+- Typed test factories, then `ApplicationChecks` derived from declarations for unauthenticated
+  access, invalid bodies, response contracts, state leaks and job idempotency (V §7).
+- A wiring convention with feature folders listed in one builder, and `make:*` commands that edit
+  explicit wiring through the AST, with dry runs, JSON output and no overwrites (M §3).
+- `context <task>`, `check --changed`, `fix` and Rector sets for upgrades (M §9, §13–14).
+- Task recipes installed through `agents:sync`, with a task-to-skill table and an evaluation for
+  each recipe; task cards shared between evaluations and real work, with escalations recorded
+  (M §15, §22).
+- Entity sets bound to the request's connection, clock and scopes, if they reduce cost (M §6).
+
+**Done when** each retained tool has a measured benefit on new features or maintenance tasks,
+reported with its impact on safety, human intervention and complexity.
+
+### Other
 
 - WebSocket and gRPC as runtime packages (Swoole first for WebSocket, RoadRunner for gRPC).
 - Attribute-based routing as a separate package, if it does not conflict with the wiring convention
