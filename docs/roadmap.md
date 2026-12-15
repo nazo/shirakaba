@@ -92,16 +92,17 @@ alternatives and the reasons for these priorities:
 
 | Question | Evidence | Status |
 | --- | --- | --- |
-| Do the implementations agree on common HTTP contracts? | All three passed nineteen cases as full applications | Measured |
+| Do the implementations agree on common HTTP contracts? | All three passed twenty-one cases as full applications | Measured |
 | Where does Shirakaba catch a missing identity? | At build time, after explicit route access | Measured offline |
 | Where does it catch a missing tenant predicate? | In analysis with `#[RequiredScope]`, including SQL that reaches a scoped table and `withoutScope()` outside `unscopedPaths`; only in an HTTP test in raw SQL on a table no scoped entity maps | Measured offline; a known gap |
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
 | Where does it catch a missing authorization check? | At build time when the `#[Authorize]` declaration is removed | Measured offline |
+| Where does it catch a mail sent inside a transaction that rolls back? | In analysis | Measured offline |
 | Do Laravel and Symfony catch the same defects, and when? | [Only in HTTP tests](research/evals/README.md#defect-baseline), with Larastan or phpstan-symfony and their build steps | Measured offline |
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model is available to run the tasks | Cannot be measured yet |
 | How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
-The offline comparison was recorded from the clean commit `d27f0e5`; the earlier Phase 0 records
+The offline comparison was recorded from the clean commit `555e917`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until a model runs the tasks, whether the
 features above lower the cost of a safe change is plausible, not proven.
 

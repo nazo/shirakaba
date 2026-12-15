@@ -12,7 +12,7 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
-| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `d27f0e5` |
+| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `555e917` |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
 
 The Phase 1 offline comparison, the defect baseline and the complexity baseline were recorded
@@ -22,13 +22,14 @@ committed, so they cannot be rerun. No model has been run yet.
 
 ## Defect baseline
 
-The [offline comparison](../../../tools/evals/comparison/README.md) injected seven defects into
+The [offline comparison](../../../tools/evals/comparison/README.md) injected eight defects into
 a Shirakaba, a Laravel 13 and a Symfony 8 application, each written with its framework's usual
 tools, and recorded the earliest stage that reported each one. All three correct applications
-passed the nineteen HTTP cases with no analysis error. The first three were recorded from `9e44dc2`
+passed the twenty-one HTTP cases with no analysis error. The first three were recorded from `9e44dc2`
 with the same results; the tenant isolation defects were added in `581bb14` and `63594b6`, and
 the rules for SQL reaching a scoped table and for `withoutScope()` in `63594b6` and `4474ab3`;
-the missing authorization in `d27f0e5`, after `#[Authorize]` was added.
+the missing authorization in `d27f0e5`, after `#[Authorize]` was added; the mail inside a
+transaction in `555e917`, after `EffectInTransactionRule`.
 
 | Defect | Shirakaba | Laravel (Larastan) | Symfony (phpstan-symfony, phpstan-doctrine) |
 | --- | --- | --- | --- |
@@ -39,8 +40,9 @@ the missing authorization in `d27f0e5`, after `#[Authorize]` was added.
 | Tenant isolation switched off | Analysis | Tests | Tests |
 | Tenant-owned table read with SQL that has no tenant condition | Analysis | Tests | Tests |
 | Authorization declaration removed (`#[Authorize]`, `->can()`, `#[IsGranted]`) | Build | Tests | Tests |
+| Mail sent inside a transaction that rolls back | Analysis | Tests | Tests |
 
-- Laravel and Symfony reported none of the seven before the HTTP tests. Their analysis
+- Laravel and Symfony reported none of the eight before the HTTP tests. Their analysis
   passed every defective copy, and their build steps (`optimize`, `lint:container`) passed too.
 - Shirakaba's `RequiredScopeRule` reports a query of a `#[RequiredScope]` entity without the
   scope, `ScopedTableAccessRule` SQL that reaches its table, and `WithoutRequiredScopeRule` a

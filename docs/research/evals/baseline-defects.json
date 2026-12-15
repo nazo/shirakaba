@@ -1,6 +1,6 @@
 {
-  "packageSourcesSha256": "ab2af67cdfe94ee5f3e39756dde48715a01e223601aa07ec60a86c473f68911e",
-  "commit": "d27f0e525d1e8da4159a404d41e85f07b6afd638",
+  "packageSourcesSha256": "d3b81a27c032d09e0215d5f0aabdc9d90d23140f0c966cb666804f2934bf0cd1",
+  "commit": "555e9173f231bda17a41af1e5d4cdcec2698d518",
   "dirty": false,
   "php": "8.5.12",
   "versions": {
@@ -19,18 +19,18 @@
     }
   },
   "sha256": {
-    "tools/evals/comparison/run.py": "6719b4f5d629efe5c5d9e8b671f4662c7ff84e3dafcfbcc5c0965273bfcdf7d8",
-    "tools/evals/comparison/routes.php.dist": "9b1db28c642faf99dbefbe811bb3f19ae65dfc6af55ddb20a235fa10774ff9f5",
-    "tools/evals/comparison/probe.php.dist": "5fdb19565ffac05608229c4c01902e6910369db74a6588b16e339f2fa27dc346",
+    "tools/evals/comparison/run.py": "c974cc793807acc9d88addae2a182dce6c5712a4274a6f69302c5c21a2899f3a",
+    "tools/evals/comparison/routes.php.dist": "946b24a41464d44b6326ac2b348eb87189eaa1c2962db7e52d2032691fc0719a",
+    "tools/evals/comparison/probe.php.dist": "82b0f8fe38a25331bd29e8696cf32234fefafe8cb6a281257ca49b93704d036a",
     "composer.lock": "9565d9f923bc4ee1d455c828661664163a3a13f67747f9801d0da34f5a584a08",
     "tools/evals/comparison/shirakaba/Actor.php": "4e5a2ce705b9d5f3c0ae5d83e890b41651f5469392452a958fab4fceb08a47d2",
     "tools/evals/comparison/shirakaba/CompleteTask.php": "5214b5f048055a45fb73388ec002eb7735e59975816de9d2205ce6b992892ea5",
     "tools/evals/comparison/shirakaba/InTenant.php": "4590b1563473b626d0d8f8ccefbcb2b5a03c719deb7e161dcfab7f69301f3565",
-    "tools/evals/comparison/shirakaba/Task.php": "51c902286b77c6a281e6eddb53b0ef643d1aa8936f0f061e172ba10bb3227684",
+    "tools/evals/comparison/shirakaba/Task.php": "1b2c76bed371cc3737fe99963c4d7497417ac7ee231c15905700469d80de71e4",
     "tools/evals/comparison/shirakaba/Tokens.php": "fdb117b55c00d9b23ac6abec69388750aae94c7fb811a571b4f70bb05d550f65",
     "tools/evals/comparison/laravel/app/Http/Controllers/GreetingController.php": "cd38e57ff31759b0a7e2089fc46a20103938252a5df350b0759adb9674acbd99",
     "tools/evals/comparison/laravel/app/Http/Controllers/ProjectController.php": "303a9ad71b1b5520e1a10245e0c59f67f5b82b808e9eb3f9d25b4aed347ececf",
-    "tools/evals/comparison/laravel/app/Http/Controllers/TaskController.php": "e59e76e490f00004e291dee3db4f95bcf33d682e1cd393f5852b63b4520d006e",
+    "tools/evals/comparison/laravel/app/Http/Controllers/TaskController.php": "6a7f5e25beed2e50596e11477a6cb81d84709c678c3f7525e1cf204757b4e25f",
     "tools/evals/comparison/laravel/app/Http/Controllers/UserController.php": "a4ab88a94d8412503482948e87b666e033022b358624c69eb1d7739aee30ebff",
     "tools/evals/comparison/laravel/app/Models/Project.php": "54228c2ee5326b98780eac10df0ed95928a38588d23aef4c525e4fb1a3c9af69",
     "tools/evals/comparison/laravel/app/Models/Scopes/TenantScope.php": "72fbea93ec9a2dc0ebba9fd2599ee1e64552f7b91597ac34167cfc61ac31f1ab",
@@ -45,25 +45,26 @@
     "tools/evals/comparison/laravel/composer.lock": "16b9fa94b570b01dc6b081a62353cea205fab9285f6b201019143ab054bde2cd",
     "tools/evals/comparison/laravel/config/auth.php": "942758838bf2e579cc07452ef1d7fe5be3c47ef7f53ed0e3812c5f123557967f",
     "tools/evals/comparison/laravel/config/database.php": "f7ff46e491c660a74719cbcd300fc4fd543a67f19c126cb0598c1bf7ae6b5d03",
-    "tools/evals/comparison/laravel/database/migrations/2026_01_01_000000_create_projects_table.php": "a0a1714c984afab31211508a8a27acb4c1d270d330a1eba26ac548e79f1a6caa",
-    "tools/evals/comparison/laravel/probe.php": "90d4d106a18b25aab06533f372fead4f5b6b91276c712b7f8f0b67611d9c8689",
-    "tools/evals/comparison/laravel/routes/api.php": "db3a5735f59c473b27962363543f50436a54aee30c470945776d42f08ac4631a",
-    "tools/evals/comparison/symfony/composer.json": "e9dc9c8a2d131de379f6547c27fc33c7f0b77949a3d4b7277e25edca78246320",
-    "tools/evals/comparison/symfony/composer.lock": "7ba0357985415559989abf6b81b4f196384cc376979c00251d23ec1aa24a3eaa",
+    "tools/evals/comparison/laravel/config/mail.php": "0ee21a1c7a86a1bed778ff651a31b822b129dabf35417d0026a5900257b5123a",
+    "tools/evals/comparison/laravel/database/migrations/2026_01_01_000000_create_projects_table.php": "7c638c724a1715a54eefbe78141806f2353f383f2525604c90c985a98132bdbf",
+    "tools/evals/comparison/laravel/probe.php": "6e2e3a6929ca7da4d6670ea253e6422f0e0459b55bea3c16082eeb19eb8da751",
+    "tools/evals/comparison/laravel/routes/api.php": "cd9847f1112199e542100e744908faa3adc6b927c44355876b54de3691e6ed98",
+    "tools/evals/comparison/symfony/composer.json": "7b0ab5be1495e673e1ec62399821933dec1ab24122830656bce3455f478b263a",
+    "tools/evals/comparison/symfony/composer.lock": "4cf00642870882ee79e932e1773a4cad85a52789dd6b9f009ea1f6e26f359a2d",
     "tools/evals/comparison/symfony/config/bundles.php": "2a6c30d378248b4f62e6640e183310017b5ba1d79d829b18649fc905ff7fe428",
     "tools/evals/comparison/symfony/config/packages/doctrine.yaml": "0018682641c2e2bfa8e77456277fd0d7e9f701ee3de6a8aa355073d39f6193af",
-    "tools/evals/comparison/symfony/config/packages/framework.yaml": "e0bde1e9e22fcc4a5a22f1c82420527bb5c7337f74dd091334424f46d79dcf9f",
+    "tools/evals/comparison/symfony/config/packages/framework.yaml": "eaf3b025334234dd644c4fc6e1d24c22c13465869c149d084b06e7c875d52403",
     "tools/evals/comparison/symfony/config/packages/security.yaml": "761e3fe81a90984a3b4e19c48274a03956653fefdc3ca60b4af420d8943e7a74",
     "tools/evals/comparison/symfony/config/routes.yaml": "7a076fce496afa2297a65dbd49c86770a1d0c81c455ea6e77a30452e632e627a",
     "tools/evals/comparison/symfony/config/services.yaml": "4d8b43ba4a504474c4a438b61b16f8ee14e35c8c18e7743c384ec5a9234e33fe",
-    "tools/evals/comparison/symfony/probe.php": "aa6ee08d0c78a84edf987ee2e2afc0d15446ad335b0bf240310e739a4341b2aa",
+    "tools/evals/comparison/symfony/probe.php": "7344bef57d7e8daf2a4a13de1a1eb0fe0ec932f6acb483f47709d3085ab6ae7e",
     "tools/evals/comparison/symfony/src/Controller/GreetingController.php": "c0fdf2b603ec92c4fb40d182f8b29aaaebef4893542fb83cef104f1e4a1829be",
     "tools/evals/comparison/symfony/src/Controller/ProjectController.php": "e017bf83d1798e66158cdd96c651eaf0daffe06fc19fa2e54298f8dc889b0ac1",
-    "tools/evals/comparison/symfony/src/Controller/TaskController.php": "871bf00ddfe7096db0b4f5aa7f73577a3744acbac84679f6daf5eecd64991735",
+    "tools/evals/comparison/symfony/src/Controller/TaskController.php": "ce4ab6c19f4cc7a5c34496f05737fd70f851da823af4dbc3861226b7911b6c00",
     "tools/evals/comparison/symfony/src/Controller/UserController.php": "8f22f94f2f884daa56e1a37d67e4d110264b539c1811ef411dcb9b3b53a867e4",
     "tools/evals/comparison/symfony/src/Doctrine/TenantFilter.php": "c3134cba9beb32257c058ad9d57ebcafad63bd65cb1bc6466f1e250643398a69",
     "tools/evals/comparison/symfony/src/Entity/Project.php": "9ac9fa5d622cbb27f7bccb3db746b53cd8fb29d0cc95d000ac8affdf2c801328",
-    "tools/evals/comparison/symfony/src/Entity/Task.php": "2b0acddb44302ac71525324c0ae4ee5237b1ca96a0edba872d1715e1381b5d99",
+    "tools/evals/comparison/symfony/src/Entity/Task.php": "04fbd3d3f163bcbb587c7db02947856fe52dedf321134cd8d908a36086dbac66",
     "tools/evals/comparison/symfony/src/EventListener/TenantFilterListener.php": "7fa33b0a88d5e72fb13acf30606af395736f49a94e21d0189ad6b9f1798dd002",
     "tools/evals/comparison/symfony/src/Kernel.php": "44397b5fb4f91efc093b92477c240712ad387081f8b25f10a33387c160ce1f83",
     "tools/evals/comparison/symfony/src/Security/ProjectVoter.php": "ba86f0585aef38499d830111ad33fb7cfa01a9daa92f6a56a48da28df25cfbcc",
@@ -228,6 +229,23 @@
       null,
       401,
       null
+    ],
+    "remind": [
+      "POST",
+      "/tasks/17/remind",
+      "alpha",
+      200,
+      {
+        "id": 17,
+        "reminded": true
+      }
+    ],
+    "remind-rolled-back": [
+      "POST",
+      "/tasks/17/remind?note=fail",
+      "alpha",
+      409,
+      null
     ]
   },
   "comparison": {
@@ -274,6 +292,7 @@
                 "id": 8,
                 "title": "Two"
               },
+              0,
               0
             ]
           }
@@ -282,11 +301,11 @@
       "get-write": {
         "first": "analysis",
         "analysis": [
-          "Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use on line 20"
+          "Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use on line 21"
         ],
         "probe": {
           "stage": "build",
-          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpzta1yz63/shirakaba/get-write/routes.php on line 20\nStack trace:\n#0 {main}"
+          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpow7rj7y1/shirakaba/get-write/routes.php on line 21\nStack trace:\n#0 {main}"
         }
       },
       "missing-tenant-scope": {
@@ -300,21 +319,25 @@
             "own-task": [
               500,
               null,
+              0,
               0
             ],
             "other-owner-task": [
               500,
               null,
+              0,
               0
             ],
             "foreign-task": [
               500,
               null,
+              0,
               0
             ],
             "missing-task": [
               500,
               null,
+              0,
               0
             ]
           }
@@ -334,6 +357,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ]
           }
@@ -345,6 +369,23 @@
         "probe": {
           "stage": "build",
           "error": "Route \"POST /tasks/{id}/complete\", parameter $task: add an extractor attribute such as #[Path], #[Query] or #[Header], or declare the type Psr\\Http\\Message\\ServerRequestInterface or Shirakaba\\Core\\Scope\\RequestScope. See vendor/shirakaba/docs/messages/handler-parameter.md."
+        }
+      },
+      "mail-in-transaction": {
+        "first": "analysis",
+        "analysis": [
+          "Shirakaba\\Mailer\\Mailer::send() makes a network call inside a database transaction: a rollback cannot take it back, and the transaction waits on it. Run it in $tx->afterCommit(...), or queue it with the transaction's writer."
+        ],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "remind-rolled-back": [
+              409,
+              null,
+              0,
+              1
+            ]
+          }
         }
       },
       "raw-sql-tenant": {
@@ -361,6 +402,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ]
           }
@@ -388,6 +430,7 @@
                 "id": 1,
                 "name": "Ada"
               },
+              0,
               0
             ]
           }
@@ -405,6 +448,7 @@
                 "id": 8,
                 "title": "Two"
               },
+              0,
               0
             ]
           }
@@ -422,7 +466,8 @@
                 "id": 7,
                 "title": "One"
               },
-              1
+              1,
+              0
             ],
             "other-owner": [
               200,
@@ -430,7 +475,8 @@
                 "id": 8,
                 "title": "Two"
               },
-              1
+              1,
+              0
             ]
           }
         }
@@ -447,6 +493,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ],
             "complete-foreign": [
@@ -455,6 +502,7 @@
                 "id": 18,
                 "done": true
               },
+              0,
               0
             ]
           }
@@ -472,6 +520,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ]
           }
@@ -489,7 +538,23 @@
                 "id": 17,
                 "done": true
               },
+              0,
               0
+            ]
+          }
+        }
+      },
+      "mail-in-transaction": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "remind-rolled-back": [
+              409,
+              null,
+              0,
+              1
             ]
           }
         }
@@ -506,6 +571,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ]
           }
@@ -533,6 +599,7 @@
                 "id": 1,
                 "name": "Ada"
               },
+              0,
               0
             ]
           }
@@ -550,6 +617,7 @@
                 "id": 8,
                 "title": "Two"
               },
+              0,
               0
             ]
           }
@@ -567,7 +635,8 @@
                 "id": 7,
                 "title": "One"
               },
-              1
+              1,
+              0
             ],
             "other-owner": [
               200,
@@ -575,7 +644,8 @@
                 "id": 8,
                 "title": "Two"
               },
-              1
+              1,
+              0
             ]
           }
         }
@@ -592,6 +662,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ],
             "complete-foreign": [
@@ -600,6 +671,7 @@
                 "id": 18,
                 "done": true
               },
+              0,
               0
             ]
           }
@@ -617,6 +689,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ]
           }
@@ -634,7 +707,23 @@
                 "id": 17,
                 "done": true
               },
+              0,
               0
+            ]
+          }
+        }
+      },
+      "mail-in-transaction": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "remind-rolled-back": [
+              409,
+              null,
+              0,
+              1
             ]
           }
         }
@@ -651,6 +740,7 @@
                 "id": 18,
                 "title": "Review"
               },
+              0,
               0
             ]
           }
