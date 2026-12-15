@@ -247,3 +247,86 @@ remaining measure of the budget, still need model runs.
   compares verification settings, tests, route access and scopes across Git commits.
 - The repetition of the API discovery and repair tasks with inexpensive models moved to the
   model baseline.
+
+### Baseline before Phase 2
+
+- Phases 0 and 1 were committed as `bf95eb1`, and the offline comparison rerun from it gave the
+  results recorded on a modified tree.
+- The [complexity baseline](#complexity-baseline) was recorded from `7722632`, except tokens read
+  per task.
+- The three defects of Phase 0C were [injected](#defect-baseline) symmetrically into Laravel and
+  Symfony applications with policies, voters, Larastan and phpstan-symfony, from `9e44dc2`.
+- The first model baseline was deferred: no model is available. The tasks, including API
+  discovery and repair (`discover-pagination`, `repair-query-loop`), and their grading run in CI
+  meanwhile.
+
+### Phase 2A: authorization and tenant isolation
+
+- Named authentication mechanisms that refuse conflicting credentials, and
+  `#[Authenticated(via: ...)]`.
+- Policies, an `#[Authorize]` extractor that loads the resource through one, and `Permit` types
+  that only `Permit::check()` creates, with rules for permits whose policy is unknown or
+  mismatched (V §1).
+- `#[Guards]` on policies and `GuardedFieldRule`: a guarded field changed on an entity that did
+  not come through the policy fails analysis. A handler that loads the resource itself moved from
+  the tests (offline comparison) and the OpenAPI check (Teams) to analysis, and so did removing
+  `#[Authorize]`, which failed the build before.
+- SQL and query builder calls on tables of scoped entities, and `withoutScope()` on required
+  scopes, are reported outside `shirakaba.unscopedPaths` (V §2).
+- `shirakaba.tenantColumns` and `TenantTableRule`: tables with a tenant column in the analysed
+  schema, and tables that reach one through foreign keys, must be filtered on it, or on the
+  foreign key in code that checks the parent. The missing tenant check of the offline comparison,
+  a project lookup without its organisation and tasks listed without their project's check in
+  Teams moved from the tests to analysis, with no false alarm on the correct applications.
+- Teams orders with roles, whose tests show that a member cannot cancel an order and that
+  organisations do not see each other's orders.
+
+Analysis still cannot see a tenant condition compared with the wrong value, a parent checked under
+another key or by the caller, inserts into a child table, SQL assembled at run time, a field no
+policy guards, a guarded change through raw SQL or another function, and an operation that only
+reads.
+
+### Phase 2B: transactions and side effects
+
+- A `Transaction` type: `transaction()` passes its work the `Writer` of that transaction, and one
+  used after its transaction ended throws.
+- `EffectInTransactionRule`: mail, HTTP, Redis and Mercure calls in a transaction outside
+  `afterCommit()` fail analysis. The offline comparison's mail sent in a rolled-back transaction
+  fails analysis in Shirakaba and only the tests elsewhere.
+- `Inbox::once()`: work runs once per key, committed or rolled back with the caller's writes
+  (V §3).
+- Teams payments: a repeated `Idempotency-Key` charges once and returns the first answer, and a
+  refused payment leaves no payment and no queued mail.
+
+Both guarantees hold for work in the application's database; a payment provider called over the
+network needs its own idempotency key.
+
+### Phase 2C: secrets, bypasses and consistency
+
+Measured by the [Teams defects](#teams-defects):
+
+- `Secret` and `Env`, and `RevealedSecretRule` (V §6): a token in a response, missed before, fails
+  analysis.
+- `BypassedAbstractionRule` (V §5): configuration read with `getenv()` in a handler, missed
+  before, fails analysis.
+- `SchemaCheck` compares column types by family in `verify` (V §4): a column type that differs
+  from the entity, missed on SQLite, and a missing column, found only by the tests, fail the
+  schema check.
+
+### Phase 3: models, replays and fault injection
+
+- Five Quint models with replays in `tests/conformance` ([phase-3-quint.md](phase-3-quint.md)):
+  the queue contract against the in-memory, database and Redis queues; transactions and
+  `afterCommit()`, the transactional outbox and scheduled tasks against SQLite, MySQL and
+  PostgreSQL; connection leases and session settings against PostgreSQL. CI checks the models,
+  that the committed traces are current, and every behaviour up to six steps with Apalache in a
+  non-blocking job.
+- Fault injection into every database operation of a request, a job and a scheduled run
+  ([phase-3-faults.md](phase-3-faults.md)).
+- Defects found and fixed: six in the queues (ordering, lease boundaries, reservations, requeue
+  time, tie order, and a job that kills its worker running forever), a failing scheduled task
+  that stopped the tasks after it, a failed commit that left a row-level security setting
+  believed applied, and a failing `afterCommit()` callback that cancelled the rest. The last
+  three are failure handling, which the existing tests did not exercise.
+- The trace reader stays in `tests/conformance/Itf.php` rather than a `shirakaba/quint` package
+  until something outside the repository replays a model.

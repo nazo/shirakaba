@@ -2,8 +2,8 @@
 
 Shirakaba is an experiment and has not been released. This page lists what exists, what the
 evidence says so far and what comes next. The reasons behind each part are in the
-[design documents](../packages/docs/design/README.md); the record of completed phases and their
-measurements is in [evaluation records](research/evals/README.md).
+[design documents](../packages/docs/design/README.md); what each completed phase delivered, how it
+was measured and what it found is in the [evaluation records](research/evals/README.md).
 
 ## The question
 
@@ -76,9 +76,13 @@ alternatives and the reasons for these priorities:
 
 - PHPStan rules: long-running safety, no writes in GET and HEAD handlers, explicit clocks, no
   ambient randomness, literal SQL, ORM queries, required scopes, SQL reaching scoped tables,
-  required scopes switched off, permits, network calls inside transactions, revealed secrets, APIs
-  that bypass the framework, queries in loops and public API naming
+  required scopes switched off, tenant tables and tables owned through them, permits, fields
+  guarded by policies, network calls inside transactions, revealed secrets, APIs that bypass the
+  framework, queries in loops and public API naming
   ([API naming](../packages/docs/design/14-api-naming.md))
+- Quint models of the queue, transactions, the outbox, scheduled tasks and connection leases,
+  replayed against the implementations, and fault injection into database operations
+  (`tests/conformance`)
 - [`verify`](../packages/docs/guide/20-verification.md) with four output formats and application
   checks such as the schema comparison
 - Documentation for coding agents (`shirakaba/docs`, `agents:sync`, `llms.txt`, Markdown and JSON
@@ -111,6 +115,11 @@ alternatives and the reasons for these priorities:
 The offline comparison was recorded from the clean commit `6eaf160`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until a model runs the tasks, whether the
 features above lower the cost of a safe change is plausible, not proven.
+
+What analysis still cannot see, from Phase 2: a tenant condition compared with the wrong value, a
+parent checked under another key or by the caller, inserts into a child table, SQL assembled at
+run time, a field no policy guards, a guarded change through raw SQL or another function, and an
+operation that only reads.
 
 ## How decisions are made
 
@@ -147,184 +156,44 @@ What is measured:
   concepts a developer must learn, minimal dependencies, PHPStan and `verify` runtime, and tokens
   read per task. An increase needs a matching reduction in defects or effort.
 
-## Baseline
+## Next
 
-Done, except the model runs. These steps came before new safety features, so that Phase 2 can be
-judged against them.
+Phases 0 to 3 are done and recorded in the [evaluation records](research/evals/README.md#completed-phases).
+In order:
 
-1. **Commit the current work.** Done: Phases 0 and 1 are commit `bf95eb1`, and the offline
-   comparison was rerun from it with the same results as the record taken on a modified tree.
-2. **Complexity baseline.** Done: [recorded](research/evals/README.md#complexity-baseline) from
-   commit `7722632` with `tools/evals/complexity.py`, except tokens read per task, which need the
-   model baseline.
-3. **Symmetric defect injection.** Done: the three defects were
-   [injected](research/evals/README.md#defect-baseline) into Laravel and Symfony applications
-   with policies, voters, Larastan and phpstan-symfony, from commit `9e44dc2`.
-4. **A first model baseline.** Deferred: no model is available. When one is, run an inexpensive
-   model on the Level 1 to 3 tasks, with and without documentation, five times per configuration,
-   including the API discovery and repair tasks (`discover-pagination` and `repair-query-loop`).
-   Add a strong model and a local model once the inexpensive run is stable. CI keeps the tasks
-   and their grading working in the meantime.
+1. **The first model baseline**, blocked until a model is available. Run an inexpensive model on
+   the Level 1 to 3 tasks, with and without documentation, five times per configuration,
+   including the API discovery and repair tasks (`discover-pagination`, `repair-query-loop`).
+   Add a strong model and a local model once that run is stable. It answers the open rows of the
+   table above, and gates the agent tools under "Later or conditional". CI keeps the tasks and
+   their grading working meanwhile.
+2. **Before the first stable release**: a compatibility and deprecation policy, a CHANGELOG, a PHP
+   version policy and a supported-versions table (V §13); then release under the final name, with
+   split repositories per package and Packagist.
+3. **Verification, when it is worth it**:
+   - Fault injection into Redis, the mailer's transport and the HTTP client, once a component
+     depends on them for correctness.
+   - An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
+     Quint exports, once Teams has a lifecycle with more transitions than an order's open, paid and
+     cancelled.
+   - Contracts and property-based tests (F §2), trace validation and concurrency.
+   - Architecture examples using phpat and Deptrac in `verify` (V §5).
 
-Each result is recorded from a clean commit with reproduction instructions, and the table above
-states why the remaining row cannot be measured yet.
-
-## Phase 2: business application safety
-
-Extend Teams with orders, inventory, payment requests, confirmation mail and an audit trail, one
-part at a time. Each part adds its defects to the offline comparison, in Shirakaba, Laravel and
-Symfony, and records the complexity budget again, so that its effect can be told apart from the
-others.
-
-### 2A. Authorization and tenant isolation
-
-The offline comparison shows where this stands: with `#[RequiredScope]` a forgotten scope, SQL
-that reaches a scoped table and a scope switched off with `withoutScope()` fail in analysis, and
-with `shirakaba.tenantColumns` so does a tenant predicate missing from SQL on a table no scoped
-entity maps. In Laravel and Symfony every tenant defect reaches the tests.
-
-Done:
-
-- Named authentication mechanisms that refuse conflicting credentials, and
-  `#[Authenticated(via: ...)]`.
-- Policies, an `#[Authorize]` extractor that loads the resource through one, and `Permit` types
-  that only `Permit::check()` creates, with PHPStan rules for permits whose policy is unknown or
-  mismatched (V §1).
-- Fields a policy lists in `#[Guards]`, changed with `Entities::change()` or `patch()` on an entity
-  that did not come through that policy. A handler that loads the resource itself instead of
-  through its policy moved from the tests (offline comparison) and the OpenAPI check (Teams) to
-  analysis, and so did removing `#[Authorize]`, which failed the build before.
-- SQL and query builder calls on tables of scoped entities, and `withoutScope()` on required
-  scopes, reported outside `shirakaba.unscopedPaths` (V §2).
-- Tables with a column of `shirakaba.tenantColumns` in the analysed schema that no scoped entity
-  maps: SQL and query builder chains that filter their rows without comparing the column, and
-  entities that map them without `#[RequiredScope]`, are reported. The missing tenant check of the
-  offline comparison and a project lookup without its organisation in Teams moved from the tests
-  to analysis, with no false alarm on the correct applications.
-- Tables that belong to a tenant through a foreign key to such a table: queries must compare a
-  tenant column, or the foreign key in a function or closure that reads the parent with a tenant
-  condition. Teams' tasks listed without checking their project moved from the tests to analysis.
-- Teams orders with roles: its tests show that a member cannot cancel an order, that another
-  organisation's order is not found, and that organisations do not see each other's orders.
-
-The done condition is met. What analysis still cannot see: a tenant condition compared with the
-wrong value or a parent checked under another key, a check made by the caller of the function
-that queries, inserts into a child table, and SQL assembled at run time. For authorization: a
-field no policy guards, a guarded change made through raw SQL or by passing the entity to another
-function, and an operation that only reads.
-
-Remaining, when an application needs them:
-
-- Tenant context carried into jobs, cache and storage keys partitioned by tenant (with the PSR-16
-  package), and composite foreign keys checked (V §2).
-
-### 2B. Transactions and side effects
-
-Done:
-
-- A `Transaction` type: `transaction()` passes its work the `Writer` of that transaction, code that
-  must be atomic takes one, and one used after its transaction ended throws.
-- `EffectInTransactionRule`: network calls (mail, HTTP, Redis, Mercure, by their effect tags) in a
-  transaction, outside `afterCommit()`, are reported in analysis. The offline comparison's mail
-  sent inside a rolled-back transaction fails analysis in Shirakaba and only the tests elsewhere.
-- `Inbox::once(Transaction $tx, $key, $work)`: work runs once per key, committed or rolled back
-  with the caller's writes, and a repeat gets the first result (V §3).
-- Teams payments: a repeated request with the same `Idempotency-Key` charges once and returns the
-  first answer, and a refused payment leaves no payment and no queued confirmation mail.
-
-The done condition is met: a rollback leaves no queued work or sent mail, and replaying a payment
-request cannot charge twice. Both guarantees hold for work in the application's database; a
-payment provider called over the network needs its own idempotency key, since the rule keeps such
-calls out of the transaction.
-
-Remaining, when an application needs them:
-
-- An `Idempotency-Key` middleware that stores and replays whole responses, a `JobContext` for job
-  handlers, and a runtime guard that makes mail and HTTP clients throw inside a transaction in
-  tests (V §3).
-
-### 2C. Secrets, bypasses and consistency
-
-Done, measured by defects injected into Teams (`tools/evals/teams_defects.py`, checked in CI):
-
-- `Secret` and `Env` (V §6): a `Secret` cannot be concatenated or encoded, and
-  `RevealedSecretRule` reports a revealed value passed into a response, an exception, a log call
-  or `echo`. A token put in a response now fails analysis; it was missed.
-- `BypassedAbstractionRule` (V §5): `getenv()`, superglobals, `header()`, PHP sessions, curl,
-  `mail()`, `new PDO` and `exit` in application code outside its wiring, with per-application
-  allowed APIs. Configuration read with `getenv()` in a handler now fails analysis; it was missed.
-- `SchemaCheck` compares column types by family, and `verify` runs it (V §4). A column type that
-  differs from the entity, missed on SQLite before, and a missing column, found only by the
-  tests before, now fail the schema check.
-- A declared response that differs from `openapi.json` already failed `verify`.
-
-The done condition is met: every injected defect is reported before the tests, and the correct
-Teams passes every check.
-
-Remaining, when an application needs them: `openapi:diff` to classify breaking API changes
-between releases, column lengths and precision in `SchemaCheck`, `#[MapsTo]` checks of DTO
-constraints against columns, and migration plans compared with the previous release's mapping
-(V §4).
-
-## Phase 3: advanced verification
-
-Done: the bounded Quint experiment on the queue contract (F §5–6), recorded in
-[phase-3-quint.md](research/evals/phase-3-quint.md). A model of reservation, lease expiry,
-retries and acknowledgement (`packages/queue/specifications/queue.qnt`) produces 50 traces that
-`tests/conformance/QueueModelTest.php` replays against the in-memory, database and Redis queues;
-CI checks the model and that the committed traces are current.
-
-It found six problems, all fixed: the in-memory queue took jobs in another order than the database
-queue; the Redis queue ended leases a moment early, cancelled reservations nobody had taken (so a
-late acknowledgement failed against the documented contract), requeued expired jobs at the wrong
-time and ordered jobs due together at random; and every queue ran a job that kills its worker
-forever, whatever `maxAttempts` said.
-
-The decision is to keep the model and the replay. Since then, `composer spec:verify` checks every
-behaviour up to six steps with Apalache (in a non-blocking CI job), the queue model covers unique
-keys and several queues (the queues followed it without changes), and a second model
-(`packages/database/specifications/transactions.qnt`) describes savepoints, `afterCommit()` and
-ended `Transaction`s; `tests/conformance/TransactionModelTest.php` replays it against SQLite, MySQL
-and PostgreSQL, which followed it without changes. A third model
-(`packages/queue/specifications/outbox.qnt`) follows an order from its transaction through
-deliveries, worker crashes and retries to a charge made once through `Inbox::once()`;
-`tests/conformance/OutboxModelTest.php` replays it on the three databases, which followed it
-without changes. A fourth model (`packages/queue/specifications/schedule.qnt`) describes
-`schedule:run`; writing it showed that one failing task stopped every task after it each minute,
-which is fixed, and the replay against the fixed code passes on the three databases. A fifth
-model (`packages/database/specifications/leases.qnt`) describes leases, reuse and session
-settings; it showed that a failed commit left a row-level security setting believed applied when
-the server had undone it, which is fixed, and its replay passes on PostgreSQL. Fault injection
-([phase-3-faults.md](research/evals/phase-3-faults.md)) fails each database operation of a request,
-a job and a scheduled run in turn; they held everywhere, and extending the question to effects
-after a commit showed that one failing `afterCommit()` callback cancelled the rest, which is fixed.
-The trace reader stays in
-`tests/conformance/Itf.php` rather than a `shirakaba/quint` package, until something outside the
-repository replays a model. Next, when they are worth it:
-
-- An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
-  Quint exports; contracts and property-based tests (F §2); trace validation and concurrency.
-- Fault injection into Redis, the mailer's transport and the HTTP client, when a component
-  depends on them for correctness.
-- Architecture examples using phpat and Deptrac in `verify` (V §5).
-
-## Features for business applications
+## When an application needs them
 
 Added when Teams needs them (V §10), each with a working use case and regression tests there.
 
-- OpenID Connect and JWKS verification
-- A PSR-16 cache with locks
-- Health checks
-- Storage with partitioned paths
-- Webhook verification
-- Translation with a catalogue check, and an audit log
-- Signed URLs
-
-## Before the first stable release
-
-- A compatibility and deprecation policy, a CHANGELOG, a PHP version policy and a supported-versions
-  table (V §13).
-- Release under the final name: split repositories per package and Packagist.
+- Tenancy: tenant context carried into jobs, cache and storage keys partitioned by tenant (with the
+  PSR-16 package), composite foreign keys checked, and inserts into child tables checked (V §2).
+- Side effects: an `Idempotency-Key` middleware that stores and replays whole responses, a
+  `JobContext` for job handlers, and a runtime guard that makes mail and HTTP clients throw inside
+  a transaction in tests (V §3).
+- Consistency: `openapi:diff` to classify breaking API changes between releases, column lengths and
+  precision in `SchemaCheck`, `#[MapsTo]` checks of DTO constraints against columns, and migration
+  plans compared with the previous release's mapping (V §4).
+- Features: OpenID Connect and JWKS verification, a PSR-16 cache with locks, health checks,
+  storage with partitioned paths, webhook verification, translation with a catalogue check and an
+  audit log, and signed URLs.
 
 ## Later or conditional
 
