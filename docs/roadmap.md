@@ -146,7 +146,8 @@ These steps come before new safety features, because Phase 2 cannot be judged wi
    [injected](research/evals/README.md#defect-baseline) into Laravel and Symfony applications
    with policies, voters, Larastan and phpstan-symfony, from commit `9e44dc2`.
 4. **A first model baseline.** Run one inexpensive model on the Level 1 to 3 tasks, with and
-   without documentation, five times per configuration. Include the API discovery and repair tasks.
+   without documentation, five times per configuration. Include the API discovery and repair tasks
+   (`discover-pagination` and `repair-query-loop`).
    Add a strong model and a local model once the inexpensive run is stable.
 
 **Done when** each result is recorded from a clean commit with reproduction instructions, and

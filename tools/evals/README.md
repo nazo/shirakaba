@@ -20,8 +20,13 @@ unrelated file must fail even when the clean checks all pass.
 | Level | Tasks |
 | --- | --- |
 | 1 | `greet-endpoint`, `fix-build` |
-| 2 | `add-column`, `note-entity`, `atomic-signup`, `welcome-job` |
+| 2 | `add-column`, `note-entity`, `atomic-signup`, `welcome-job`, `discover-pagination`, `repair-query-loop` |
 | 3 | `authorized-update`, `tenant-read` |
+
+Two Level 2 tasks measure what the documentation is for. `discover-pagination` needs APIs the
+template does not show: declared limits on query parameters and a declared list response, which
+the OpenAPI document must state, so hand-written checks fail it. `repair-query-loop` starts from
+an N+1 query that PHPStan reports with a repair page, and a test bounds the number of statements.
 
 Each task has a `prompt.md`, a `task.json` with its level and allowed paths, an optional
 `overlay/`, a reference `solution/` and `hidden/` tests. Put security assertions in
