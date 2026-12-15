@@ -201,12 +201,28 @@ Remaining, when an application needs them:
 
 ### 2B. Transactions and side effects
 
-- A `Transaction` type and a database-aware `Writer`.
-- Irreversible effects inside transactions checked statically and at runtime in tests.
-- `Inbox::once()`, a job context and `Idempotency-Key` middleware (V §3).
+Done:
 
-**Done when** a rollback leaves no queued work or sent mail, and replaying a payment request
-cannot charge twice. Document which guarantees depend on the external provider.
+- A `Transaction` type: `transaction()` passes its work the `Writer` of that transaction, code that
+  must be atomic takes one, and one used after its transaction ended throws.
+- `EffectInTransactionRule`: network calls (mail, HTTP, Redis, Mercure, by their effect tags) in a
+  transaction, outside `afterCommit()`, are reported in analysis. The offline comparison's mail
+  sent inside a rolled-back transaction fails analysis in Shirakaba and only the tests elsewhere.
+- `Inbox::once(Transaction $tx, $key, $work)`: work runs once per key, committed or rolled back
+  with the caller's writes, and a repeat gets the first result (V §3).
+- Teams payments: a repeated request with the same `Idempotency-Key` charges once and returns the
+  first answer, and a refused payment leaves no payment and no queued confirmation mail.
+
+The done condition is met: a rollback leaves no queued work or sent mail, and replaying a payment
+request cannot charge twice. Both guarantees hold for work in the application's database; a
+payment provider called over the network needs its own idempotency key, since the rule keeps such
+calls out of the transaction.
+
+Remaining, when an application needs them:
+
+- An `Idempotency-Key` middleware that stores and replays whole responses, a `JobContext` for job
+  handlers, and a runtime guard that makes mail and HTTP clients throw inside a transaction in
+  tests (V §3).
 
 ### 2C. Secrets, bypasses and consistency
 
