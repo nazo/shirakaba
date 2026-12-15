@@ -945,6 +945,19 @@ handlers short; put the scope in them with `Provide` ([database](../design/08-da
 `insert()`, `insertAll()` or `load()` without it in `$scopes`. Queries built across functions
 are left to `ScopeMissing` at run time, so keep a test that reads as another tenant.
 
+The scope lives in the ORM, so SQL text and the query builder bypass it. `shirakaba/phpstan` also
+reports SQL given to a `Reader` or `Writer`, and `Select`, `Insert`, `Update`, `Delete` and joins,
+that reach the table of a `#[RequiredScope]` entity. It finds tables after `FROM`, `JOIN`, `INTO`,
+`UPDATE` and `TABLE` in constant strings, so SQL assembled at run time is not seen. Code that
+must reach every tenant's rows, such as administration or test fixtures, goes in paths listed in
+`unscopedPaths`:
+
+```neon
+parameters:
+    shirakaba:
+        unscopedPaths: ['#/src/Admin/#', '#/tests/#']
+```
+
 On PostgreSQL, row-level security adds a second line of defence that also covers raw queries
 ([database](../design/08-database.md)). Set the tenant on the request's connection right after authentication:
 
@@ -1608,7 +1621,9 @@ parameters:
   chain. Names may be spread from a constant array, as in `with(...self::RELATIONS)`;
   when a name is only known at run time, the projection is not checked;
 - with `reportQueriesInLoops`, database calls inside loops, the usual shape of an N+1
-  query.
+  query;
+- queries of a `#[RequiredScope]` entity without the scope, and SQL text or query builder calls
+  that reach its table outside `unscopedPaths` ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 
 It also types query results: `Select::from('tasks')->columns('id', 'title')->fetchAll($db)`
 is `list<array{id: mixed, title: mixed}>` when the query is built in one chain with literal
@@ -3706,6 +3721,13 @@ also apply to related entities, `whereHas()` and writes by key, so a forged key 
 tenant's row. `ScopeOnInsert::admits()` also checks the proposed entity on insert, update and patch. The PHPStan extension reports queries of a scoped entity
 that cannot have the scope.
 
+Raw SQL and the query builder know tables, not entities, so a scope cannot apply to them. Rather
+than parse SQL to check for a tenant condition, which would be guesswork, the extension reports
+any SQL text or query builder call that reaches the table of a `#[RequiredScope]` entity, unless
+its file matches `shirakaba.unscopedPaths`. Tenant-owned tables are then read through the ORM,
+and the places that reach every tenant are a short, reviewed list. Table names are read from
+constant strings only; SQL built at run time is left to row-level security and tests.
+
 ### Alternatives not taken
 
 - **Unit of work with an identity map**: per-request state that must be reset reliably in worker
@@ -4289,6 +4311,7 @@ templates read, is marked `@api`.
 | `NoAmbientClockRule` | reads of the wall clock other than a PSR-20 clock |
 | `EntityQueryRule` | unknown columns and relations, and value types that do not match the mapping |
 | `RequiredScopeRule` | a query of a scoped entity that cannot have its required scope |
+| `ScopedTableAccessRule` | SQL text and query builder calls that reach the table of a scoped entity outside `unscopedPaths`, from two collectors that gather scoped tables and table accesses across files |
 | `QueryInLoopRule` | queries inside loops, the usual source of N+1 queries |
 
 `SelectResultTypeExtension` gives query results their row shapes.
@@ -7294,6 +7317,24 @@ getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
 processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
+### `Shirakaba\PHPStan\ScopedTableAccessRule`
+
+class · `phpstan/src/ScopedTableAccessRule.php` Reports SQL text and query builder calls that reach the table of an entity with a #[RequiredScope] (design/08-database.md).
+
+```text
+getNodeType(): class-string<PHPStan\Node\CollectedDataNode>
+processNode(PHPStan\Node\CollectedDataNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
+### `Shirakaba\PHPStan\ScopedTableCollector`
+
+class · `phpstan/src/ScopedTableCollector.php` Collects the tables of entities with a #[RequiredScope], for ScopedTableAccessRule: the table, the entity class and the scope classes.
+
+```text
+getNodeType(): class-string<PHPStan\Node\InClassNode>
+processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<string>|string>|null
+```
+
 ### `Shirakaba\PHPStan\SelectResultTypeExtension`
 
 class · `phpstan/src/SelectResultTypeExtension.php` Types the rows of `Select::fetchAll()` and `fetchOne()` as array shapes when the query is built in one chain from `Select::from()` with literal column names:
@@ -7302,6 +7343,17 @@ class · `phpstan/src/SelectResultTypeExtension.php` Types the rows of `Select::
 getClass(): class-string
 isMethodSupported(PHPStan\Reflection\MethodReflection $methodReflection): bool
 getTypeFromMethodCall(PHPStan\Reflection\MethodReflection $methodReflection, PhpParser\Node\Expr\MethodCall $methodCall, PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): PHPStan\Type\Type|null
+```
+
+### `Shirakaba\PHPStan\TableAccessCollector`
+
+class · `phpstan/src/TableAccessCollector.php` Collects the tables that code reaches without the ORM, for ScopedTableAccessRule: SQL text given to a Reader or Writer, and tables given to the query builder.
+
+```text
+__construct(list<string> $unscopedPaths = array{})
+getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
+processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string>|null
+static tablesIn(string $sql): list<string>
 ```
 
 ## shirakaba/pubsub

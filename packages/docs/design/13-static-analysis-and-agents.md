@@ -29,6 +29,7 @@ templates read, is marked `@api`.
 | `NoAmbientClockRule` | reads of the wall clock other than a PSR-20 clock |
 | `EntityQueryRule` | unknown columns and relations, and value types that do not match the mapping |
 | `RequiredScopeRule` | a query of a scoped entity that cannot have its required scope |
+| `ScopedTableAccessRule` | SQL text and query builder calls that reach the table of a scoped entity outside `unscopedPaths`, from two collectors that gather scoped tables and table accesses across files |
 | `QueryInLoopRule` | queries inside loops, the usual source of N+1 queries |
 
 `SelectResultTypeExtension` gives query results their row shapes.

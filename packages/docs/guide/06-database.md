@@ -427,6 +427,19 @@ handlers short; put the scope in them with `Provide` ([database](../design/08-da
 `insert()`, `insertAll()` or `load()` without it in `$scopes`. Queries built across functions
 are left to `ScopeMissing` at run time, so keep a test that reads as another tenant.
 
+The scope lives in the ORM, so SQL text and the query builder bypass it. `shirakaba/phpstan` also
+reports SQL given to a `Reader` or `Writer`, and `Select`, `Insert`, `Update`, `Delete` and joins,
+that reach the table of a `#[RequiredScope]` entity. It finds tables after `FROM`, `JOIN`, `INTO`,
+`UPDATE` and `TABLE` in constant strings, so SQL assembled at run time is not seen. Code that
+must reach every tenant's rows, such as administration or test fixtures, goes in paths listed in
+`unscopedPaths`:
+
+```neon
+parameters:
+    shirakaba:
+        unscopedPaths: ['#/src/Admin/#', '#/tests/#']
+```
+
 On PostgreSQL, row-level security adds a second line of defence that also covers raw queries
 ([database](../design/08-database.md)). Set the tenant on the request's connection right after authentication:
 

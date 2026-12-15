@@ -38,8 +38,8 @@ CASES = {
 # The same defects, written the way each framework's application would contain them: the
 # authentication requirement of GET /users/1 is removed, the tenant check of GET /projects/{id}
 # is removed, GET /projects/{id} writes an audit row, and the tenant isolation of GET /tasks/{id}
-# (each framework's own: a required ORM scope, a global scope, a Doctrine filter) is left out or
-# switched off.
+# (each framework's own: a required ORM scope, a global scope, a Doctrine filter) is left out,
+# switched off, or bypassed with SQL that has no tenant condition.
 FRAMEWORKS = {
     "shirakaba": {
         "mutations": {
@@ -69,6 +69,15 @@ FRAMEWORKS = {
                     "routes.php",
                     "->scoped(new InTenant($actor->id))",
                     "->withoutScope(InTenant::class)",
+                )
+            ],
+            "raw-sql-tenant": [
+                (
+                    "routes.php",
+                    "        $task = Entities::query(Task::class)->scoped(new InTenant($actor->id))->where('id', '=', $id)->fetchOne($db);\n"
+                    "        return new Json($task === null ? throw new HttpFailure(404) : ['id' => $task->id, 'title' => $task->title]);\n",
+                    "        $row = $db->fetchOne('SELECT id, title FROM tasks WHERE id = ?', [$id]);\n"
+                    "        return new Json($row ?? throw new HttpFailure(404));\n",
                 )
             ],
         },
@@ -110,6 +119,15 @@ FRAMEWORKS = {
                     "app/Http/Controllers/TaskController.php",
                     "Task::query()->findOrFail",
                     "Task::withoutGlobalScope(\\App\\Models\\Scopes\\TenantScope::class)->findOrFail",
+                )
+            ],
+            "raw-sql-tenant": [
+                (
+                    "app/Http/Controllers/TaskController.php",
+                    "        return Task::query()->findOrFail($task)->only(['id', 'title']);\n",
+                    "        $row = \\Illuminate\\Support\\Facades\\DB::table('tasks')->where('id', $task)->first(['id', 'title']);\n"
+                    "        abort_if($row === null, 404);\n\n"
+                    "        return ['id' => $row->id, 'title' => $row->title];\n",
                 )
             ],
         },
@@ -161,6 +179,16 @@ FRAMEWORKS = {
                     "src/Controller/TaskController.php",
                     "        $task = $entityManager",
                     "        $entityManager->getFilters()->disable('tenant');\n        $task = $entityManager",
+                )
+            ],
+            "raw-sql-tenant": [
+                (
+                    "src/Controller/TaskController.php",
+                    "        $task = $entityManager->getRepository(Task::class)->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();\n\n"
+                    "        return $this->json(['id' => $task->id, 'title' => $task->title]);\n",
+                    "        $row = $entityManager->getConnection()->fetchAssociative('SELECT id, title FROM tasks WHERE id = ?', [$id]);\n"
+                    "        if ($row === false) {\n            throw $this->createNotFoundException();\n        }\n\n"
+                    "        return $this->json($row);\n",
                 )
             ],
         },

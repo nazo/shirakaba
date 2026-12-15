@@ -10,12 +10,16 @@
 #         clockPaths: []
 #         # Report database calls inside loops (N+1 queries).
 #         reportQueriesInLoops: false
+#         # Regular expressions of paths that may reach the tables of #[RequiredScope] entities
+#         # without the scope, such as administration and test fixtures (design/08-database.md).
+#         unscopedPaths: []
 
 parametersSchema:
     shirakaba: structure([
         longRunningPaths: listOf(string())
         clockPaths: listOf(string())
         reportQueriesInLoops: bool()
+        unscopedPaths: listOf(string())
     ])
 
 parameters:
@@ -23,6 +27,7 @@ parameters:
         longRunningPaths: []
         clockPaths: []
         reportQueriesInLoops: false
+        unscopedPaths: []
 
 services:
     -
@@ -54,6 +59,17 @@ services:
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\RequiredScopeRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\ScopedTableCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\TableAccessCollector
+        arguments:
+            unscopedPaths: %shirakaba.unscopedPaths%
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\ScopedTableAccessRule
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\QueryInLoopRule

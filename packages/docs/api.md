@@ -2348,6 +2348,24 @@ getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
 processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
+### `Shirakaba\PHPStan\ScopedTableAccessRule`
+
+class · `phpstan/src/ScopedTableAccessRule.php` Reports SQL text and query builder calls that reach the table of an entity with a #[RequiredScope] (design/08-database.md).
+
+```text
+getNodeType(): class-string<PHPStan\Node\CollectedDataNode>
+processNode(PHPStan\Node\CollectedDataNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
+### `Shirakaba\PHPStan\ScopedTableCollector`
+
+class · `phpstan/src/ScopedTableCollector.php` Collects the tables of entities with a #[RequiredScope], for ScopedTableAccessRule: the table, the entity class and the scope classes.
+
+```text
+getNodeType(): class-string<PHPStan\Node\InClassNode>
+processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<string>|string>|null
+```
+
 ### `Shirakaba\PHPStan\SelectResultTypeExtension`
 
 class · `phpstan/src/SelectResultTypeExtension.php` Types the rows of `Select::fetchAll()` and `fetchOne()` as array shapes when the query is built in one chain from `Select::from()` with literal column names:
@@ -2356,6 +2374,17 @@ class · `phpstan/src/SelectResultTypeExtension.php` Types the rows of `Select::
 getClass(): class-string
 isMethodSupported(PHPStan\Reflection\MethodReflection $methodReflection): bool
 getTypeFromMethodCall(PHPStan\Reflection\MethodReflection $methodReflection, PhpParser\Node\Expr\MethodCall $methodCall, PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): PHPStan\Type\Type|null
+```
+
+### `Shirakaba\PHPStan\TableAccessCollector`
+
+class · `phpstan/src/TableAccessCollector.php` Collects the tables that code reaches without the ORM, for ScopedTableAccessRule: SQL text given to a Reader or Writer, and tables given to the query builder.
+
+```text
+__construct(list<string> $unscopedPaths = array{})
+getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
+processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string>|null
+static tablesIn(string $sql): list<string>
 ```
 
 ## shirakaba/pubsub

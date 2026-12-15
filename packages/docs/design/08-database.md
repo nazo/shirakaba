@@ -232,6 +232,13 @@ also apply to related entities, `whereHas()` and writes by key, so a forged key 
 tenant's row. `ScopeOnInsert::admits()` also checks the proposed entity on insert, update and patch. The PHPStan extension reports queries of a scoped entity
 that cannot have the scope.
 
+Raw SQL and the query builder know tables, not entities, so a scope cannot apply to them. Rather
+than parse SQL to check for a tenant condition, which would be guesswork, the extension reports
+any SQL text or query builder call that reaches the table of a `#[RequiredScope]` entity, unless
+its file matches `shirakaba.unscopedPaths`. Tenant-owned tables are then read through the ORM,
+and the places that reach every tenant are a short, reviewed list. Table names are read from
+constant strings only; SQL built at run time is left to row-level security and tests.
+
 ### Alternatives not taken
 
 - **Unit of work with an identity map**: per-request state that must be reset reliably in worker
