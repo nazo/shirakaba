@@ -289,11 +289,14 @@ and PostgreSQL, which followed it without changes. A third model
 (`packages/queue/specifications/outbox.qnt`) follows an order from its transaction through
 deliveries, worker crashes and retries to a charge made once through `Inbox::once()`;
 `tests/conformance/OutboxModelTest.php` replays it on the three databases, which followed it
-without changes. The trace reader stays in
+without changes. A fourth model (`packages/queue/specifications/schedule.qnt`) describes
+`schedule:run`; writing it showed that one failing task stopped every task after it each minute,
+which is fixed, and the replay against the fixed code passes on the three databases. The trace
+reader stays in
 `tests/conformance/Itf.php` rather than a `shirakaba/quint` package, until something outside the
 repository replays a model. Next, when they are worth it:
 
-- Models of the scheduler or connection leases (F §7–8, §11).
+- A model of connection leases (F §7–8, §11).
 - An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
   Quint exports; contracts and property-based tests (F §2); trace validation, concurrency and
   fault injection.

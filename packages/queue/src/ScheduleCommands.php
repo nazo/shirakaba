@@ -34,7 +34,19 @@ final readonly class ScheduleCommands
         $cli->command(
             $prefix . 'run',
             static function (Output $output) use ($schedule, $writer, $clock): int {
-                foreach ($schedule()->run($writer(), $clock) as $task) {
+                try {
+                    $pushed = $schedule()->run($writer(), $clock);
+                } catch (ScheduleFailed $failed) {
+                    foreach ($failed->pushed as $task) {
+                        $output->line('Queued ' . $task . '.');
+                    }
+                    foreach ($failed->failures as $task => $error) {
+                        $output->error(sprintf('Failed %s: %s', $task, $error->getMessage()));
+                    }
+
+                    return 1;
+                }
+                foreach ($pushed as $task) {
                     $output->line('Queued ' . $task . '.');
                 }
 

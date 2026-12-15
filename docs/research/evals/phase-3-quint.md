@@ -146,6 +146,28 @@ the charge, the lease expires, and the job runs again.
 The Redis queue is outside this model: it pushes after the commit, so a job is lost when the process
 dies in between, as the design states; a model of it would fail `noJobLost` by design.
 
+## Scheduled tasks
+
+The fourth model, `packages/queue/specifications/schedule.qnt`, describes `Schedule::run()`: one
+step is one run on some server at the current minute, in which chosen tasks fail to build their
+job, and the clock moves a minute at a time. Two tasks are due every minute and every other
+minute. The invariants say that a task's job is pushed at most once per slot and that a slot is
+claimed exactly when its job was pushed. Runs on different servers are not interleaved inside a
+run: the database serialises them on the `(task, slot)` key, and a process that holds one open
+transaction while another waits on it cannot be replayed in one PHP process.
+
+Writing the model found a defect before any trace ran. `run()` let a task's exception escape, so
+the tasks after it were not pushed that minute, and a task whose job always fails skipped every
+task after it, every minute. The model says a failure rolls back only its own claim. Replayed
+against the code as it was, 27 of the 50 traces failed, each where the first task failed on an
+even minute and the other was not pushed. `run()` now goes on with the other tasks and throws
+`ScheduleFailed` at the end, and `schedule:run` prints what was queued and what failed and exits
+with 1. All 50 traces then passed on SQLite, MySQL and PostgreSQL.
+
+`quint verify` with both invariants: 6 steps in 5 s and 10 in 71 s, without a violation. The model
+is small, and its invariants hold by construction for a sequential model; its value was the
+statement of what a failure may do, which the code did not meet, and the replay that checks it.
+
 ## Cost
 
 - The model needed two corrections before it type-checked (`has` does not exist on maps; `next`
@@ -179,7 +201,10 @@ Keep the outbox model and its replay: they found nothing either, but they check 
 that applications rely on, a job committed with its order and an effect that happens once across
 crashes, where the other two models check the parts.
 
-Do not build `shirakaba/quint`. The second and third models needed the same trace reader, but the reader is
+Keep the schedule model and its replay: the defect it found was in failure handling, which the
+existing tests did not exercise.
+
+Do not build `shirakaba/quint`. The second, third and fourth models needed the same trace reader, but the reader is
 about 80 lines in `tests/conformance/Itf.php`, and what differs between the replays (driving a
 closure-based API with Fibers, comparing through a second connection, Redis answering every push,
 simulating a crash by bypassing `JobRunner`)

@@ -3038,6 +3038,14 @@ class · `queue/src/ScheduleCommands.php` Registers the schedule commands in a c
 static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $schedule, Closure $writer, string $prefix = 'schedule:', Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock): void
 ```
 
+### `Shirakaba\Queue\ScheduleFailed`
+
+class · `queue/src/ScheduleFailed.php` Thrown by Schedule::run() after the run when some due tasks failed to build or push their job (design/10-background-work.md).
+
+```text
+__construct(list<string> $pushed, array<string, Throwable> $failures)
+```
+
 ### `Shirakaba\Queue\Testing\InMemoryQueue`
 
 class · `queue/src/Testing/InMemoryQueue.php` A queue in process memory for tests.

@@ -65,33 +65,44 @@ final class Schedule
 
     /**
      * Pushes the job of every task due in the current minute that has not run for it yet.
-     * Each task is claimed and pushed in one transaction, so a failure leaves it unclaimed.
+     * Each task is claimed and pushed in one transaction, so a failure leaves it unclaimed; the
+     * run goes on with the other tasks and reports the failures at the end.
      *
      * @return list<string> the tasks pushed
-     * @throws \Shirakaba\Database\Error\DatabaseError
+     * @throws ScheduleFailed after the run, when some tasks failed to build or push their job
      */
     public function run(Writer $db, ClockInterface $clock = new SystemClock()): array
     {
         $now = $clock->now()->setTimezone(new DateTimeZone('UTC'));
         $slot = $now->setTime((int) $now->format('G'), (int) $now->format('i'));
         $pushed = [];
+        $failures = [];
         foreach ($this->tasks as $name => [$cron, $make, $options]) {
             if (!$cron->matches($slot, $this->timezone)) {
                 continue;
             }
-            $claimed = $db->transaction(function (Writer $db) use ($name, $slot, $now, $make, $options): bool {
-                try {
-                    Insert::into($this->table)->values(['task' => $name, 'slot' => $slot, 'created_at' => $now])->execute($db);
-                } catch (UniqueViolation) {
-                    return false;
-                }
-                $this->jobs->push($make($slot), $db, $options);
+            try {
+                $claimed = $db->transaction(function (Writer $db) use ($name, $slot, $now, $make, $options): bool {
+                    try {
+                        Insert::into($this->table)->values(['task' => $name, 'slot' => $slot, 'created_at' => $now])->execute($db);
+                    } catch (UniqueViolation) {
+                        return false;
+                    }
+                    $this->jobs->push($make($slot), $db, $options);
 
-                return true;
-            });
+                    return true;
+                });
+            } catch (\Throwable $error) {
+                // One task's failure must not keep the others from running this minute.
+                $failures[$name] = $error;
+                continue;
+            }
             if ($claimed) {
                 $pushed[] = $name;
             }
+        }
+        if ($failures !== []) {
+            throw new ScheduleFailed($pushed, $failures);
         }
 
         return $pushed;

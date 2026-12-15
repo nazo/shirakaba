@@ -20,4 +20,9 @@ return [
         'invariants' => ['nothingFromRollback', 'noJobLost', 'chargedAtMostOnce', 'doneWasCharged', 'duplicatesOnlyAfterInterruption', 'attemptsWithinLimit'],
         'traces' => 'tests/conformance/traces/outbox',
     ],
+    'schedule' => [
+        'model' => 'packages/queue/specifications/schedule.qnt',
+        'invariants' => ['oncePerSlot', 'claimedIffPushed'],
+        'traces' => 'tests/conformance/traces/schedule',
+    ],
 ];

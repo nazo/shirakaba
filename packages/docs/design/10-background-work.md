@@ -124,6 +124,12 @@ per server.
 - Each task runs once per minute slot however many servers call it: a row `(task, slot)` in
   `shirakaba_schedule_runs` is inserted in the same transaction as the job is pushed. A second server's
   insert fails on the key and it skips the task; a failed push rolls the claim back.
+- A task that fails to build or push its job does not stop the run: its claim is rolled back, the
+  other due tasks are pushed, and `run()` then throws `ScheduleFailed` with both lists, which
+  `schedule:run` prints before exiting with 1. Stopping at the first failure, as the first version
+  did, let one broken task skip every task after it in every minute. A Quint model
+  (`packages/queue/specifications/schedule.qnt`) states these rules, and `tests/conformance`
+  replays it on SQLite, MySQL and PostgreSQL.
 - Missed slots are not caught up. Work that must not be skipped checks what it has done itself (for
   example "report every day not yet reported"). Overlapping runs are prevented with the job's unique
   key.

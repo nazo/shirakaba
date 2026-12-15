@@ -3029,6 +3029,14 @@
             "static register(Shirakaba\\Console\\ConsoleBuilder $cli, Closure $schedule, Closure $writer, string $prefix = 'schedule:', Psr\\Clock\\ClockInterface $clock = Shirakaba\\Time\\SystemClock): void"
         ]
     },
+    "Shirakaba\\Queue\\ScheduleFailed": {
+        "kind": "class",
+        "summary": "Thrown by Schedule::run() after the run when some due tasks failed to build or push their job (design/10-background-work.md).",
+        "path": "queue/src/ScheduleFailed.php",
+        "signatures": [
+            "__construct(list<string> $pushed, array<string, Throwable> $failures)"
+        ]
+    },
     "Shirakaba\\Queue\\Testing\\InMemoryQueue": {
         "kind": "class",
         "summary": "A queue in process memory for tests.",
