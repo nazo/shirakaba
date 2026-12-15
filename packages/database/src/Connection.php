@@ -289,7 +289,7 @@ final class Connection
         try {
             $result = $work($writer);
         } catch (Throwable $e) {
-            array_pop($this->frames);
+            $this->frames = array_slice($this->frames, 0, -1);
             $this->depth--;
             // Callbacks registered by the rolled-back work are dropped with it.
             $this->afterCommit = array_slice($this->afterCommit, 0, $pending);
@@ -301,7 +301,7 @@ final class Connection
 
             throw $e;
         }
-        array_pop($this->frames);
+        $this->frames = array_slice($this->frames, 0, -1);
         $this->depth--;
         try {
             $this->guard(fn () => $savepoint === null ? $this->pdo->commit() : $this->pdo->exec('RELEASE SAVEPOINT ' . $savepoint));
