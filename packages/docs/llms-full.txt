@@ -1743,6 +1743,9 @@ parameters:
 - network calls (mail, HTTP, Redis, Mercure) made directly inside a database transaction, outside
   `afterCommit()`;
 - a `Secret`'s `reveal()` passed straight into a response, an exception, a log call or `echo`;
+- in `applicationPaths` outside `wiringPaths`, PHP APIs that bypass the framework: `getenv()`,
+  superglobals, `header()` and cookies, PHP sessions, curl, `mail()`, `new PDO` and `exit`, each
+  with what to use instead. `allowedApis` lists exceptions an application accepts;
 - permits whose policy is unknown passed where a permit of one policy is required, and
   `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 
@@ -4580,6 +4583,7 @@ templates read, is marked `@api`.
 | `NoAmbientClockRule` | reads of the wall clock other than a PSR-20 clock |
 | `EntityQueryRule` | unknown columns and relations, and value types that do not match the mapping |
 | `RequiredScopeRule` | a query of a scoped entity that cannot have its required scope |
+| `BypassedAbstractionRule` | in `applicationPaths` outside `wiringPaths`, `getenv()`, superglobals, `header()` and cookies, PHP sessions, curl, `mail()`, `new PDO` and `exit`, unless listed in `allowedApis`; off without application paths, since the framework's own runtimes use them |
 | `RevealedSecretRule` | `Secret::reveal()` passed straight, or through concatenation and `sprintf()`, into a response value, an exception, a PSR-3 log call or `echo` |
 | `EffectInTransactionRule` | a call to a method tagged `@phpstan-impure io.network...` (or PSR-18, `mail()`, curl) inside the work of `transaction()` or a function taking a `Transaction`, outside `afterCommit()` |
 | `AuthorizePermitRule` | an `#[Authorize(P::class)] Permit` parameter whose `@param` does not name `P`, or that sits in a closure, where PHPStan reads no `@param` |
@@ -7565,6 +7569,16 @@ class · `phpstan/src/AuthorizePermitRule.php` Reports an #[Authorize(SomePolicy
 __construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider)
 getNodeType(): class-string<PhpParser\Node\FunctionLike>
 processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
+### `Shirakaba\PHPStan\BypassedAbstractionRule`
+
+class · `phpstan/src/BypassedAbstractionRule.php` Reports PHP APIs that bypass what the framework provides for them, in application code (design/13-static-analysis-and-agents.md): the environment, superglobals, PHP sessions, header() and exit, curl and mail(), and PDO built by hand.
+
+```text
+__construct(list<string> $applicationPaths = array{}, list<string> $wiringPaths = array{}, list<string> $allowedApis = array{})
+getNodeType(): class-string<PhpParser\Node>
+processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
 ### `Shirakaba\PHPStan\EffectInTransactionRule`

@@ -9,3 +9,7 @@ parameters:
         reportQueriesInLoops: true
         # Setup creates the tables, including those of scoped entities, with SQL.
         unscopedPaths: ['#/src/Setup\.php$#']
+        # Application code uses the framework instead of getenv(), superglobals, header() or PDO;
+        # Wiring builds the services.
+        applicationPaths: ['#/src/#']
+        wiringPaths: ['#/src/Wiring\.php$#']

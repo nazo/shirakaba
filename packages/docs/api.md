@@ -2323,6 +2323,16 @@ getNodeType(): class-string<PhpParser\Node\FunctionLike>
 processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
+### `Shirakaba\PHPStan\BypassedAbstractionRule`
+
+class · `phpstan/src/BypassedAbstractionRule.php` Reports PHP APIs that bypass what the framework provides for them, in application code (design/13-static-analysis-and-agents.md): the environment, superglobals, PHP sessions, header() and exit, curl and mail(), and PDO built by hand.
+
+```text
+__construct(list<string> $applicationPaths = array{}, list<string> $wiringPaths = array{}, list<string> $allowedApis = array{})
+getNodeType(): class-string<PhpParser\Node>
+processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
 ### `Shirakaba\PHPStan\EffectInTransactionRule`
 
 class · `phpstan/src/EffectInTransactionRule.php` Reports network calls made inside a database transaction (design/08-database.md): a rollback cannot take back a mail or an HTTP request, and the transaction holds its locks while it waits.

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Teams;
 
-use PDO;
 use Shirakaba\Auth\Authenticated;
 use Shirakaba\Auth\Authorize;
 use Shirakaba\Auth\BearerAuthentication;
@@ -25,39 +24,19 @@ use Shirakaba\DatabaseBridge\Db;
 use Shirakaba\Json\Json;
 use Shirakaba\Json\JsonBody;
 use Shirakaba\Json\JsonResponse;
-use Shirakaba\Mailer\NullMailer;
-use Shirakaba\MailerQueue\MailJobs;
 use Shirakaba\Orm\Entities;
-use Shirakaba\Queue\DatabaseQueue;
 use Shirakaba\Queue\Inbox;
 use Shirakaba\Queue\Jobs;
 
 final class App
 {
-    public static function database(): Database
-    {
-        return new Database(static fn (): PDO => PDO::connect('sqlite:' . dirname(__DIR__) . '/teams.sqlite'));
-    }
-
-    /**
-     * Jobs on the database queue. Mail is queued with the writes that cause it; this template
-     * registers a NullMailer to deliver it, so replace it with an SmtpTransport to send.
-     */
-    public static function jobs(Database $database): Jobs
-    {
-        $jobs = new Jobs(new DatabaseQueue($database));
-        MailJobs::register($jobs, new NullMailer());
-
-        return $jobs;
-    }
-
     public static function builder(Database $database, Tokens $tokens, ?Jobs $jobs = null): AppBuilder
     {
         $app = new AppBuilder();
         $app->middleware(
             new DatabaseMiddleware($database),
             new BearerAuthentication($tokens),
-            new Provide([Jobs::class => $jobs ?? self::jobs($database)]),
+            new Provide([Jobs::class => $jobs ?? Wiring::jobs($database)]),
         );
         $app
             ->get('/health', static fn (): Text => new Text('ok'))

@@ -18,14 +18,15 @@ use Teams\Order;
 use Teams\Payment;
 use Teams\Setup;
 use Teams\Tokens;
+use Teams\Wiring;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $cli = new ConsoleBuilder('app');
-$builder = static fn (): AppBuilder => App::builder(App::database(), new Tokens(new Secret(''), new Secret('')));
+$builder = static fn (): AppBuilder => App::builder(Wiring::database(), new Tokens(new Secret(''), new Secret('')));
 $generator = static fn (): Generator => new Generator(new Info('Teams', '1.0'));
 $cli->command('setup', static function (): void {
-    Setup::run(App::database());
+    Setup::run(Wiring::database());
 });
 RouteCommands::register($cli, $builder);
 OpenApiCommand::register($cli, $builder, $generator);
@@ -34,7 +35,7 @@ VerifyCommand::register(
     dirname(__DIR__),
     $builder,
     static fn (AppBuilder $app): string => $generator()->generate($app->describe())->toJson(),
-    extra: ['schema' => static fn (): array => SchemaCheck::entities([Order::class, Payment::class], App::database()->connect()->reader())],
+    extra: ['schema' => static fn (): array => SchemaCheck::entities([Order::class, Payment::class], Wiring::database()->connect()->reader())],
 );
 if (class_exists(AgentCommands::class)) {
     AgentCommands::register($cli, dirname(__DIR__));

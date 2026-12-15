@@ -14,6 +14,13 @@
 #         # without the scope, with SQL or withoutScope(), such as administration and test
 #         # fixtures (design/08-database.md).
 #         unscopedPaths: []
+#         # Regular expressions of application code that must use the framework instead of
+#         # getenv(), superglobals, header(), curl, mail(), new PDO and exit. Empty: the rule is off.
+#         applicationPaths: []
+#         # Files among them that assemble the application, where those are allowed.
+#         wiringPaths: []
+#         # APIs allowed anyway, such as "getenv", "$_SERVER", "PDO" or "exit".
+#         allowedApis: []
 
 parametersSchema:
     shirakaba: structure([
@@ -21,6 +28,9 @@ parametersSchema:
         clockPaths: listOf(string())
         reportQueriesInLoops: bool()
         unscopedPaths: listOf(string())
+        applicationPaths: listOf(string())
+        wiringPaths: listOf(string())
+        allowedApis: listOf(string())
     ])
 
 parameters:
@@ -29,6 +39,9 @@ parameters:
         clockPaths: []
         reportQueriesInLoops: false
         unscopedPaths: []
+        applicationPaths: []
+        wiringPaths: []
+        allowedApis: []
 
 services:
     -
@@ -76,6 +89,13 @@ services:
         class: Shirakaba\PHPStan\WithoutRequiredScopeRule
         arguments:
             unscopedPaths: %shirakaba.unscopedPaths%
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\BypassedAbstractionRule
+        arguments:
+            applicationPaths: %shirakaba.applicationPaths%
+            wiringPaths: %shirakaba.wiringPaths%
+            allowedApis: %shirakaba.allowedApis%
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\RevealedSecretRule

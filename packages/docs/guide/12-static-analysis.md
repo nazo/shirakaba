@@ -44,6 +44,9 @@ parameters:
 - network calls (mail, HTTP, Redis, Mercure) made directly inside a database transaction, outside
   `afterCommit()`;
 - a `Secret`'s `reveal()` passed straight into a response, an exception, a log call or `echo`;
+- in `applicationPaths` outside `wiringPaths`, PHP APIs that bypass the framework: `getenv()`,
+  superglobals, `header()` and cookies, PHP sessions, curl, `mail()`, `new PDO` and `exit`, each
+  with what to use instead. `allowedApis` lists exceptions an application accepts;
 - permits whose policy is unknown passed where a permit of one policy is required, and
   `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 

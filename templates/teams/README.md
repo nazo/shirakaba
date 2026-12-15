@@ -35,7 +35,7 @@ an `Idempotency-Key` header. `Payments::pay()` takes the request's `Transaction`
 order's new status and the queued confirmation mail commit together, and a refused payment (above
 `Payments::LIMIT`) leaves none of them. `Inbox::once()` runs it once per organisation and key, so a
 repeated request gets the first answer and charges nothing. Mail goes through the database queue;
-`App::jobs()` registers a `NullMailer`, which a real deployment replaces with an `SmtpTransport`.
+`Wiring::jobs()` registers a `NullMailer`, which a real deployment replaces with an `SmtpTransport`.
 
 The included GitHub Actions workflow verifies the app and compares committed tests,
 analysis settings, route access and scope checks with the previous revision. To compare
