@@ -94,7 +94,8 @@ key; the constructor checks the same at run time for code that is not analysed.
 another transaction it uses a savepoint, so an inner failure undoes only the inner work. Retries
 apply to the outermost transaction only, on a `TransientFailure`, and a nested call that asks for
 them throws. `afterCommit()` callbacks run after the outermost commit and are dropped with a
-rollback.
+rollback. `packages/database/specifications/transactions.qnt` states these rules as a Quint model,
+and `tests/conformance/TransactionModelTest.php` replays its traces against every database.
 
 `$work` receives a `Transaction`, the `Writer` of that transaction, which only `transaction()`
 creates. It is a type, not a flag: a function that takes a `Transaction` states that it must be

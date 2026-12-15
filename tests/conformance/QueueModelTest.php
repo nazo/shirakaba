@@ -52,32 +52,29 @@ final class QueueModelTest extends TestCase
     {
         $clock = new FrozenClock('2026-12-16T00:00:00Z');
         [$queue, $db] = self::queue($kind, $clock);
-        $trace = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($trace);
-        self::assertIsArray($trace['states'] ?? null);
         /** @var array<int, ReservedJob> $held reservations by the model's token */
         $held = [];
         $previous = null;
-        foreach ($trace['states'] as $index => $state) {
+        foreach (Itf::states($file) as $index => $state) {
             self::assertIsArray($state);
             if ($previous === null) {
                 $previous = $state;
                 continue;
             }
-            $outcome = self::map($state['outcome'] ?? null);
-            $picks = self::map($state['mbt::nondetPicks'] ?? null);
+            $outcome = Itf::map($state['outcome'] ?? null);
+            $picks = Itf::map($state['mbt::nondetPicks'] ?? null);
             $kindOf = $outcome['kind'] ?? '';
             $where = sprintf('%s, step %s (%s)', basename($file), (string) $index, is_string($kindOf) ? $kindOf : '?');
             match ($kindOf) {
                 'push' => self::pushed($queue, $kind, $db, $outcome, $picks, $where),
-                'tick' => $clock->advance(self::int($outcome['job'] ?? null)),
+                'tick' => $clock->advance(Itf::int($outcome['job'] ?? null)),
                 'reserve' => self::reserved(
                     $queue,
-                    self::queues(self::pick($picks, 'queues')),
+                    self::queues($picks),
                     $outcome,
                     $where,
                     $held,
-                    self::int($previous['nextToken'] ?? null),
+                    Itf::int($previous['nextToken'] ?? null),
                 ),
                 'acknowledge', 'release', 'fail' => self::finished($queue, $kindOf, $outcome, $picks, $held, $where),
                 default => self::fail('Unknown action in ' . $where),
@@ -93,15 +90,15 @@ final class QueueModelTest extends TestCase
      */
     private static function pushed(Queue $queue, string $kind, Writer $db, array $outcome, array $picks, string $where): void
     {
-        $name = self::pick($picks, 'queue');
-        $key = self::pick($picks, 'key');
+        $name = Itf::pick($picks, 'queue');
+        $key = Itf::pick($picks, 'key');
         $options = new PushOptions(
             queue: is_string($name) ? $name : 'a',
-            delay: max(0, self::int(self::pick($picks, 'delay'))),
+            delay: max(0, Itf::int(Itf::pick($picks, 'delay'))),
             uniqueKey: is_string($key) && $key !== '' ? $key : null,
             maxAttempts: 2,
         );
-        $accepted = $queue->push('job', (string) self::int($outcome['job'] ?? null), $db, $options);
+        $accepted = $queue->push('job', (string) Itf::int($outcome['job'] ?? null), $db, $options);
         // The Redis queue cannot tell yet and drops a duplicate when it arrives (RedisQueue); the
         // next reservations show whether it did.
         if ($kind !== 'redis') {
@@ -121,9 +118,9 @@ final class QueueModelTest extends TestCase
     private static function reserved(Queue $queue, array $queues, array $outcome, string $where, array &$held, int $token): void
     {
         $job = $queue->reserve($queues, 10);
-        $expected = self::int($outcome['job'] ?? null);
+        $expected = Itf::int($outcome['job'] ?? null);
         self::assertSame(
-            $expected === 0 ? null : [$expected, self::int($outcome['attempt'] ?? null)],
+            $expected === 0 ? null : [$expected, Itf::int($outcome['attempt'] ?? null)],
             $job === null ? null : [(int) $job->payload, $job->attempt],
             $where . ': the model takes ' . ($expected === 0 ? 'nothing' : 'job ' . $expected),
         );
@@ -139,16 +136,27 @@ final class QueueModelTest extends TestCase
      */
     private static function finished(Queue $queue, string $kind, array $outcome, array $picks, array $held, string $where): void
     {
-        $pair = self::map(self::pick($picks, 'held'));
-        $tuple = self::map($pair['#tup'] ?? null);
-        $job = $held[self::int($tuple[1] ?? null)] ?? null;
+        $pair = Itf::map(Itf::pick($picks, 'held'));
+        $tuple = Itf::map($pair['#tup'] ?? null);
+        $job = $held[Itf::int($tuple[1] ?? null)] ?? null;
         self::assertNotNull($job, $where . ': a reservation the model handed out');
         $ok = match ($kind) {
             'acknowledge' => $queue->acknowledge($job),
-            'release' => $queue->release($job, max(0, self::int(self::pick($picks, 'delay')))),
+            'release' => $queue->release($job, max(0, Itf::int(Itf::pick($picks, 'delay')))),
             default => $queue->fail($job, 'model'),
         };
         self::assertSame($outcome['ok'] ?? null, $ok, $where . ': the model says ' . (($outcome['ok'] ?? false) === true ? 'it succeeds' : 'it is refused'));
+    }
+
+    /**
+     * @param array<array-key, mixed> $picks
+     * @return non-empty-list<string>
+     */
+    private static function queues(array $picks): array
+    {
+        $names = Itf::strings(Itf::pick($picks, 'queues'));
+
+        return $names === [] ? ['a'] : $names;
     }
 
     /**
@@ -176,48 +184,5 @@ final class QueueModelTest extends TestCase
         }
 
         return [new RedisQueue(RedisClient::fromUrl($url), $clock, 'shirakaba:model:' . bin2hex(random_bytes(4)) . ':'), $db];
-    }
-
-    /**
-     * The value of an Option nondeterministic pick: {"tag": "Some", "value": ...}.
-     *
-     * @param array<array-key, mixed> $picks
-     */
-    private static function pick(array $picks, string $name): mixed
-    {
-        $option = self::map($picks[$name] ?? null);
-
-        return ($option['tag'] ?? null) === 'Some' ? $option['value'] ?? null : null;
-    }
-
-    /**
-     * An ITF set of queue names: {"#set": ["a", "b"]}.
-     *
-     * @return non-empty-list<string>
-     */
-    private static function queues(mixed $value): array
-    {
-        $names = array_values(array_filter(self::map(self::map($value)['#set'] ?? null), is_string(...)));
-        sort($names);
-
-        return $names === [] ? ['a'] : $names;
-    }
-
-    /**
-     * @return array<array-key, mixed>
-     */
-    private static function map(mixed $value): array
-    {
-        return is_array($value) ? $value : [];
-    }
-
-    /**
-     * An ITF integer: {"#bigint": "12"}.
-     */
-    private static function int(mixed $value): int
-    {
-        $digits = is_array($value) ? $value['#bigint'] ?? null : $value;
-
-        return is_string($digits) || is_int($digits) ? (int) $digits : 0;
     }
 }

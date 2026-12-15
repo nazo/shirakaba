@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Checks the queue model's invariants with Apalache for every behaviour up to a number of steps
+// Checks each model's invariants with Apalache for every behaviour up to a number of steps
 // (docs/research/evals/phase-3-quint.md). Quint runs Apalache itself when Java 21 is on the PATH;
 // otherwise set APALACHE_ENDPOINT to a running server, such as one started with
 //
@@ -14,20 +14,24 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
 $steps = $argv[1] ?? '6';
-$command = [
-    $root . '/tools/quint/node_modules/.bin/quint',
-    'verify',
-    $root . '/packages/queue/specifications/queue.qnt',
-    '--invariants',
-    'liveTokensWereIssued',
-    'attemptsWithinLimit',
-    'uniqueKeysAreUnique',
-    '--max-steps=' . $steps,
-    '--verbosity=1',
-];
+/** @var array<string, array{model: string, invariants: list<string>, traces: string}> $models */
+$models = require __DIR__ . '/models.php';
 $endpoint = getenv('APALACHE_ENDPOINT');
-if (is_string($endpoint) && $endpoint !== '') {
-    $command[] = '--server-endpoint=' . $endpoint;
+foreach ($models as $model) {
+    $command = [
+        $root . '/tools/quint/node_modules/.bin/quint',
+        'verify',
+        $root . '/' . $model['model'],
+        '--invariants',
+        ...$model['invariants'],
+        '--max-steps=' . $steps,
+        '--verbosity=1',
+    ];
+    if (is_string($endpoint) && $endpoint !== '') {
+        $command[] = '--server-endpoint=' . $endpoint;
+    }
+    $process = proc_open($command, [1 => STDOUT, 2 => STDERR], $pipes);
+    if (!is_resource($process) || proc_close($process) !== 0) {
+        exit(1);
+    }
 }
-$process = proc_open($command, [1 => STDOUT, 2 => STDERR], $pipes);
-exit(is_resource($process) ? proc_close($process) : 1);

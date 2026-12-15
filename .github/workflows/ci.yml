@@ -232,7 +232,7 @@ jobs:
       # Type check, then simulate the queue model against its invariants.
       - run: composer spec:check
       # The traces QueueModelTest replays must be the ones the model generates.
-      - run: composer spec:traces && git diff --exit-code -- tests/conformance/traces/queue
+      - run: composer spec:traces && git diff --exit-code -- tests/conformance/traces
 
   bounded-verification:
     name: Bounded verification (non-blocking)

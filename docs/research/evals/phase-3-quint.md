@@ -85,6 +85,32 @@ queues. All three queues followed the model on the first run: the extension foun
 which is evidence that the fixes above left the queues consistent where the first model did not
 look.
 
+## Transactions and afterCommit()
+
+The second model, `packages/database/specifications/transactions.qnt`, describes
+`Writer::transaction()` with savepoints and `afterCommit()`. A level holds its writes, its callbacks
+and a frame number; `begin` opens a level up to three deep, `write` and `afterCommit` add to the
+innermost one, `commit` hands both to the level below (or, at the outermost level, makes the writes
+visible and runs the callbacks), `rollback` drops them, and `stale` uses the `Transaction` of a
+level that has ended, which must throw. The invariants say that no callback runs before its writes
+are committed (`noCallbackWithoutCommit`) and that nothing is written or run twice (`nothingTwice`).
+
+`tests/conformance/TransactionModelTest.php` replays the 50 traces against SQLite, MySQL and
+PostgreSQL. Since `transaction()` takes a closure, each level runs in a Fiber that suspends between
+steps; after each step a second connection reads the committed rows, which are compared with the
+model together with the callbacks that ran. The reading of ITF traces moved to
+`tests/conformance/Itf.php`, which both replays use, and `tools/quint/models.php` lists the models
+that `spec:check`, `spec:traces` and `spec:verify` go through.
+
+All three databases followed the model on the first run (150 tests). The traces open three levels
+44 times, roll back a nested level holding callbacks 4 times, use an ended `Transaction` 206 times,
+run callbacks at an outermost commit 11 times and write without a transaction 96 times. As a check
+that the replay can fail, removing the line that drops a rolled-back savepoint's callbacks made 8 of
+the 50 traces fail on every database.
+
+`quint verify` with both invariants: 5 steps in 3 s, 6 in 7 s and 8 in 370 s, without a violation.
+The model is smaller than the queue's, so the same time covers two more steps.
+
 ## Cost
 
 - The model needed two corrections before it type-checked (`has` does not exist on maps; `next`
@@ -92,6 +118,10 @@ look.
   database queue's own connections could not see; a temporary file fixed it.
 - Quint adds a Node toolchain to development and CI; PHPUnit does not need it, since the traces are
   committed.
+- The transactions model needed no correction; its replay needed the `@throws LogicException`
+  that `Reader` and `Writer` statement methods now declare for a released lease or an ended
+  `Transaction`, and a rollback of the levels a trace leaves open, without which the next test
+  found SQLite locked.
 - A change to the queue contract changes the model, the traces and possibly the replay's mapping.
   A change that keeps the contract needs nothing.
 - The replay is evidence for 50 traces of 20 steps with one queue name, three jobs and fixed lease
@@ -104,7 +134,12 @@ Keep the model and the replay: they found a design defect (finding 6) and four d
 production queue (2 to 5) at a small cost, and they guard every queue against the contract from
 now on.
 
-Do not build `shirakaba/quint` yet. The ITF reading and the replay fit in one test; a package
-would be designed from one example. Revisit it when a second model needs the same reader. The
-next model is transactions and `afterCommit()`, which `Inbox::once()` and mail sent after the
-commit rely on, and which can be replayed against SQLite, MySQL and PostgreSQL.
+Keep the transactions model and its replay as well: they found nothing, but they now guard
+savepoints, `afterCommit()` and ended `Transaction`s on three databases, which `Inbox::once()` and
+mail sent after the commit rely on.
+
+Do not build `shirakaba/quint`. The second model needed the same trace reader, but the reader is
+about 80 lines in `tests/conformance/Itf.php`, and what differs between the replays (driving a
+closure-based API with Fibers, comparing through a second connection, Redis answering every push)
+is not something a package would share. Revisit it when something outside this repository replays
+a model, which would need the reader and a harness with shrinking as public API.

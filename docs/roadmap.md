@@ -267,14 +267,16 @@ late acknowledgement failed against the documented contract), requeued expired j
 time and ordered jobs due together at random; and every queue ran a job that kills its worker
 forever, whatever `maxAttempts` said.
 
-The decision is to keep the model and the replay, and not to build `shirakaba/quint` until a
-second model needs the same trace reader. Since then, `composer spec:verify` checks every
-behaviour up to six steps with Apalache (in a non-blocking CI job), and the model covers unique
-keys and several queues; the queues followed it without changes. Next, when they are worth it:
+The decision is to keep the model and the replay. Since then, `composer spec:verify` checks every
+behaviour up to six steps with Apalache (in a non-blocking CI job), the queue model covers unique
+keys and several queues (the queues followed it without changes), and a second model
+(`packages/database/specifications/transactions.qnt`) describes savepoints, `afterCommit()` and
+ended `Transaction`s; `tests/conformance/TransactionModelTest.php` replays it against SQLite, MySQL
+and PostgreSQL, which followed it without changes. The trace reader stays in
+`tests/conformance/Itf.php` rather than a `shirakaba/quint` package, until something outside the
+repository replays a model. Next, when they are worth it:
 
-- A second model, for transactions and `afterCommit()`, then the outbox, the scheduler or
-  connection leases (F §7–8, §11), which would justify `shirakaba/quint` with an ITF reader and a
-  harness with shrinking.
+- Models of the outbox, the scheduler or connection leases (F §7–8, §11).
 - An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
   Quint exports; contracts and property-based tests (F §2); trace validation, concurrency and
   fault injection.

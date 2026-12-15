@@ -19,6 +19,7 @@ class Writer extends Reader
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return int affected rows
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
     final public function execute(string|Internal\GeneratedSql $sql, array $parameters = []): int

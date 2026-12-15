@@ -77,6 +77,7 @@ class Reader
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return list<array<string, mixed>>
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
     public function fetchAll(string|Internal\GeneratedSql $sql, array $parameters = []): array
@@ -101,6 +102,7 @@ class Reader
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return \Generator<int, array<string, mixed>>
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
     public function iterate(string|Internal\GeneratedSql $sql, array $parameters = []): \Generator
@@ -117,6 +119,7 @@ class Reader
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @return array<string, mixed>|null
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
     public function fetchOne(string|Internal\GeneratedSql $sql, array $parameters = []): ?array
@@ -132,6 +135,7 @@ class Reader
      * @param literal-string|Internal\GeneratedSql $sql
      * @param array<string|int, scalar|\DateTimeImmutable|\Shirakaba\Time\LocalDate|\BackedEnum|null> $parameters
      * @throws DatabaseError when the statement fails
+     * @throws \LogicException when used after its lease was released, or as a Transaction after its transaction ended
      * @phpstan-impure io.db
      */
     public function fetchValue(string|Internal\GeneratedSql $sql, array $parameters = []): mixed
