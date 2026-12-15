@@ -58,7 +58,9 @@ Recorded on an arm64 Mac with ten CPUs; timings are medians of five runs.
 | `bin/app verify` on Teams | 0.74 s with an empty result cache, 0.61 s warm |
 
 Teams declares eight Shirakaba packages but installs fourteen: `shirakaba/database-bridge`
-requires the ORM, migrations and the query builder, which Teams does not use.
+requires the ORM, migrations and the query builder, which Teams does not use. That integration
+has since moved to `shirakaba/orm-bridge`, and Teams installs eleven; the other three are
+`shirakaba/http-message`, `shirakaba/sapi` and `shirakaba/time`, which its packages use.
 
 | Task | Level | Files touched | Created | Lines added | Removed |
 | --- | --- | --- | --- | --- | --- |

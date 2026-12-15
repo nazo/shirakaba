@@ -8,6 +8,7 @@ use Shirakaba\Core\AppBuilder;
 use Shirakaba\Core\Http\Text;
 use Shirakaba\Database\Database;
 use Shirakaba\DatabaseBridge\DatabaseMiddleware;
+use Shirakaba\OrmBridge\EntityFailures;
 use Shirakaba\Queue\Jobs;
 
 /**
@@ -20,6 +21,7 @@ final readonly class App
     {
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
+        $app->translateFailures(new EntityFailures());
         $app
             ->get('/health', static fn (): Text => new Text('ok'))
             ->public()

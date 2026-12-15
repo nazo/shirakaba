@@ -56,7 +56,8 @@ alternatives and the reasons for these priorities:
   several databases, read replicas, statement time limits and row-level security settings
 - A typed query builder, an ORM with readonly entities, relations loaded into projections and
   required scopes, migrations with diff and lint, and an opt-in result cache
-- The database packages work without the framework; `shirakaba/database-bridge` connects them
+- The database packages work without the framework; `shirakaba/database-bridge` connects
+  connections and `shirakaba/orm-bridge` the ORM and migrations
 
 **Background work and integration**
 

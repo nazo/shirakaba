@@ -8,6 +8,7 @@ use Shirakaba\Core\AppBuilder;
 use Shirakaba\Core\RouteGroup;
 use Shirakaba\Database\Database;
 use Shirakaba\DatabaseBridge\DatabaseMiddleware;
+use Shirakaba\OrmBridge\EntityFailures;
 
 /**
  * Assembles the application in plain PHP (design/01-principles.md).
@@ -20,6 +21,7 @@ final readonly class TaskApi
 
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
+        $app->translateFailures(new EntityFailures());
         $app->group('/tasks', static function (RouteGroup $routes) use ($handlers): void {
             $routes
                 ->get('', $handlers->list(...))

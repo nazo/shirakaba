@@ -14,6 +14,7 @@ use Shirakaba\Json\Json;
 use Shirakaba\Json\JsonBody;
 use Shirakaba\Json\JsonResponse;
 use Shirakaba\Orm\Entities;
+use Shirakaba\OrmBridge\EntityFailures;
 use Shirakaba\Queue\Jobs;
 
 final readonly class App
@@ -22,6 +23,7 @@ final readonly class App
     {
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
+        $app->translateFailures(new EntityFailures());
         $app
             ->get('/health', static fn (): Text => new Text('ok'))
             ->public()

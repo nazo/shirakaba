@@ -8,9 +8,9 @@ use App\Schema;
 use Shirakaba\Console\ConsoleBuilder;
 use Shirakaba\Console\RouteCommands;
 use Shirakaba\Database\Database;
-use Shirakaba\DatabaseBridge\MigrationCommands;
 use Shirakaba\Migrations\Migrations;
-use Shirakaba\DatabaseBridge\EntityCommands;
+use Shirakaba\OrmBridge\EntityCommands;
+use Shirakaba\OrmBridge\MigrationCommands;
 use Shirakaba\Queue\Jobs;
 use Shirakaba\Queue\Testing\InMemoryQueue;
 

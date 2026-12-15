@@ -1072,8 +1072,7 @@
         "path": "database-bridge/src/DatabaseMiddleware.php",
         "signatures": [
             "__construct(Shirakaba\\Database\\Database $database, array<string, Shirakaba\\Database\\Database> $named = array{})",
-            "process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface",
-            "translate(Throwable $error): Shirakaba\\Core\\Http\\HttpFailure|null"
+            "process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
         ]
     },
     "Shirakaba\\DatabaseBridge\\Databases": {
@@ -1093,22 +1092,6 @@
             "__construct(string|null $database = null, bool $primary = false)",
             "plan(Shirakaba\\Core\\Extraction\\HandlerParameter $parameter): Shirakaba\\Core\\Extraction\\ArgumentResolver",
             "describe(Shirakaba\\Core\\Extraction\\HandlerParameter $parameter): Shirakaba\\Core\\Description\\ParameterDescription"
-        ]
-    },
-    "Shirakaba\\DatabaseBridge\\EntityCommands": {
-        "kind": "class",
-        "summary": "Registers `entities`, `entities:show` and `entities:check`, so people and coding agents can read how entities map to tables without reading attributes:",
-        "path": "database-bridge/src/EntityCommands.php",
-        "signatures": [
-            "static register(Shirakaba\\Console\\ConsoleBuilder $cli, Closure $entities, (Closure)|null $reader = null, string $prefix = ''): void"
-        ]
-    },
-    "Shirakaba\\DatabaseBridge\\MigrationCommands": {
-        "kind": "class",
-        "summary": "Registers the migration commands in a console (design/10-background-work.md), for `shirakaba-migrate` and for an application's own console:",
-        "path": "database-bridge/src/MigrationCommands.php",
-        "signatures": [
-            "static register(Shirakaba\\Console\\ConsoleBuilder $cli, Closure $migrations, string $prefix = '', Psr\\Clock\\ClockInterface $clock = Shirakaba\\Time\\SystemClock): void"
         ]
     },
     "Shirakaba\\DatabaseBridge\\RecordedDatabaseEvent": {
@@ -2240,6 +2223,30 @@
         "path": "orm/src/StaleEntity.php",
         "signatures": [
             "static of(string|null $label): Shirakaba\\Orm\\StaleEntity"
+        ]
+    },
+    "Shirakaba\\OrmBridge\\EntityCommands": {
+        "kind": "class",
+        "summary": "Registers `entities`, `entities:show` and `entities:check`, so people and coding agents can read how entities map to tables without reading attributes:",
+        "path": "orm-bridge/src/EntityCommands.php",
+        "signatures": [
+            "static register(Shirakaba\\Console\\ConsoleBuilder $cli, Closure $entities, (Closure)|null $reader = null, string $prefix = ''): void"
+        ]
+    },
+    "Shirakaba\\OrmBridge\\EntityFailures": {
+        "kind": "class",
+        "summary": "Answers the ORM's errors for HTTP clients (design/08-database.md): EntityNotFound becomes a 404 and StaleEntity a 409, with the ORM's message as the detail.",
+        "path": "orm-bridge/src/EntityFailures.php",
+        "signatures": [
+            "translate(Throwable $error): Shirakaba\\Core\\Http\\HttpFailure|null"
+        ]
+    },
+    "Shirakaba\\OrmBridge\\MigrationCommands": {
+        "kind": "class",
+        "summary": "Registers the migration commands in a console (design/10-background-work.md), for `shirakaba-migrate` and for an application's own console:",
+        "path": "orm-bridge/src/MigrationCommands.php",
+        "signatures": [
+            "static register(Shirakaba\\Console\\ConsoleBuilder $cli, Closure $migrations, string $prefix = '', Psr\\Clock\\ClockInterface $clock = Shirakaba\\Time\\SystemClock): void"
         ]
     },
     "Shirakaba\\PHPStan\\EntityQueryRule": {

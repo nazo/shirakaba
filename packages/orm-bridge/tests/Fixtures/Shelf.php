@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\DatabaseBridge\Tests\Fixtures;
+namespace Shirakaba\OrmBridge\Tests\Fixtures;
 
 use Shirakaba\Orm\Attribute\Generated;
 use Shirakaba\Orm\Attribute\HasMany;

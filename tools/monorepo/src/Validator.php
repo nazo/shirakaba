@@ -29,6 +29,13 @@ final readonly class Validator
     private const array LIBRARIES = ['database', 'query', 'query-cache', 'migrations', 'orm'];
     private const array LIBRARY_DEPENDENCIES = ['time'];
 
+    /**
+     * Packages that need request connections require shirakaba/database-bridge, so it carries
+     * only shirakaba/database; the ORM and migrations integration is shirakaba/orm-bridge.
+     */
+    private const string CONNECTION_BRIDGE = 'database-bridge';
+    private const array CONNECTION_BRIDGE_LIBRARIES = ['database'];
+
     public function __construct(
         private string $rootDir,
     ) {}
@@ -99,7 +106,17 @@ final readonly class Validator
                         && !in_array($dependencyDirectory, [...self::LIBRARIES, ...self::LIBRARY_DEPENDENCIES], true)
                     ) {
                         $errors[] = sprintf(
-                            '%s: must be usable without the framework, so it cannot require "%s"; move the integration to shirakaba/database-bridge (design/08-database.md).',
+                            '%s: must be usable without the framework, so it cannot require "%s"; move the integration to shirakaba/database-bridge or shirakaba/orm-bridge (design/08-database.md).',
+                            $label,
+                            $dependency,
+                        );
+                    } elseif (
+                        $directory === self::CONNECTION_BRIDGE
+                        && in_array($dependencyDirectory, self::LIBRARIES, true)
+                        && !in_array($dependencyDirectory, self::CONNECTION_BRIDGE_LIBRARIES, true)
+                    ) {
+                        $errors[] = sprintf(
+                            '%s: cannot require "%s", since every package that needs request connections would install it; put that integration in shirakaba/orm-bridge (design/08-database.md).',
                             $label,
                             $dependency,
                         );

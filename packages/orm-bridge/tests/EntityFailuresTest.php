@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\DatabaseBridge\Tests;
+namespace Shirakaba\OrmBridge\Tests;
 
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -15,15 +15,16 @@ use Shirakaba\Database\Database;
 use Shirakaba\Database\Reader;
 use Shirakaba\DatabaseBridge\DatabaseMiddleware;
 use Shirakaba\DatabaseBridge\Db;
-use Shirakaba\DatabaseBridge\Tests\Fixtures\Shelf;
 use Shirakaba\Orm\Entities;
 use Shirakaba\Orm\StaleEntity;
+use Shirakaba\OrmBridge\EntityFailures;
+use Shirakaba\OrmBridge\Tests\Fixtures\Shelf;
 
 /**
  * The ORM throws plain exceptions; the bridge answers them as HTTP errors (design/08-database.md).
  */
-#[CoversClass(DatabaseMiddleware::class)]
-final class EntityErrorsTest extends TestCase
+#[CoversClass(EntityFailures::class)]
+final class EntityFailuresTest extends TestCase
 {
     private static function client(): TestClient
     {
@@ -34,6 +35,7 @@ final class EntityErrorsTest extends TestCase
         $database->connect()->writer()->execute('CREATE TABLE bridge_shelves (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)');
         $app = new AppBuilder();
         $app->middleware(new DatabaseMiddleware($database));
+        $app->translateFailures(new EntityFailures());
         $app->get('/shelves/{id}', static fn (#[Path] int $id, #[Db] Reader $db): Text => new Text(Entities::get(Shelf::class, $id, $db)->name))->public();
         $app->get('/stale', static fn (): Text => throw StaleEntity::of('shelf'))->public();
 

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 use Shirakaba\Console\ConsoleBuilder;
 use Shirakaba\Console\UsageError;
-use Shirakaba\DatabaseBridge\MigrationCommands;
+use Shirakaba\OrmBridge\MigrationCommands;
 use Shirakaba\Migrations\Migrations;
 
 $autoload = $GLOBALS['_composer_autoload_path'] ?? null;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\DatabaseBridge;
+namespace Shirakaba\OrmBridge;
 
 use Closure;
 use Shirakaba\Console\Argument;

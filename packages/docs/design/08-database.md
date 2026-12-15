@@ -16,7 +16,8 @@ compile step, configuration in PHP and few dependencies.
 | `shirakaba/orm` | entity mapping, hydration, explicit writes, relations loaded into projections, scopes |
 | `shirakaba/migrations` | versioned schema changes in PHP, with diff and lint |
 | `shirakaba/query-cache` | an opt-in result cache over PSR-16 |
-| `shirakaba/database-bridge` | the integration with the framework: `#[Db]`, `DatabaseMiddleware`, request leases, commands |
+| `shirakaba/database-bridge` | the integration of `shirakaba/database` with the framework: `#[Db]`, `DatabaseMiddleware`, request leases, events |
+| `shirakaba/orm-bridge` | the integration of the ORM and migrations with the framework: HTTP answers for entity errors, the entity and migration commands |
 
 Each package is usable without the next, and dependencies point in one direction. The
 implementation is Shirakaba's own over PDO (`PDO::connect()` and the PHP 8.4 driver subclasses);
@@ -35,7 +36,13 @@ The database packages depend on no framework package except `shirakaba/time`: no
 shirakaba/orm` installs database, query and time, and no HTTP code. The monorepo validator refuses
 a dependency from them to a framework package.
 
-The integration lives in `shirakaba/database-bridge`, which applications on the framework require:
+The integration is split in two. `shirakaba/database-bridge` needs only `shirakaba/database`,
+because every package that uses request connections (sessions, rate limits, publish/subscribe,
+the PHPStan rules) requires it, and an application with plain SQL should not install the ORM and
+migrations through them. The monorepo validator refuses any other database package there.
+`shirakaba/orm-bridge` holds what needs the ORM or migrations.
+
+`shirakaba/database-bridge`:
 
 - `Database::lease()` hands out a connection from the pool that the caller must release
   (`Lease::release()` rolls back, resets and returns it, or closes it); `connect()` opens a
@@ -44,11 +51,18 @@ The integration lives in `shirakaba/database-bridge`, which applications on the 
 - The database packages report events through their own `DatabaseEvent` and `EventSink`; the
   bridge records them on the request scope as core events, so log and tracing observers see
   statements, leases and cache lookups.
-- The ORM's `EntityNotFound` and `StaleEntity` are plain exceptions; `DatabaseMiddleware` translates
-  them into 404 and 409 ([errors](05-errors-and-observability.md)).
-- `#[Json]` columns with DTO types use `shirakaba/json`, which the ORM suggests; without it, mapping
-  such a column is a `MappingError` naming the package.
-- The bridge also holds `#[Db]`, `StatementLog` and the entity and migration commands.
+- The bridge also holds `#[Db]` and `StatementLog`.
+
+`shirakaba/orm-bridge`:
+
+- The ORM's `EntityNotFound` and `StaleEntity` are plain exceptions; `EntityFailures` translates
+  them into 404 and 409 ([errors](05-errors-and-observability.md)). It is registered with
+  `translateFailures()` rather than built into `DatabaseMiddleware`, which no longer knows the ORM.
+  An application that forgets it answers these errors with 500, not with a wrong success.
+- It holds `EntityCommands`, `MigrationCommands` and `shirakaba-migrate`.
+
+`#[Json]` columns with DTO types use `shirakaba/json`, which the ORM suggests; without it, mapping
+such a column is a `MappingError` naming the package.
 
 ## Reads, writes and safe methods
 
@@ -247,4 +261,4 @@ reported as events.
 `shirakaba/migrations` applies versioned schema changes written in PHP with a schema builder (indexes
 include expression, GIN and trigram indexes on PostgreSQL). `db:diff` compares the entity mapping with
 the database, and `db:lint` reports risky changes. The commands are registered in the application's
-console through the bridge.
+console through `shirakaba/orm-bridge`.

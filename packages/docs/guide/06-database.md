@@ -1,13 +1,15 @@
 # Databases
 
 ```sh
-composer require shirakaba/database-bridge
+composer require shirakaba/database-bridge                     # connections and SQL
+composer require shirakaba/orm-bridge shirakaba/query          # entities, migrations, the query builder
 ```
 
-`shirakaba/database-bridge` connects the database packages to the framework and installs
-them: `shirakaba/database` (connections), `shirakaba/query` (the query builder),
-`shirakaba/orm` and `shirakaba/migrations`. The packages themselves do not depend on the
-framework and work on their own; see [Without the framework](#without-the-framework).
+`shirakaba/database-bridge` connects `shirakaba/database` (connections) to the framework.
+`shirakaba/orm-bridge` connects `shirakaba/orm` and `shirakaba/migrations`: it answers entity
+errors over HTTP and provides the entity and migration commands. The ORM installs
+`shirakaba/query`, the query builder, which also works without it. The packages themselves do
+not depend on the framework and work on their own; see [Without the framework](#without-the-framework).
 
 PHP needs the PDO driver for your database: `pdo_mysql`, `pdo_pgsql` (built against
 libpq) or `pdo_sqlite`. Check with `php -m | grep -i pdo`.
@@ -24,8 +26,16 @@ For FrankenPHP workers, RoadRunner and Swoole, pass `reuse: true` to each `Datab
 constructor, including replicas ([deployment](11-deployment.md)).
 
 Connections are leased on first use and released with the request scope; a transaction left
-open is rolled back ([runtimes and scopes](../design/03-runtimes-and-scopes.md)). `DatabaseMiddleware` also answers the ORM's errors:
-`EntityNotFound` becomes a 404 and `StaleEntity` a 409.
+open is rolled back ([runtimes and scopes](../design/03-runtimes-and-scopes.md)).
+
+With the ORM, register `EntityFailures` from `shirakaba/orm-bridge` so that its errors answer
+clients: `EntityNotFound` becomes a 404 and `StaleEntity` a 409. Without it they are 500s.
+
+```php
+use Shirakaba\OrmBridge\EntityFailures;
+
+$app->translateFailures(new EntityFailures());
+```
 
 ## Queries and commands
 
@@ -216,7 +226,7 @@ final readonly class Post
 }
 
 $post = Entities::insert(new Post($authorId, 'Hello'), $writer);      // id, createdAt, version filled
-$post = Entities::get(Post::class, $id, $reader);                      // 404 when missing
+$post = Entities::get(Post::class, $id, $reader);                      // 404 when missing, with EntityFailures
 $posts = Entities::query(Post::class)->where('status', '=', PostStatus::Published)->orderBy('id')->fetchAll($reader);
 $post = Entities::update(Entities::change($post, ['title' => 'Hi']), $writer); // 409 if stale
 Entities::patch(Post::class, $id, ['status' => PostStatus::Draft], $writer);   // named columns only
@@ -581,4 +591,4 @@ try {
 attributes); the bridge passes one that reports them to the request's observers.
 `#[Json]` columns holding arrays need nothing more; columns holding a DTO need
 `shirakaba/json`. The commands (`EntityCommands`, `MigrationCommands`, `shirakaba-migrate`)
-and the 404/409 answers for entity errors come with the bridge.
+and the 404/409 answers for entity errors (`EntityFailures`) come with `shirakaba/orm-bridge`.

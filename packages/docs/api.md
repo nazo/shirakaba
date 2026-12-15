@@ -1066,7 +1066,6 @@ class · `database-bridge/src/DatabaseMiddleware.php` Makes the databases availa
 ```text
 __construct(Shirakaba\Database\Database $database, array<string, Shirakaba\Database\Database> $named = array{})
 process(Psr\Http\Message\ServerRequestInterface $request, Psr\Http\Server\RequestHandlerInterface $handler): Psr\Http\Message\ResponseInterface
-translate(Throwable $error): Shirakaba\Core\Http\HttpFailure|null
 ```
 
 ### `Shirakaba\DatabaseBridge\Databases`
@@ -1086,22 +1085,6 @@ class · `database-bridge/src/Db.php` Gives a handler the request's database acc
 __construct(string|null $database = null, bool $primary = false)
 plan(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Extraction\ArgumentResolver
 describe(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Description\ParameterDescription
-```
-
-### `Shirakaba\DatabaseBridge\EntityCommands`
-
-class · `database-bridge/src/EntityCommands.php` Registers `entities`, `entities:show` and `entities:check`, so people and coding agents can read how entities map to tables without reading attributes:
-
-```text
-static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $entities, (Closure)|null $reader = null, string $prefix = ''): void
-```
-
-### `Shirakaba\DatabaseBridge\MigrationCommands`
-
-class · `database-bridge/src/MigrationCommands.php` Registers the migration commands in a console (design/10-background-work.md), for `shirakaba-migrate` and for an application's own console:
-
-```text
-static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $migrations, string $prefix = '', Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock): void
 ```
 
 ### `Shirakaba\DatabaseBridge\RecordedDatabaseEvent`
@@ -2239,6 +2222,32 @@ class · `orm/src/StaleEntity.php` An update or delete of a #[Version]ed entity 
 
 ```text
 static of(string|null $label): Shirakaba\Orm\StaleEntity
+```
+
+## shirakaba/orm-bridge
+
+### `Shirakaba\OrmBridge\EntityCommands`
+
+class · `orm-bridge/src/EntityCommands.php` Registers `entities`, `entities:show` and `entities:check`, so people and coding agents can read how entities map to tables without reading attributes:
+
+```text
+static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $entities, (Closure)|null $reader = null, string $prefix = ''): void
+```
+
+### `Shirakaba\OrmBridge\EntityFailures`
+
+class · `orm-bridge/src/EntityFailures.php` Answers the ORM's errors for HTTP clients (design/08-database.md): EntityNotFound becomes a 404 and StaleEntity a 409, with the ORM's message as the detail.
+
+```text
+translate(Throwable $error): Shirakaba\Core\Http\HttpFailure|null
+```
+
+### `Shirakaba\OrmBridge\MigrationCommands`
+
+class · `orm-bridge/src/MigrationCommands.php` Registers the migration commands in a console (design/10-background-work.md), for `shirakaba-migrate` and for an application's own console:
+
+```text
+static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $migrations, string $prefix = '', Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock): void
 ```
 
 ## shirakaba/phpstan

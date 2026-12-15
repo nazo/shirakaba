@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\DatabaseBridge;
+namespace Shirakaba\OrmBridge;
 
 use Closure;
 use Psr\Clock\ClockInterface;

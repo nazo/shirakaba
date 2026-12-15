@@ -17,7 +17,8 @@
     },
     "suggest": {
         "shirakaba/json": "#[Json] columns with DTO types",
-        "shirakaba/database-bridge": "Requests, #[Db] parameters, 404 and 409 for entity errors, and the entities commands"
+        "shirakaba/database-bridge": "Connections leased per request and #[Db] parameters",
+        "shirakaba/orm-bridge": "404 and 409 for entity errors, and the entity and migration commands"
     },
     "autoload": {
         "psr-4": {

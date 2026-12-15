@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\DatabaseBridge\Tests;
+namespace Shirakaba\OrmBridge\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Shirakaba\DatabaseBridge\MigrationCommands;
+use Shirakaba\OrmBridge\MigrationCommands;
 
 #[CoversClass(MigrationCommands::class)]
 final class MigrationCommandsTest extends TestCase

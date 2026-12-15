@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Shirakaba\DatabaseBridge\Tests;
+namespace Shirakaba\OrmBridge\Tests;
 
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -10,9 +10,9 @@ use PHPUnit\Framework\TestCase;
 use Shirakaba\Console\ConsoleBuilder;
 use Shirakaba\Console\Testing\ConsoleTester;
 use Shirakaba\Database\Database;
-use Shirakaba\DatabaseBridge\EntityCommands;
-use Shirakaba\DatabaseBridge\Tests\Fixtures\Book;
-use Shirakaba\DatabaseBridge\Tests\Fixtures\Shelf;
+use Shirakaba\OrmBridge\EntityCommands;
+use Shirakaba\OrmBridge\Tests\Fixtures\Book;
+use Shirakaba\OrmBridge\Tests\Fixtures\Shelf;
 
 #[CoversClass(EntityCommands::class)]
 final class EntityCommandsTest extends TestCase

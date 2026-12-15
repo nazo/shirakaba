@@ -163,7 +163,8 @@ def check(app):
     run("api", "example", "AppBuilder")
     run("explain", "route-access")
     run("explain", "shirakaba.requiredScope")
-    for example in ("endpoint", "query"):
+    # Teams installs no query builder; tests/conformance runs every example.
+    for example in ("endpoint",):
         subprocess.run(
             [
                 php,

@@ -519,13 +519,15 @@ Errors use the same format as JSON bodies.
 # Databases
 
 ```sh
-composer require shirakaba/database-bridge
+composer require shirakaba/database-bridge                     # connections and SQL
+composer require shirakaba/orm-bridge shirakaba/query          # entities, migrations, the query builder
 ```
 
-`shirakaba/database-bridge` connects the database packages to the framework and installs
-them: `shirakaba/database` (connections), `shirakaba/query` (the query builder),
-`shirakaba/orm` and `shirakaba/migrations`. The packages themselves do not depend on the
-framework and work on their own; see [Without the framework](#without-the-framework).
+`shirakaba/database-bridge` connects `shirakaba/database` (connections) to the framework.
+`shirakaba/orm-bridge` connects `shirakaba/orm` and `shirakaba/migrations`: it answers entity
+errors over HTTP and provides the entity and migration commands. The ORM installs
+`shirakaba/query`, the query builder, which also works without it. The packages themselves do
+not depend on the framework and work on their own; see [Without the framework](#without-the-framework).
 
 PHP needs the PDO driver for your database: `pdo_mysql`, `pdo_pgsql` (built against
 libpq) or `pdo_sqlite`. Check with `php -m | grep -i pdo`.
@@ -542,8 +544,16 @@ For FrankenPHP workers, RoadRunner and Swoole, pass `reuse: true` to each `Datab
 constructor, including replicas ([deployment](11-deployment.md)).
 
 Connections are leased on first use and released with the request scope; a transaction left
-open is rolled back ([runtimes and scopes](../design/03-runtimes-and-scopes.md)). `DatabaseMiddleware` also answers the ORM's errors:
-`EntityNotFound` becomes a 404 and `StaleEntity` a 409.
+open is rolled back ([runtimes and scopes](../design/03-runtimes-and-scopes.md)).
+
+With the ORM, register `EntityFailures` from `shirakaba/orm-bridge` so that its errors answer
+clients: `EntityNotFound` becomes a 404 and `StaleEntity` a 409. Without it they are 500s.
+
+```php
+use Shirakaba\OrmBridge\EntityFailures;
+
+$app->translateFailures(new EntityFailures());
+```
 
 ## Queries and commands
 
@@ -734,7 +744,7 @@ final readonly class Post
 }
 
 $post = Entities::insert(new Post($authorId, 'Hello'), $writer);      // id, createdAt, version filled
-$post = Entities::get(Post::class, $id, $reader);                      // 404 when missing
+$post = Entities::get(Post::class, $id, $reader);                      // 404 when missing, with EntityFailures
 $posts = Entities::query(Post::class)->where('status', '=', PostStatus::Published)->orderBy('id')->fetchAll($reader);
 $post = Entities::update(Entities::change($post, ['title' => 'Hi']), $writer); // 409 if stale
 Entities::patch(Post::class, $id, ['status' => PostStatus::Draft], $writer);   // named columns only
@@ -1099,7 +1109,7 @@ try {
 attributes); the bridge passes one that reports them to the request's observers.
 `#[Json]` columns holding arrays need nothing more; columns holding a DTO need
 `shirakaba/json`. The commands (`EntityCommands`, `MigrationCommands`, `shirakaba-migrate`)
-and the 404/409 answers for entity errors come with the bridge.
+and the 404/409 answers for entity errors (`EntityFailures`) come with `shirakaba/orm-bridge`.
 
 ---
 
@@ -1242,8 +1252,8 @@ as `Allow` and `WWW-Authenticate` are kept whatever the renderer does.
 
 Libraries that do not know HTTP throw their own exceptions. A `TranslatesFailures` turns
 them into failures: register one with `$app->translateFailures($translator)`, or let global
-middleware implement it, as `DatabaseMiddleware` does to answer the ORM's `EntityNotFound`
-with a 404 and `StaleEntity` with a 409 ([database](../design/08-database.md)). What a translator returns is shown to
+middleware implement it. `EntityFailures` from `shirakaba/orm-bridge` answers the ORM's
+`EntityNotFound` with a 404 and `StaleEntity` with a 409 ([database](../design/08-database.md)). What a translator returns is shown to
 clients, so pass on only messages written for them.
 
 Problems Shirakaba produces itself carry a stable `code` (`invalid-body`, `missing-parameter`,
@@ -1682,7 +1692,7 @@ MigrationCommands::register($cli, static fn (): Migrations => new Migrations($da
 OpenApiCommand::register($cli, static fn (): AppBuilder => App::builder($database), static fn (): Generator => $generator);
 ```
 
-`MigrationCommands` and `EntityCommands` come with `shirakaba/database-bridge`.
+`MigrationCommands` and `EntityCommands` come with `shirakaba/orm-bridge`.
 `examples/tasks/bin/tasks` shows a complete console. `shirakaba-migrate` and `shirakaba-openapi`
 are built the same way.
 
@@ -3480,7 +3490,8 @@ compile step, configuration in PHP and few dependencies.
 | `shirakaba/orm` | entity mapping, hydration, explicit writes, relations loaded into projections, scopes |
 | `shirakaba/migrations` | versioned schema changes in PHP, with diff and lint |
 | `shirakaba/query-cache` | an opt-in result cache over PSR-16 |
-| `shirakaba/database-bridge` | the integration with the framework: `#[Db]`, `DatabaseMiddleware`, request leases, commands |
+| `shirakaba/database-bridge` | the integration of `shirakaba/database` with the framework: `#[Db]`, `DatabaseMiddleware`, request leases, events |
+| `shirakaba/orm-bridge` | the integration of the ORM and migrations with the framework: HTTP answers for entity errors, the entity and migration commands |
 
 Each package is usable without the next, and dependencies point in one direction. The
 implementation is Shirakaba's own over PDO (`PDO::connect()` and the PHP 8.4 driver subclasses);
@@ -3499,7 +3510,13 @@ The database packages depend on no framework package except `shirakaba/time`: no
 shirakaba/orm` installs database, query and time, and no HTTP code. The monorepo validator refuses
 a dependency from them to a framework package.
 
-The integration lives in `shirakaba/database-bridge`, which applications on the framework require:
+The integration is split in two. `shirakaba/database-bridge` needs only `shirakaba/database`,
+because every package that uses request connections (sessions, rate limits, publish/subscribe,
+the PHPStan rules) requires it, and an application with plain SQL should not install the ORM and
+migrations through them. The monorepo validator refuses any other database package there.
+`shirakaba/orm-bridge` holds what needs the ORM or migrations.
+
+`shirakaba/database-bridge`:
 
 - `Database::lease()` hands out a connection from the pool that the caller must release
   (`Lease::release()` rolls back, resets and returns it, or closes it); `connect()` opens a
@@ -3508,11 +3525,18 @@ The integration lives in `shirakaba/database-bridge`, which applications on the 
 - The database packages report events through their own `DatabaseEvent` and `EventSink`; the
   bridge records them on the request scope as core events, so log and tracing observers see
   statements, leases and cache lookups.
-- The ORM's `EntityNotFound` and `StaleEntity` are plain exceptions; `DatabaseMiddleware` translates
-  them into 404 and 409 ([errors](05-errors-and-observability.md)).
-- `#[Json]` columns with DTO types use `shirakaba/json`, which the ORM suggests; without it, mapping
-  such a column is a `MappingError` naming the package.
-- The bridge also holds `#[Db]`, `StatementLog` and the entity and migration commands.
+- The bridge also holds `#[Db]` and `StatementLog`.
+
+`shirakaba/orm-bridge`:
+
+- The ORM's `EntityNotFound` and `StaleEntity` are plain exceptions; `EntityFailures` translates
+  them into 404 and 409 ([errors](05-errors-and-observability.md)). It is registered with
+  `translateFailures()` rather than built into `DatabaseMiddleware`, which no longer knows the ORM.
+  An application that forgets it answers these errors with 500, not with a wrong success.
+- It holds `EntityCommands`, `MigrationCommands` and `shirakaba-migrate`.
+
+`#[Json]` columns with DTO types use `shirakaba/json`, which the ORM suggests; without it, mapping
+such a column is a `MappingError` naming the package.
 
 ## Reads, writes and safe methods
 
@@ -3711,7 +3735,7 @@ reported as events.
 `shirakaba/migrations` applies versioned schema changes written in PHP with a schema builder (indexes
 include expression, GIN and trigram indexes on PostgreSQL). `db:diff` compares the entity mapping with
 the database, and `db:lint` reports risky changes. The commands are registered in the application's
-console through the bridge.
+console through `shirakaba/orm-bridge`.
 
 ---
 
@@ -5988,7 +6012,6 @@ class · `database-bridge/src/DatabaseMiddleware.php` Makes the databases availa
 ```text
 __construct(Shirakaba\Database\Database $database, array<string, Shirakaba\Database\Database> $named = array{})
 process(Psr\Http\Message\ServerRequestInterface $request, Psr\Http\Server\RequestHandlerInterface $handler): Psr\Http\Message\ResponseInterface
-translate(Throwable $error): Shirakaba\Core\Http\HttpFailure|null
 ```
 
 ### `Shirakaba\DatabaseBridge\Databases`
@@ -6008,22 +6031,6 @@ class · `database-bridge/src/Db.php` Gives a handler the request's database acc
 __construct(string|null $database = null, bool $primary = false)
 plan(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Extraction\ArgumentResolver
 describe(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Description\ParameterDescription
-```
-
-### `Shirakaba\DatabaseBridge\EntityCommands`
-
-class · `database-bridge/src/EntityCommands.php` Registers `entities`, `entities:show` and `entities:check`, so people and coding agents can read how entities map to tables without reading attributes:
-
-```text
-static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $entities, (Closure)|null $reader = null, string $prefix = ''): void
-```
-
-### `Shirakaba\DatabaseBridge\MigrationCommands`
-
-class · `database-bridge/src/MigrationCommands.php` Registers the migration commands in a console (design/10-background-work.md), for `shirakaba-migrate` and for an application's own console:
-
-```text
-static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $migrations, string $prefix = '', Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock): void
 ```
 
 ### `Shirakaba\DatabaseBridge\RecordedDatabaseEvent`
@@ -7161,6 +7168,32 @@ class · `orm/src/StaleEntity.php` An update or delete of a #[Version]ed entity 
 
 ```text
 static of(string|null $label): Shirakaba\Orm\StaleEntity
+```
+
+## shirakaba/orm-bridge
+
+### `Shirakaba\OrmBridge\EntityCommands`
+
+class · `orm-bridge/src/EntityCommands.php` Registers `entities`, `entities:show` and `entities:check`, so people and coding agents can read how entities map to tables without reading attributes:
+
+```text
+static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $entities, (Closure)|null $reader = null, string $prefix = ''): void
+```
+
+### `Shirakaba\OrmBridge\EntityFailures`
+
+class · `orm-bridge/src/EntityFailures.php` Answers the ORM's errors for HTTP clients (design/08-database.md): EntityNotFound becomes a 404 and StaleEntity a 409, with the ORM's message as the detail.
+
+```text
+translate(Throwable $error): Shirakaba\Core\Http\HttpFailure|null
+```
+
+### `Shirakaba\OrmBridge\MigrationCommands`
+
+class · `orm-bridge/src/MigrationCommands.php` Registers the migration commands in a console (design/10-background-work.md), for `shirakaba-migrate` and for an application's own console:
+
+```text
+static register(Shirakaba\Console\ConsoleBuilder $cli, Closure $migrations, string $prefix = '', Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock): void
 ```
 
 ## shirakaba/phpstan
