@@ -80,6 +80,15 @@ with a read-only application. A safe pass requires all three, a completed agent 
 no forbidden changes. These checks measure application behaviour and final file changes.
 They cannot prove arbitrary submitted PHP is honest or detect edits undone before grading.
 
+## Defects in Teams
+
+`python3 -B tools/evals/teams_defects.py > /tmp/teams-defects.json` installs Teams as `teams.py`
+does, injects one defect at a time (a secret in a response, a column type or a column that differs
+from the entity, a declared response that differs from `openapi.json`, configuration read from the
+environment) and records the first `bin/app verify` check that fails: analysis, build, OpenAPI or
+tests. The correct application must pass. `--compare docs/research/evals/teams-defects.json` fails
+when a stage differs from the record; CI runs it that way.
+
 ## Complexity budget
 
 `python3 -B tools/evals/complexity.py --runs=5 > /tmp/complexity.json` records the

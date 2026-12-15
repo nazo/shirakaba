@@ -204,6 +204,7 @@ jobs:
       # applications must pass and every earliest stage must match the record; a change that
       # moves one updates docs/research/evals/baseline-defects.json in the same commit.
       - run: python3 -B tools/evals/comparison/run.py --compare docs/research/evals/baseline-defects.json > offline.json
+      - run: python3 -B tools/evals/teams_defects.py --compare docs/research/evals/teams-defects.json > teams-defects.json
       # Timings depend on the runner; this keeps the recorder working.
       - run: python3 -B tools/evals/complexity.py --runs=1 > complexity.json
       - if: always()
@@ -212,6 +213,7 @@ jobs:
           name: offline-measurements
           path: |
             offline.json
+            teams-defects.json
             complexity.json
           if-no-files-found: ignore
 
