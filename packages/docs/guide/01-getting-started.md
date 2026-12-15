@@ -1,6 +1,6 @@
 # Getting started
 
-Shirakaba needs PHP 8.5. The packages are not on Packagist yet, so add the Shirakaba
+Shirakaba needs PHP 8.5. The packages are not on Packagist, so add the Shirakaba
 repository to the application's `composer.json` first ([principles](../design/01-principles.md)):
 
 ```json

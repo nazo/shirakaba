@@ -1,7 +1,7 @@
 # Teams
 
-Teams uses PHP 8.5 and PDO SQLite. Once the template is published, install it with
-development dependencies from the project repository.
+Teams uses PHP 8.5 and PDO SQLite. Install it with development dependencies from the Shirakaba
+repository, as `dev-main` until a tagged version includes it.
 
 ```sh
 composer create-project --repository=https://nazo.github.io/shirakaba/ --add-repository --stability=dev shirakaba/teams teams dev-main
@@ -10,10 +10,9 @@ php bin/app setup
 php bin/app verify
 ```
 
-Before publication, run `python3 -B tools/evals/teams.py` in the framework checkout
-with its development dependencies installed. It creates a temporary project from
-local archives, runs setup twice and checks the local build and the CI comparison
-against temporary Git commits.
+From a framework checkout with its development dependencies installed,
+`python3 -B tools/evals/teams.py` creates a temporary project from local archives instead, runs
+setup twice and checks the local build and the CI comparison against temporary Git commits.
 
 For local HTTP requests set NORTH_TOKEN, SOUTH_TOKEN and NORTH_ADMIN_TOKEN to distinct
 nonempty secrets (`public/index.php` reads them with `Env` into `Secret`s and stops when one is
@@ -29,6 +28,10 @@ administrator (NORTH_ADMIN_TOKEN) cancels one, with POST /orders/{id}/cancel: th
 `#[Authorize(CancelOrder::class)] Permit $permit` and passes it to `Orders::cancel()`, which cannot
 be called without that permit. Another organisation's order answers 404, and a member's request
 403. `src/Setup.php` creates the tables with SQL, so `phpstan.neon` lists it in `unscopedPaths`.
+`phpstan.neon` also names `organisation` in `tenantColumns`, so SQL on projects, which no scoped
+entity maps, and on tasks, which belong to an organisation through their project, must filter on
+it or check the project first, as `requireProject()` does. `CancelOrder` and `PayOrder` list
+`status` in `#[Guards]`, so only code that went through one of them changes an order's status.
 
 Members pay an open order with POST /orders/{id}/pay, a JSON body such as `{"amount":1200}` and
 an `Idempotency-Key` header. `Payments::pay()` takes the request's `Transaction`: the payment, the

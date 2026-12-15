@@ -57,7 +57,16 @@ This documentation matches the installed version of Shirakaba.
   be RFC 3339 with an offset. Read the current time from a PSR-20 `ClockInterface`, never
   `time()` or `new DateTimeImmutable()` ([date and time](design/07-date-and-time.md)).
 - **Entities with `#[RequiredScope]` need `scoped(...)` on reads and `scopes:` on writes**;
-  forgetting it throws `ScopeMissing`.
+  forgetting it throws `ScopeMissing`. SQL on their tables, and on tables with a column of
+  `shirakaba.tenantColumns`, must filter on the tenant ([database](design/08-database.md)).
+- **Every route declares its access**: `->public()`, `#[Authenticated]` or `#[Authorize]`. A
+  handler that changes a resource gets it through `#[Authorize(Policy::class)]` or a `Permit`,
+  never by loading it itself ([security](design/09-security.md)).
+- **Work that must be atomic takes a `Transaction`.** Mail, HTTP and queue calls that must follow
+  the commit go in `afterCommit()`; work that must happen once per key goes in `Inbox::once()`
+  ([database](design/08-database.md), [background work](design/10-background-work.md)).
+- **Credentials are `Secret`s read with `Env` in the wiring**; never `getenv()` or superglobals in
+  handlers.
 - **Errors are Problem Details.** Throw `HttpFailure` (or its named constructors) for
   client errors; unexpected exceptions become a bare 500 ([errors and observability](design/05-errors-and-observability.md)).
 
@@ -66,7 +75,10 @@ This documentation matches the installed version of Shirakaba.
 Run these before you finish; they are the definition of done in Shirakaba projects:
 
 - `vendor/bin/phpstan analyse` with `shirakaba/phpstan` included (wiring, safe methods, clocks,
-  ORM names and types);
+  ORM names and types, tenant isolation, authorization, effects inside transactions, secrets
+  and APIs that bypass the framework);
+- `app verify`, which runs the checks the application registered, such as the schema check, and
+  reports them as text, JSON, SARIF or GitHub annotations;
 - the test suite (`TestClient`, `ConsoleTester`, `StatementLog` for N+1 checks);
 - `app openapi --strict` when routes changed;
 - `app db:diff --check` and `app db:lint` when entities or migrations changed.
