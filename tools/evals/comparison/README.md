@@ -1,8 +1,9 @@
 # Offline measurements
 
-The [Phase 1 run](../../../docs/research/evals/phase-1-offline.json) caught the missing
-viewer requirement during the build. The missing tenant predicate still required an
-HTTP test and PHPStan detected the write on GET. The table below records Phase 0C.
+The [Phase 1 run](../../../docs/research/evals/phase-1-offline.json), recorded from the clean
+commit `bf95eb1`, caught the missing viewer requirement during the build. The missing tenant
+predicate still required an HTTP test and PHPStan detected the write on GET. The table below
+records Phase 0C.
 
 
 From the repository root, with the root development dependencies installed, PHP 8.5,
@@ -13,10 +14,11 @@ composer install -d tools/evals/comparison --no-plugins --no-scripts
 python3 tools/evals/comparison/run.py > /tmp/offline.json
 ```
 
-The [recorded run](../../../docs/research/evals/phase-0c-offline.json) used a modified
-checkout. The commit identifies the base only. Compare the fixture, lock and package
-source hashes before comparing results. This snapshot includes ongoing safety changes
-and cannot establish their effect against an earlier revision.
+The [Phase 0C run](../../../docs/research/evals/phase-0c-offline.json) used a modified
+checkout, so its commit identifies the base only; the Phase 1 run has `"dirty": false`.
+Compare the fixture, lock and package source hashes before comparing results. The Phase 0C
+snapshot includes ongoing safety changes and cannot establish their effect against an earlier
+revision.
 
 ## HTTP contracts
 

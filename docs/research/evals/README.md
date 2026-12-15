@@ -11,10 +11,12 @@ steps; this page describes how the project got there.
 | [phase-0b-reference.json](phase-0b-reference.json) | Reference solutions and negative controls run by the [evaluation runner](../../../tools/evals/README.md) |
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
-| [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access |
+| [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
 
-All of these were recorded on a modified tree based on commit `7362203`, so they identify a base
-and not the exact code that produced them. No model has been run yet.
+The Phase 1 offline comparison was recorded from a clean commit, so it identifies the exact code
+that produced it. The Phase 0B, 0C and 0D records were taken on a modified tree based on commit
+`7362203`; they identify a base only, and the intermediate states they measured were never
+committed, so they cannot be rerun. No model has been run yet.
 
 ## Completed phases
 

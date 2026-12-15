@@ -1,7 +1,7 @@
 {
-  "packageSourcesSha256": "a62f5eac60a255b56828db32f993dcf19c99733ba8038c46e0956ebe614e390c",
-  "commit": "7362203f34fff344372eda93b02bcd3419ea9f43",
-  "dirty": true,
+  "packageSourcesSha256": "e703e792402ac26956ae50e5c4a5ace83f72f1d1eaa358d522dad98af11adc40",
+  "commit": "bf95eb144597b3389b405e14c0efc8061dbbc492",
+  "dirty": false,
   "php": "8.5.12",
   "versions": {
     "laravel/framework": "v13.46.0",

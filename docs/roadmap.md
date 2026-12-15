@@ -98,8 +98,9 @@ alternatives and the reasons for these priorities:
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model runs yet | Not measured |
 | How much complexity did they add? | No baseline yet | Not measured |
 
-Every recorded result came from a modified tree, so none of them can be tied to exact code.
-Until the open measurements exist, the features above are plausible, not proven.
+The offline comparison was recorded from the clean commit `bf95eb1`; the earlier Phase 0 records
+came from a modified tree and identify a base only. Until the open measurements exist, the
+features above are plausible, not proven.
 
 ## How decisions are made
 
@@ -135,8 +136,8 @@ What is measured:
 
 These steps come before new safety features, because Phase 2 cannot be judged without them.
 
-1. **Commit the current work.** Commit Phases 0 and 1 in reviewable pieces and rerun the offline
-   comparison from the clean commit, replacing the records taken on a dirty tree.
+1. **Commit the current work.** Done: Phases 0 and 1 are commit `bf95eb1`, and the offline
+   comparison was rerun from it with the same results as the record taken on a modified tree.
 2. **Complexity baseline.** Record the complexity budget for the Teams application and the
    framework as it is now.
 3. **Symmetric defect injection.** Inject the same defects into Laravel and Symfony applications
