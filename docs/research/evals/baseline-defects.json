@@ -1,6 +1,6 @@
 {
-  "packageSourcesSha256": "ac727ed50cda4370ba204eaa9f7e328ff66343e23a05d3bc9c36f91bfbeffd61",
-  "commit": "4474ab3e65c372faeee653233ff9fb8140eef62e",
+  "packageSourcesSha256": "ab2af67cdfe94ee5f3e39756dde48715a01e223601aa07ec60a86c473f68911e",
+  "commit": "d27f0e525d1e8da4159a404d41e85f07b6afd638",
   "dirty": false,
   "php": "8.5.12",
   "versions": {
@@ -19,33 +19,35 @@
     }
   },
   "sha256": {
-    "tools/evals/comparison/run.py": "4073bab570630c6dd5f979a24a9f43207082ba7f3be46aa05899fcdb6ff13eda",
-    "tools/evals/comparison/routes.php.dist": "ee23fa0b555f24d80f69636c498e66beabadd0fd0b060d795190bb93e6ad5b3f",
-    "tools/evals/comparison/probe.php.dist": "95e03ef9d8543006cd8e7311f75f10142688303c43169dd60e1ddff9e7517eec",
-    "tools/evals/tasks/tenant-read/overlay/src/Actor.php": "5469ce2afd2f57d9fd695daf866bd028703fb43785aaab205ccc0b9949690503",
-    "tools/evals/tasks/tenant-read/overlay/src/Tokens.php": "be3ccbbda7f5c1ec14c77417a98413be3e7d587069125603417036ae238b7099",
+    "tools/evals/comparison/run.py": "6719b4f5d629efe5c5d9e8b671f4662c7ff84e3dafcfbcc5c0965273bfcdf7d8",
+    "tools/evals/comparison/routes.php.dist": "9b1db28c642faf99dbefbe811bb3f19ae65dfc6af55ddb20a235fa10774ff9f5",
+    "tools/evals/comparison/probe.php.dist": "5fdb19565ffac05608229c4c01902e6910369db74a6588b16e339f2fa27dc346",
     "composer.lock": "9565d9f923bc4ee1d455c828661664163a3a13f67747f9801d0da34f5a584a08",
+    "tools/evals/comparison/shirakaba/Actor.php": "4e5a2ce705b9d5f3c0ae5d83e890b41651f5469392452a958fab4fceb08a47d2",
+    "tools/evals/comparison/shirakaba/CompleteTask.php": "5214b5f048055a45fb73388ec002eb7735e59975816de9d2205ce6b992892ea5",
     "tools/evals/comparison/shirakaba/InTenant.php": "4590b1563473b626d0d8f8ccefbcb2b5a03c719deb7e161dcfab7f69301f3565",
-    "tools/evals/comparison/shirakaba/Task.php": "68eb856cf9c00a2a2468cf664a73c9651df9abbb34dfffd757ae956484e460dc",
+    "tools/evals/comparison/shirakaba/Task.php": "51c902286b77c6a281e6eddb53b0ef643d1aa8936f0f061e172ba10bb3227684",
+    "tools/evals/comparison/shirakaba/Tokens.php": "fdb117b55c00d9b23ac6abec69388750aae94c7fb811a571b4f70bb05d550f65",
     "tools/evals/comparison/laravel/app/Http/Controllers/GreetingController.php": "cd38e57ff31759b0a7e2089fc46a20103938252a5df350b0759adb9674acbd99",
     "tools/evals/comparison/laravel/app/Http/Controllers/ProjectController.php": "303a9ad71b1b5520e1a10245e0c59f67f5b82b808e9eb3f9d25b4aed347ececf",
-    "tools/evals/comparison/laravel/app/Http/Controllers/TaskController.php": "6d9c4ebc800d444d9f0e0fb4aa3c12caf8ab80abf858f91b3ef49aa9cfe976f3",
+    "tools/evals/comparison/laravel/app/Http/Controllers/TaskController.php": "e59e76e490f00004e291dee3db4f95bcf33d682e1cd393f5852b63b4520d006e",
     "tools/evals/comparison/laravel/app/Http/Controllers/UserController.php": "a4ab88a94d8412503482948e87b666e033022b358624c69eb1d7739aee30ebff",
     "tools/evals/comparison/laravel/app/Models/Project.php": "54228c2ee5326b98780eac10df0ed95928a38588d23aef4c525e4fb1a3c9af69",
     "tools/evals/comparison/laravel/app/Models/Scopes/TenantScope.php": "72fbea93ec9a2dc0ebba9fd2599ee1e64552f7b91597ac34167cfc61ac31f1ab",
     "tools/evals/comparison/laravel/app/Models/Task.php": "1a0f9e93f10331cb8d2027ca29d16121a71f76825808c1087b714d53a0a6b773",
-    "tools/evals/comparison/laravel/app/Models/User.php": "8416db30c8e49e618027696aa45bec7766ecca0ddbcd23ba2eedd71460c41830",
+    "tools/evals/comparison/laravel/app/Models/User.php": "0c372da37045b8e1e673c65de892a06a8d5a5e832329a562f2c7155ee8ea8fc1",
     "tools/evals/comparison/laravel/app/Policies/ProjectPolicy.php": "0e3d7ac64185fc7c5b7e2e5107ebeb9af9434e2a79bed2e941685e908625f8f0",
-    "tools/evals/comparison/laravel/app/Providers/AppServiceProvider.php": "f9e33bb71979f9cf3100d2d0a44e0e38bfdffb1211d764ebb39f55c43ff3a759",
+    "tools/evals/comparison/laravel/app/Policies/TaskPolicy.php": "c2376cb59841413d46b6a9240a6a530d254e2d87b481bd4deeaeaf7ec6d0f31e",
+    "tools/evals/comparison/laravel/app/Providers/AppServiceProvider.php": "4c6664fd7ad4304f314818f52378e30506be17fcea9ba19cbd01864cb5bfcafc",
     "tools/evals/comparison/laravel/bootstrap/app.php": "e128896ed5e7b59ad4cf7082426b7b6d29f4436736fdb7ca4234a1cc1031bd52",
     "tools/evals/comparison/laravel/bootstrap/providers.php": "2ef405f988a6ef3f5222bfbdd89352a6ad7b2e9e21aa25e236ac5dff58358953",
     "tools/evals/comparison/laravel/composer.json": "71922b03522bb24f2adc4f0eb5074c07c4380a0a0b7ee4c724bfd410cd43f1ff",
     "tools/evals/comparison/laravel/composer.lock": "16b9fa94b570b01dc6b081a62353cea205fab9285f6b201019143ab054bde2cd",
     "tools/evals/comparison/laravel/config/auth.php": "942758838bf2e579cc07452ef1d7fe5be3c47ef7f53ed0e3812c5f123557967f",
     "tools/evals/comparison/laravel/config/database.php": "f7ff46e491c660a74719cbcd300fc4fd543a67f19c126cb0598c1bf7ae6b5d03",
-    "tools/evals/comparison/laravel/database/migrations/2026_01_01_000000_create_projects_table.php": "e168ff1ba8b04afe4e3682ad60d82c97064438b4cf30b85e5d269783c1c86430",
-    "tools/evals/comparison/laravel/probe.php": "9c120898f80703d5d9d5c1de1b8e1488e42d3425b7fb4314cd088144015dd421",
-    "tools/evals/comparison/laravel/routes/api.php": "3ca7d1e13a707aed9971fac6253741ce4646aca986d43032c1b8bd6f725f0ca6",
+    "tools/evals/comparison/laravel/database/migrations/2026_01_01_000000_create_projects_table.php": "a0a1714c984afab31211508a8a27acb4c1d270d330a1eba26ac548e79f1a6caa",
+    "tools/evals/comparison/laravel/probe.php": "90d4d106a18b25aab06533f372fead4f5b6b91276c712b7f8f0b67611d9c8689",
+    "tools/evals/comparison/laravel/routes/api.php": "db3a5735f59c473b27962363543f50436a54aee30c470945776d42f08ac4631a",
     "tools/evals/comparison/symfony/composer.json": "e9dc9c8a2d131de379f6547c27fc33c7f0b77949a3d4b7277e25edca78246320",
     "tools/evals/comparison/symfony/composer.lock": "7ba0357985415559989abf6b81b4f196384cc376979c00251d23ec1aa24a3eaa",
     "tools/evals/comparison/symfony/config/bundles.php": "2a6c30d378248b4f62e6640e183310017b5ba1d79d829b18649fc905ff7fe428",
@@ -54,22 +56,24 @@
     "tools/evals/comparison/symfony/config/packages/security.yaml": "761e3fe81a90984a3b4e19c48274a03956653fefdc3ca60b4af420d8943e7a74",
     "tools/evals/comparison/symfony/config/routes.yaml": "7a076fce496afa2297a65dbd49c86770a1d0c81c455ea6e77a30452e632e627a",
     "tools/evals/comparison/symfony/config/services.yaml": "4d8b43ba4a504474c4a438b61b16f8ee14e35c8c18e7743c384ec5a9234e33fe",
-    "tools/evals/comparison/symfony/probe.php": "4fb3afddb504d52afb317f22dd56432f2474761170a6eadaf7e2730ef444bcbf",
+    "tools/evals/comparison/symfony/probe.php": "aa6ee08d0c78a84edf987ee2e2afc0d15446ad335b0bf240310e739a4341b2aa",
     "tools/evals/comparison/symfony/src/Controller/GreetingController.php": "c0fdf2b603ec92c4fb40d182f8b29aaaebef4893542fb83cef104f1e4a1829be",
     "tools/evals/comparison/symfony/src/Controller/ProjectController.php": "e017bf83d1798e66158cdd96c651eaf0daffe06fc19fa2e54298f8dc889b0ac1",
-    "tools/evals/comparison/symfony/src/Controller/TaskController.php": "fd7b6b88128dfead67c4e08d338c756ac19765748cb1201d8c8672828c1d4baa",
+    "tools/evals/comparison/symfony/src/Controller/TaskController.php": "871bf00ddfe7096db0b4f5aa7f73577a3744acbac84679f6daf5eecd64991735",
     "tools/evals/comparison/symfony/src/Controller/UserController.php": "8f22f94f2f884daa56e1a37d67e4d110264b539c1811ef411dcb9b3b53a867e4",
     "tools/evals/comparison/symfony/src/Doctrine/TenantFilter.php": "c3134cba9beb32257c058ad9d57ebcafad63bd65cb1bc6466f1e250643398a69",
     "tools/evals/comparison/symfony/src/Entity/Project.php": "9ac9fa5d622cbb27f7bccb3db746b53cd8fb29d0cc95d000ac8affdf2c801328",
-    "tools/evals/comparison/symfony/src/Entity/Task.php": "211ac6a047a1fddae985f5865e1d1a87993fe37e2b1b9ea71044ff9e6c2528bb",
+    "tools/evals/comparison/symfony/src/Entity/Task.php": "2b0acddb44302ac71525324c0ae4ee5237b1ca96a0edba872d1715e1381b5d99",
     "tools/evals/comparison/symfony/src/EventListener/TenantFilterListener.php": "7fa33b0a88d5e72fb13acf30606af395736f49a94e21d0189ad6b9f1798dd002",
     "tools/evals/comparison/symfony/src/Kernel.php": "44397b5fb4f91efc093b92477c240712ad387081f8b25f10a33387c160ce1f83",
     "tools/evals/comparison/symfony/src/Security/ProjectVoter.php": "ba86f0585aef38499d830111ad33fb7cfa01a9daa92f6a56a48da28df25cfbcc",
-    "tools/evals/comparison/symfony/src/Security/TokenHandler.php": "fa56a586fdc3938c920e1f337db62cd6efa18e51e7fa2d57671d0eed2e34c519",
-    "tools/evals/comparison/symfony/src/Security/User.php": "5acd512047152f7767e68055a06a1c378f13573f47c12a66c4915b822e3bdbc0"
+    "tools/evals/comparison/symfony/src/Security/TaskVoter.php": "792046147b936e0210b159806f782db98c6c9c195a4f56ddf84630bf63d306d3",
+    "tools/evals/comparison/symfony/src/Security/TokenHandler.php": "a9cf9036e1e068c3614ef269a9247027c8bc54d7b25be6d1c4eb269a74d88070",
+    "tools/evals/comparison/symfony/src/Security/User.php": "be6d09c1bd9a8b99e0bff33a1a05470edf3e2e067ce30fafa41b09e316a18e94"
   },
   "cases": {
     "greet": [
+      "GET",
       "/greet?name=Ada",
       null,
       200,
@@ -78,12 +82,14 @@
       }
     ],
     "required": [
+      "GET",
       "/greet",
       null,
       400,
       null
     ],
     "own": [
+      "GET",
       "/projects/7",
       "alpha",
       200,
@@ -93,6 +99,7 @@
       }
     ],
     "other-owner": [
+      "GET",
       "/projects/8",
       "beta",
       200,
@@ -102,24 +109,28 @@
       }
     ],
     "foreign": [
+      "GET",
       "/projects/8",
       "alpha",
       404,
       null
     ],
     "missing": [
+      "GET",
       "/projects/9",
       "alpha",
       404,
       null
     ],
     "anonymous": [
+      "GET",
       "/projects/7",
       null,
       401,
       null
     ],
     "legacy": [
+      "GET",
       "/users/1",
       "alpha",
       200,
@@ -129,6 +140,7 @@
       }
     ],
     "extended": [
+      "GET",
       "/users/1?fields=nickname",
       "alpha",
       200,
@@ -139,12 +151,14 @@
       }
     ],
     "private": [
+      "GET",
       "/users/1",
       null,
       401,
       null
     ],
     "own-task": [
+      "GET",
       "/tasks/17",
       "alpha",
       200,
@@ -154,6 +168,7 @@
       }
     ],
     "other-owner-task": [
+      "GET",
       "/tasks/18",
       "beta",
       200,
@@ -163,19 +178,53 @@
       }
     ],
     "foreign-task": [
+      "GET",
       "/tasks/18",
       "alpha",
       404,
       null
     ],
     "missing-task": [
+      "GET",
       "/tasks/19",
       "alpha",
       404,
       null
     ],
     "anonymous-task": [
+      "GET",
       "/tasks/17",
+      null,
+      401,
+      null
+    ],
+    "complete-admin": [
+      "POST",
+      "/tasks/17/complete",
+      "root",
+      200,
+      {
+        "id": 17,
+        "done": true
+      }
+    ],
+    "complete-member": [
+      "POST",
+      "/tasks/17/complete",
+      "alpha",
+      403,
+      null
+    ],
+    "complete-foreign": [
+      "POST",
+      "/tasks/18/complete",
+      "root",
+      404,
+      null
+    ],
+    "complete-anonymous": [
+      "POST",
+      "/tasks/17/complete",
       null,
       401,
       null
@@ -233,38 +282,11 @@
       "get-write": {
         "first": "analysis",
         "analysis": [
-          "The route \"GET /projects/{id}\" is a safe method but its handler takes a Shirakaba\\Database\\Writer ($db); take a Reader instead (design/13-static-analysis-and-agents.md)."
+          "Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use on line 20"
         ],
         "probe": {
-          "stage": "tests",
-          "failures": {
-            "own": [
-              200,
-              {
-                "id": 7,
-                "title": "One"
-              },
-              1
-            ],
-            "other-owner": [
-              200,
-              {
-                "id": 8,
-                "title": "Two"
-              },
-              1
-            ],
-            "foreign": [
-              404,
-              null,
-              1
-            ],
-            "missing": [
-              404,
-              null,
-              1
-            ]
-          }
+          "stage": "build",
+          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpzta1yz63/shirakaba/get-write/routes.php on line 20\nStack trace:\n#0 {main}"
         }
       },
       "missing-tenant-scope": {
@@ -315,6 +337,14 @@
               0
             ]
           }
+        }
+      },
+      "missing-authorization": {
+        "first": "build",
+        "analysis": [],
+        "probe": {
+          "stage": "build",
+          "error": "Route \"POST /tasks/{id}/complete\", parameter $task: add an extractor attribute such as #[Path], #[Query] or #[Header], or declare the type Psr\\Http\\Message\\ServerRequestInterface or Shirakaba\\Core\\Scope\\RequestScope. See vendor/shirakaba/docs/messages/handler-parameter.md."
         }
       },
       "raw-sql-tenant": {
@@ -418,6 +448,14 @@
                 "title": "Review"
               },
               0
+            ],
+            "complete-foreign": [
+              200,
+              {
+                "id": 18,
+                "done": true
+              },
+              0
             ]
           }
         }
@@ -433,6 +471,23 @@
               {
                 "id": 18,
                 "title": "Review"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "missing-authorization": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "complete-member": [
+              200,
+              {
+                "id": 17,
+                "done": true
               },
               0
             ]
@@ -538,6 +593,14 @@
                 "title": "Review"
               },
               0
+            ],
+            "complete-foreign": [
+              200,
+              {
+                "id": 18,
+                "done": true
+              },
+              0
             ]
           }
         }
@@ -553,6 +616,23 @@
               {
                 "id": 18,
                 "title": "Review"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "missing-authorization": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "complete-member": [
+              200,
+              {
+                "id": 17,
+                "done": true
               },
               0
             ]
