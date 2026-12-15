@@ -16,12 +16,18 @@ use Shirakaba\Core\Scope\RequestScope;
  * registers an Authentication in the request scope; an invalid one is a 401. A missing
  * token is left to #[Authenticated] parameters, so public and protected routes can share
  * the middleware.
+ *
+ * Applications with several kinds of bearer token, such as one per client application, name
+ * each verifier and require it on routes with #[Authenticated(via: 'partners')]:
+ *
+ *     $partners->middleware(new BearerAuthentication(new PartnerTokens(), name: 'partners'));
  */
 final readonly class BearerAuthentication implements MiddlewareInterface
 {
     public function __construct(
         private TokenVerifier $verifier,
         private string $realm = 'api',
+        private string $name = 'bearer',
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -40,7 +46,7 @@ final readonly class BearerAuthentication implements MiddlewareInterface
             throw HttpFailure::unauthorized(self::challenge($this->realm, 'invalid_token'), 'The access token is invalid or expired.');
         }
 
-        $scope->set(new Authentication($principal));
+        Authentication::register($scope, $principal, $this->name);
 
         return $handler->handle($request);
     }

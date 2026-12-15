@@ -315,6 +315,12 @@ final class GeneratorTest extends TestCase
             '/feed',
             static fn (#[\Shirakaba\Auth\Authenticated] ?\stdClass $user): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('feed'),
         )->public();
+        $app->get(
+            '/partner',
+            static fn (
+                #[\Shirakaba\Auth\Authenticated(via: 'partners')] \stdClass $partner,
+            ): \Shirakaba\Core\Http\Text => new \Shirakaba\Core\Http\Text('partner'),
+        );
         $document = json_decode(
             new Generator(new \Shirakaba\OpenApi\Info('A', '1'))
                 ->generate($app->describe())
@@ -329,6 +335,8 @@ final class GeneratorTest extends TestCase
         self::assertSame(['$ref' => '#/components/responses/Problem'], self::at($document, 'paths', '/me', 'get', 'responses', '401'));
         self::assertSame(['type' => 'http', 'scheme' => 'bearer'], self::at($document, 'components', 'securitySchemes', 'bearerAuth'));
         self::assertArrayNotHasKey('parameters', (array) self::at($document, 'paths', '/me', 'get'));
+        self::assertArrayNotHasKey('x-shirakaba-authentication', (array) self::at($document, 'paths', '/me', 'get'));
+        self::assertSame('partners', self::at($document, 'paths', '/partner', 'get', 'x-shirakaba-authentication'));
     }
 
     public function testDeclaredResponsesReplaceGuessedOnes(): void

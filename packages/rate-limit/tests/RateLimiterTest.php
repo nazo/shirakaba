@@ -47,7 +47,7 @@ final class RateLimiterTest extends TestCase
                     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
                     {
                         if ($request->getHeaderLine('X-User') !== '') {
-                            RequestScope::from($request)->set(new Authentication((object) ['id' => $request->getHeaderLine('X-User')]));
+                            Authentication::register(RequestScope::from($request), (object) ['id' => $request->getHeaderLine('X-User')], 'test');
                         }
 
                         return $handler->handle($request);

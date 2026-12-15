@@ -85,6 +85,41 @@ final class SessionTest extends TestCase
         self::assertSame(401, $client->get('/me')->getStatusCode());
     }
 
+    public function testASessionAndAnotherCredentialAreRefused(): void
+    {
+        $app = new AppBuilder();
+        $app->middleware(
+            new SessionMiddleware($this->store, csrf: new CsrfProtection([])),
+            new class implements \Psr\Http\Server\MiddlewareInterface {
+                public function process(
+                    \Psr\Http\Message\ServerRequestInterface $request,
+                    \Psr\Http\Server\RequestHandlerInterface $handler,
+                ): \Psr\Http\Message\ResponseInterface {
+                    if ($request->hasHeader('Authorization')) {
+                        \Shirakaba\Auth\Authentication::register(RequestScope::from($request), new \stdClass(), 'bearer');
+                    }
+
+                    return $handler->handle($request);
+                }
+            },
+            new \Shirakaba\Session\SessionAuthentication(static fn (int|string $id): ?object => $id === 42 ? new \stdClass() : null),
+        );
+        $app->post('/login', static function (RequestScope $scope): NoContent {
+            Session::in($scope)->regenerate();
+            Session::in($scope)->set('user', 42);
+
+            return new NoContent();
+        })->public();
+        $app->get('/me', static fn (#[\Shirakaba\Auth\Authenticated(via: 'session')] \stdClass $user): Text => new Text('ok'));
+        $client = new TestClient($app->build());
+        $id = self::sessionId($client->post('/login', '', ['Sec-Fetch-Site' => 'same-origin']));
+        self::assertNotNull($id);
+
+        self::assertSame(200, $client->get('/me', ['Cookie' => '__Host-session=' . $id])->getStatusCode());
+        self::assertSame(400, $client->get('/me', ['Cookie' => '__Host-session=' . $id, 'Authorization' => 'Bearer x'])->getStatusCode());
+        self::assertSame(401, $client->get('/me', ['Authorization' => 'Bearer x'])->getStatusCode(), 'A bearer principal is not the session.');
+    }
+
     private function client(): TestClient
     {
         $app = new AppBuilder();

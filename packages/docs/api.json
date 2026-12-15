@@ -4,17 +4,18 @@
         "summary": "Requires an authenticated principal of the parameter's type: `#[Authenticated] User $user`.",
         "path": "auth/src/Authenticated.php",
         "signatures": [
-            "__construct(string $realm = 'api')",
+            "__construct(string $realm = 'api', string|null $via = null)",
             "plan(Shirakaba\\Core\\Extraction\\HandlerParameter $parameter): Shirakaba\\Core\\Extraction\\ArgumentResolver",
             "describe(Shirakaba\\Core\\Extraction\\HandlerParameter $parameter): Shirakaba\\Core\\Description\\ParameterDescription"
         ]
     },
     "Shirakaba\\Auth\\Authentication": {
         "kind": "class",
-        "summary": "The principal of the current request, as registered in the RequestScope.",
+        "summary": "The principal of the current request and the authentication mechanism that established it, as registered in the RequestScope (design/09-security.md).",
         "path": "auth/src/Authentication.php",
         "signatures": [
-            "__construct(object $principal)"
+            "__construct(object $principal, string $mechanism)",
+            "static register(Shirakaba\\Core\\Scope\\RequestScope $scope, object $principal, string $mechanism): Shirakaba\\Auth\\Authentication"
         ]
     },
     "Shirakaba\\Auth\\BearerAuthentication": {
@@ -22,7 +23,7 @@
         "summary": "Verifies `Authorization: Bearer` credentials (RFC 6750, design/09-security.md).",
         "path": "auth/src/BearerAuthentication.php",
         "signatures": [
-            "__construct(Shirakaba\\Auth\\TokenVerifier $verifier, string $realm = 'api')",
+            "__construct(Shirakaba\\Auth\\TokenVerifier $verifier, string $realm = 'api', string $name = 'bearer')",
             "process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface",
             "static challenge(string $realm, string|null $error = null): string"
         ]
@@ -3173,7 +3174,7 @@
         "summary": "Resolve a fresh principal after SessionMiddleware.",
         "path": "session/src/SessionAuthentication.php",
         "signatures": [
-            "__construct(Closure $resolve, string $key = 'user')",
+            "__construct(Closure $resolve, string $key = 'user', string $name = 'session')",
             "process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
         ]
     },

@@ -37,6 +37,31 @@ The tests cover signature tampering, algorithm confusion, `none`, expired and pr
 wrong issuers and audiences. Token issuing is out of scope; applications that need JWE, other
 algorithms or JWKS fetching implement `TokenVerifier` with a library of their choice.
 
+## Several authentication mechanisms
+
+An application may authenticate in more than one way: sessions for its pages, bearer tokens for
+its API, a second kind of token for partner applications. Each mechanism is middleware with a name
+(`BearerAuthentication(..., name: 'partners')`, `SessionAuthentication(..., name: 'session')`), and
+`Authentication` records the principal together with that name.
+
+- **One principal per request.** A request is made on behalf of one party. Holding two principals
+  at once, such as a user and the client acting for them, is delegation, which is not modelled.
+- **Conflicts are refused, not resolved by order.** Mechanisms register through
+  `Authentication::register()`, which answers 400 when another mechanism already registered a
+  principal. Before, the bearer middleware replaced a session principal while the session middleware
+  kept a bearer one, so the winner depended on the order of the middleware and nothing said so.
+- **Routes name the mechanism when the type does not.** `#[Authenticated] Partner $partner` already
+  refuses a principal of another class with 403. When two mechanisms produce the same class,
+  `#[Authenticated(via: 'partners')]` accepts only that mechanism and answers 401 to the others,
+  as if no credential had been sent; a nullable parameter treats them as anonymous. The required
+  mechanism is part of the parameter description, so route listings show it and OpenAPI carries it
+  as `x-shirakaba-authentication`.
+- **Separate token kinds live in separate groups.** A bearer middleware answers 401 to a token its
+  verifier does not know, so two of them cannot share a route; put each on the route group of the
+  application it serves.
+
+`realm` stays what it was: the realm of the `WWW-Authenticate` challenge, not a mechanism.
+
 ## Sessions and CSRF
 
 `shirakaba/session` keeps sessions in the request scope and never uses PHP's `session_*` functions,
@@ -44,7 +69,7 @@ so they are safe under worker runtimes.
 
 - After session loading, `SessionAuthentication` resolves a stored ID against current account data
   and registers an `Authentication` for this request. Missing and revoked accounts stay anonymous.
-  An existing authenticated principal takes precedence.
+  A request that is already authenticated another way is refused ([several mechanisms](#several-authentication-mechanisms)).
 - Cookies default to `Secure`, `HttpOnly` and `SameSite=Lax`. `regenerate()` at login and
   `invalidate()` at logout replace the session ID and the CSRF token, which prevents session fixation.
 - `SessionMiddleware` requires a CSRF decision because browsers attach cookies automatically.

@@ -9,17 +9,18 @@ Generated from this release with PHPStan reflection. Paths are relative to `vend
 class · `auth/src/Authenticated.php` Requires an authenticated principal of the parameter's type: `#[Authenticated] User $user`.
 
 ```text
-__construct(string $realm = 'api')
+__construct(string $realm = 'api', string|null $via = null)
 plan(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Extraction\ArgumentResolver
 describe(Shirakaba\Core\Extraction\HandlerParameter $parameter): Shirakaba\Core\Description\ParameterDescription
 ```
 
 ### `Shirakaba\Auth\Authentication`
 
-class · `auth/src/Authentication.php` The principal of the current request, as registered in the RequestScope.
+class · `auth/src/Authentication.php` The principal of the current request and the authentication mechanism that established it, as registered in the RequestScope (design/09-security.md).
 
 ```text
-__construct(object $principal)
+__construct(object $principal, string $mechanism)
+static register(Shirakaba\Core\Scope\RequestScope $scope, object $principal, string $mechanism): Shirakaba\Auth\Authentication
 ```
 
 ### `Shirakaba\Auth\BearerAuthentication`
@@ -27,7 +28,7 @@ __construct(object $principal)
 class · `auth/src/BearerAuthentication.php` Verifies `Authorization: Bearer` credentials (RFC 6750, design/09-security.md).
 
 ```text
-__construct(Shirakaba\Auth\TokenVerifier $verifier, string $realm = 'api')
+__construct(Shirakaba\Auth\TokenVerifier $verifier, string $realm = 'api', string $name = 'bearer')
 process(Psr\Http\Message\ServerRequestInterface $request, Psr\Http\Server\RequestHandlerInterface $handler): Psr\Http\Message\ResponseInterface
 static challenge(string $realm, string|null $error = null): string
 ```
@@ -3198,7 +3199,7 @@ invalidate(): void
 class · `session/src/SessionAuthentication.php` Resolve a fresh principal after SessionMiddleware.
 
 ```text
-__construct(Closure $resolve, string $key = 'user')
+__construct(Closure $resolve, string $key = 'user', string $name = 'session')
 process(Psr\Http\Message\ServerRequestInterface $request, Psr\Http\Server\RequestHandlerInterface $handler): Psr\Http\Message\ResponseInterface
 ```
 

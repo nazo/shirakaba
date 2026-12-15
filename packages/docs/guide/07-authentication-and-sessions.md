@@ -43,7 +43,32 @@ $app->middleware(new DatabaseMiddleware($database), new BearerAuthentication(new
 ```
 
 Middleware that authenticates in its own way can answer 401 with the same header through
-`BearerAuthentication::challenge('api', 'invalid_token')`.
+`BearerAuthentication::challenge('api', 'invalid_token')`, and registers its principal with
+`Authentication::register($scope, $principal, 'its-name')`.
+
+## Several kinds of credential
+
+Name each mechanism, and give each kind of bearer token its own route group, since a bearer
+middleware rejects tokens its verifier does not know:
+
+```php
+$app->middleware(new SessionMiddleware($store, csrf: $csrf), new SessionAuthentication($resolve));   // "session"
+$app->group('/api', static function (RouteGroup $api): void {
+    $api->middleware(new BearerAuthentication(new UserTokens()));                                   // "bearer"
+    // ...
+});
+$app->group('/partners', static function (RouteGroup $partners): void {
+    $partners->middleware(new BearerAuthentication(new PartnerTokens(), name: 'partners'));
+    // ...
+});
+
+public function export(#[Authenticated(via: 'partners')] Client $client): Json   // only partner tokens
+```
+
+A request has one principal. One that carries credentials for two mechanisms, such as a session
+cookie and a bearer token on a route where both apply, is refused with 400. A principal from
+another mechanism than `via` names is a 401; a principal of another class than the parameter's
+is a 403 ([security](../design/09-security.md)).
 
 ## Sessions and CSRF
 

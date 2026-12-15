@@ -128,4 +128,73 @@ final class AuthenticationTest extends TestCase
         self::assertTrue($required->required);
         self::assertFalse($optional->required);
     }
+
+    /**
+     * Stands for another mechanism, such as SessionAuthentication, on the same routes.
+     */
+    private static function cookieLogin(): MiddlewareInterface
+    {
+        return new class implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            {
+                if ($request->getHeaderLine('Cookie') === 'session=u2') {
+                    Authentication::register(RequestScope::from($request), new User('u2'), 'session');
+                }
+
+                return $handler->handle($request);
+            }
+        };
+    }
+
+    private static function mixed(): TestClient
+    {
+        $verifier = new class implements TokenVerifier {
+            public function verify(string $token, RequestScope $scope): ?object
+            {
+                return $token === 'good' ? new User('u1') : null;
+            }
+        };
+        $app = new AppBuilder();
+        $app->middleware(self::cookieLogin(), new BearerAuthentication($verifier, name: 'api'));
+        $app->get('/any', static fn (#[Authenticated] User $user): Text => new Text($user->id));
+        $app->get('/api', static fn (#[Authenticated(via: 'api')] User $user): Text => new Text($user->id));
+        $app->get('/maybe', static fn (#[Authenticated(via: 'api')] ?User $user): Text => new Text($user === null ? 'anonymous' : $user->id))->public();
+
+        return new TestClient($app->build());
+    }
+
+    public function testCredentialsForTwoMechanismsAreRefused(): void
+    {
+        $response = self::mixed()->get('/any', ['Cookie' => 'session=u2', 'Authorization' => 'Bearer good']);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('more than one authentication (session and api)', (string) $response->getBody());
+    }
+
+    public function testViaAcceptsOnlyItsMechanism(): void
+    {
+        $client = self::mixed();
+
+        self::assertSame('u2', (string) $client->get('/any', ['Cookie' => 'session=u2'])->getBody());
+        self::assertSame('u1', (string) $client->get('/api', ['Authorization' => 'Bearer good'])->getBody());
+        $session = $client->get('/api', ['Cookie' => 'session=u2']);
+        self::assertSame(401, $session->getStatusCode());
+        self::assertStringStartsWith('Bearer realm="api"', $session->getHeaderLine('WWW-Authenticate'));
+        self::assertSame('anonymous', (string) $client->get('/maybe', ['Cookie' => 'session=u2'])->getBody());
+    }
+
+    public function testViaIsDescribed(): void
+    {
+        $app = new AppBuilder();
+        $app->get('/api', static fn (#[Authenticated(via: 'api')] User $user): Text => new Text('ok'));
+        $app->get('/any', static fn (#[Authenticated] User $user): Text => new Text('ok'));
+        $names = [];
+        foreach ($app->describe()->routes as $route) {
+            foreach ($route->parameters as $parameter) {
+                $names[$route->template] = $parameter->name;
+            }
+        }
+
+        self::assertSame(['/api' => 'api', '/any' => ''], $names);
+    }
 }

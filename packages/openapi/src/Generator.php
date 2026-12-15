@@ -190,6 +190,9 @@ final readonly class Generator
                     ? [['bearerAuth' => []]]
                     : [['bearerAuth' => []], new stdClass()];
                 $state->bearer = true;
+                if ($parameter->name !== '') {
+                    $operation['x-shirakaba-authentication'] = $parameter->name;
+                }
                 continue;
             }
             if (!in_array($parameter->source, [ParameterDescription::PATH, ParameterDescription::QUERY, ParameterDescription::HEADER, 'cookie'], true)) {
