@@ -108,7 +108,8 @@ run callbacks at an outermost commit 11 times and write without a transaction 96
 that the replay can fail, removing the line that drops a rolled-back savepoint's callbacks made 8 of
 the 50 traces fail on every database.
 
-`quint verify` with both invariants: 5 steps in 3 s, 6 in 7 s and 8 in 370 s, without a violation.
+`quint verify` with both invariants: 5 steps in 3 s, 6 in 7 s and 8 in 370 s, without a violation;
+10 steps had not finished after 30 minutes.
 The model is smaller than the queue's, so the same time covers two more steps.
 
 ## Cost
