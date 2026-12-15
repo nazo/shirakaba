@@ -16,6 +16,7 @@ steps; this page describes how the project got there.
 | [phase-3-quint.md](phase-3-quint.md) | The Quint model of the queue, its replay against three queues, six findings and the decision |
 | [teams-defects.json](teams-defects.json) | Drift, secret and bypass defects injected into Teams, and the `verify` check that reported each |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
+| [phase-2-complexity.json](phase-2-complexity.json) | The same budget after Phases 2 and 3, from the clean commit `01dccfd` |
 
 The Phase 1 offline comparison, the defect baseline and the complexity baseline were recorded
 from clean commits, so they identify the exact code that produced them. The Phase 0B, 0C and 0D records were taken on a modified tree based on commit
@@ -133,6 +134,49 @@ Teams has no resource with all four CRUD operations; `note-entity` (a table, an 
 list endpoint) is the nearest measure of the files a new resource needs. Tokens read per task
 and the time of PHPStan over the framework itself are not measured yet. There is no earlier
 baseline, so this records the state after Phases 0 and 1, not what they added.
+
+## Complexity after Phases 2 and 3
+
+Recorded from `01dccfd` on the same machine, timings again medians of five runs, and compared
+with the [baseline](#complexity-baseline).
+
+| Measure | Baseline (`7722632`) | Now (`01dccfd`) |
+| --- | --- | --- |
+| Framework | 39 packages, 439 files, 30,561 lines | 40 packages, 471 files, 33,482 lines |
+| Of which the PHPStan extension | 1,431 lines, 11 public types | 3,563 lines, 19 public types |
+| Public API | 347 types, 1,145 members | 365 types, 1,191 members |
+| Public API outside the PHPStan extension | 336 types | 346 types |
+| External runtime packages | 13 | 13 |
+| Teams code | 7 files, 158 lines; a test file of 30 | 20 files, 521 lines; a test file of 82 |
+| Shirakaba types named by Teams | 26 | 56 |
+| PHPStan on Teams, cold / warm | 0.60 s / 0.49 s | 0.76 s / 0.54 s |
+| `bin/app verify` on Teams, cold / warm | 0.74 s / 0.61 s | 0.95 s / 0.70 s |
+| Files and lines each eval task changes | | unchanged for all eight baseline tasks |
+
+- Two thirds of the framework's growth (2,132 of 2,921 lines) is the PHPStan extension: the rules
+  for tenant tables, guarded fields, effects in transactions, secrets and bypassed APIs.
+  Applications install it for development only. Its collectors were public until `01dccfd`, which
+  moved them to `Internal` with the extension's other wiring and removed two duplicated helpers,
+  so it adds eight public types (rules, which configuration and messages name) rather than
+  eighteen.
+- Outside it the public API grew by ten types: `Guards`, `Permit`, `Policy` and the
+  authentication mechanisms in `shirakaba/auth`, `Transaction`, `Secret` and `Env`, `Inbox`, and
+  the split of `shirakaba/orm-bridge`.
+- Teams grew with what Phase 2 added to it: orders, payments, roles, two policies, queued mail and
+  an idempotent payment. It now names 56 Shirakaba types; the increase follows those features,
+  and each comes with a test there.
+- Analysis and `verify` on Teams take 0.1 to 0.2 s longer cold, for three times the code and
+  twice the rules; warm runs, the usual case while working, changed little.
+- The eight tasks of the baseline change exactly the same files and lines as before, so the new
+  checks did not make ordinary changes longer to write.
+
+What the increase bought, from the defect records: in the offline comparison, Shirakaba reported
+six of seven defects before its tests at `555e917` and reports all nine now, including a missing
+tenant check in raw SQL and a resource loaded without its policy; in Teams, one of five injected
+defects was reported before the tests at `e5be3c8` and all nine are now. By the
+rule in the [roadmap](../../roadmap.md#how-decisions-are-made) the increase is kept: each rule
+moved a defect earlier with no false alarm on the correct applications. Tokens read per task, the
+remaining measure of the budget, still need model runs.
 
 ## Completed phases
 

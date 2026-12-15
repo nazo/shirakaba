@@ -106,7 +106,7 @@ alternatives and the reasons for these priorities:
 | Where does it catch a mail sent inside a transaction that rolls back? | In analysis | Measured offline |
 | Do Laravel and Symfony catch the same defects, and when? | [Only in HTTP tests](research/evals/README.md#defect-baseline), with Larastan or phpstan-symfony and their build steps | Measured offline |
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model is available to run the tasks | Cannot be measured yet |
-| How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
+| How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them, and [a second record](research/evals/README.md#complexity-after-phases-2-and-3) after Phases 2 and 3: +2,921 lines, two thirds in the PHPStan extension, +18 public types, no change in what the eval tasks touch | Measured; tokens per task need model runs |
 
 The offline comparison was recorded from the clean commit `6eaf160`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until a model runs the tasks, whether the
