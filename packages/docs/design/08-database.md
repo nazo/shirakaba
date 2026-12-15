@@ -170,7 +170,10 @@ request.
 **Settings for row-level security.** `Connection::setSetting()` records a custom session setting
 (`prefix.name`), applied with `set_config(name, value, false)` before the next statement and only when it
 changed. A rollback marks applied values unknown, because PostgreSQL undoes a `set_config` made inside
-it. The setting lasts as long as the lease; the reset before reuse clears it, so nothing reaches the
+it, and so does a commit that fails, which the server turns into a rollback; the first version
+missed that case, and the next statement ran with the setting from before the transaction. A
+Quint model of leases, reuse and settings (`packages/database/specifications/leases.qnt`) found
+it, and `tests/conformance` replays the model on PostgreSQL. The setting lasts as long as the lease; the reset before reuse clears it, so nothing reaches the
 next request. `RequestDatabase::setting()` sets it per request from middleware right after
 authentication on both the primary and its read replica. Only PostgreSQL has row-level security; on MySQL and SQLite `setSetting()` refuses
 instead of pretending to protect. It is a defence in depth behind ORM scopes, not a replacement.

@@ -291,12 +291,14 @@ deliveries, worker crashes and retries to a charge made once through `Inbox::onc
 `tests/conformance/OutboxModelTest.php` replays it on the three databases, which followed it
 without changes. A fourth model (`packages/queue/specifications/schedule.qnt`) describes
 `schedule:run`; writing it showed that one failing task stopped every task after it each minute,
-which is fixed, and the replay against the fixed code passes on the three databases. The trace
-reader stays in
+which is fixed, and the replay against the fixed code passes on the three databases. A fifth
+model (`packages/database/specifications/leases.qnt`) describes leases, reuse and session
+settings; it showed that a failed commit left a row-level security setting believed applied when
+the server had undone it, which is fixed, and its replay passes on PostgreSQL. The trace reader
+stays in
 `tests/conformance/Itf.php` rather than a `shirakaba/quint` package, until something outside the
 repository replays a model. Next, when they are worth it:
 
-- A model of connection leases (F §7–8, §11).
 - An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
   Quint exports; contracts and property-based tests (F §2); trace validation, concurrency and
   fault injection.

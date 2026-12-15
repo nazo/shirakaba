@@ -168,6 +168,31 @@ with 1. All 50 traces then passed on SQLite, MySQL and PostgreSQL.
 is small, and its invariants hold by construction for a sequential model; its value was the
 statement of what a failure may do, which the code did not meet, and the replay that checks it.
 
+## Connection leases
+
+The fifth model, `packages/database/specifications/leases.qnt`, describes a worker process that
+leases connections, keeps one idle connection for reuse, and applies each lease's session
+setting, the tenant a row-level security policy reads, before its statements. One step leases,
+chooses a setting, runs a statement, runs a transaction that sets the value and then commits,
+rolls back or fails to commit, releases, or uses a Reader kept after its lease. The invariants say
+that no two live leases share a connection, that a statement sees the setting its lease chose,
+and that what a lease believes the server has is true unless it knows it does not know.
+
+Writing the model raised the question of a failed commit: the server rolls the transaction
+back, undoing a `set_config` made in it, while the connection marked settings unknown only on a
+rollback it issued itself. The model was written with the failed commit treated as a rollback,
+and simulation of a copy that kept the belief found the shortest counterexample in five steps:
+choose a tenant, set it in a transaction whose commit fails, and the next statement runs without
+it. Replayed on PostgreSQL, where a duplicate under a deferred unique constraint fails the
+commit, 11 of the 50 traces failed for this reason: five where a later statement saw the old
+value and six where a later transaction did not set the value again because the connection
+believed it was set. The fix marks the settings and the statement time limit unknown after a
+failed commit too, and a test with a deferred foreign key on SQLite keeps it. All 50 traces then
+passed; the pool, the refusal of stale Readers and the reset before reuse followed the model from
+the start.
+
+`quint verify` with the three invariants: 5 steps in 9 s and 6 in 41 s, without a violation.
+
 ## Cost
 
 - The model needed two corrections before it type-checked (`has` does not exist on maps; `next`
@@ -201,10 +226,10 @@ Keep the outbox model and its replay: they found nothing either, but they check 
 that applications rely on, a job committed with its order and an effect that happens once across
 crashes, where the other two models check the parts.
 
-Keep the schedule model and its replay: the defect it found was in failure handling, which the
-existing tests did not exercise.
+Keep the schedule and lease models and their replays: each found a defect in failure handling
+(a task that fails, a commit that fails), which the existing tests did not exercise.
 
-Do not build `shirakaba/quint`. The second, third and fourth models needed the same trace reader, but the reader is
+Do not build `shirakaba/quint`. The second to fifth models needed the same trace reader, but the reader is
 about 80 lines in `tests/conformance/Itf.php`, and what differs between the replays (driving a
 closure-based API with Fibers, comparing through a second connection, Redis answering every push,
 simulating a crash by bypassing `JobRunner`)

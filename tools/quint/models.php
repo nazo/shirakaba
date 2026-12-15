@@ -25,4 +25,9 @@ return [
         'invariants' => ['oncePerSlot', 'claimedIffPushed'],
         'traces' => 'tests/conformance/traces/schedule',
     ],
+    'leases' => [
+        'model' => 'packages/database/specifications/leases.qnt',
+        'invariants' => ['noSharedConnection', 'statementsSeeTheirSetting', 'beliefIsTrue'],
+        'traces' => 'tests/conformance/traces/leases',
+    ],
 ];

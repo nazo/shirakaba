@@ -307,6 +307,10 @@ final class Connection
             $this->guard(fn () => $savepoint === null ? $this->pdo->commit() : $this->pdo->exec('RELEASE SAVEPOINT ' . $savepoint));
         } catch (Throwable $e) {
             $this->afterCommit = array_slice($this->afterCommit, 0, $pending);
+            // A commit that fails rolls back on the server, which undoes a SET made inside the
+            // transaction just as a rollback does.
+            $this->limit = null;
+            $this->appliedSettings = null;
 
             throw $e;
         }
