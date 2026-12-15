@@ -2277,6 +2277,16 @@
             "static register(Shirakaba\\Console\\ConsoleBuilder $cli, Closure $migrations, string $prefix = '', Psr\\Clock\\ClockInterface $clock = Shirakaba\\Time\\SystemClock): void"
         ]
     },
+    "Shirakaba\\PHPStan\\AuthorizePermitRule": {
+        "kind": "class",
+        "summary": "Reports an #[Authorize(SomePolicy::class)] Permit parameter whose declared type names another policy, or none (design/09-security.md).",
+        "path": "phpstan/src/AuthorizePermitRule.php",
+        "signatures": [
+            "__construct(PHPStan\\Reflection\\ReflectionProvider $reflectionProvider)",
+            "getNodeType(): class-string<PhpParser\\Node\\FunctionLike>",
+            "processNode(PhpParser\\Node\\FunctionLike $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\NodeCallbackInvoker&PHPStan\\Analyser\\Scope $scope): list<PHPStan\\Rules\\IdentifierRuleError>"
+        ]
+    },
     "Shirakaba\\PHPStan\\EntityQueryRule": {
         "kind": "class",
         "summary": "Checks ORM queries against entity mappings: property and relation names in EntityQuery calls and Entities::patch(), the types of compared and patched values, and projections against the relations requested in the same call chain (or, for Entities::project(), against the entity alone).",
@@ -2334,6 +2344,16 @@
         "signatures": [
             "__construct(list<string> $patterns = array{})",
             "contains(PHPStan\\Analyser\\Scope $scope): bool"
+        ]
+    },
+    "Shirakaba\\PHPStan\\PermitArgumentRule": {
+        "kind": "class",
+        "summary": "Reports a Permit whose policy is unknown passed to a parameter that requires the permit of one policy (design/09-security.md).",
+        "path": "phpstan/src/PermitArgumentRule.php",
+        "signatures": [
+            "__construct(PHPStan\\Reflection\\ReflectionProvider $reflectionProvider)",
+            "getNodeType(): class-string<PhpParser\\Node\\Expr\\CallLike>",
+            "processNode(PhpParser\\Node\\Expr\\CallLike $node, PHPStan\\Analyser\\CollectedDataEmitter&PHPStan\\Analyser\\DependencyTracker&PHPStan\\Analyser\\NodeCallbackInvoker&PHPStan\\Analyser\\Scope $scope): list<PHPStan\\Rules\\IdentifierRuleError>"
         ]
     },
     "Shirakaba\\PHPStan\\PublicApiNamingRule": {

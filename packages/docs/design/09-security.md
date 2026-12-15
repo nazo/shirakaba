@@ -87,6 +87,12 @@ handler that forgets the call looks like any other. Shirakaba ties the check to 
   from standing in for another. `#[Authorize(EditOrder::class)] Permit $permit` hands one to the
   handler. Whether services require permits is the application's choice; the ORM does not, since
   applications without per-resource authorization would pay for it.
+- **The permit's type is checked twice.** PHPStan accepts a `Permit` without type arguments
+  wherever any `Permit<...>` is expected, and reads no `@param` on closures, so a permit from one
+  policy could open a service that requires another. `PermitArgumentRule` reports a permit whose
+  policy is unknown passed to a parameter that names one, and `AuthorizePermitRule` reports an
+  `#[Authorize]` permit whose `@param` names another policy than the attribute, or that sits in a
+  closure. A handler that passes a permit on is therefore a method or a function.
 
 ## Sessions and CSRF
 

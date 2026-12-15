@@ -99,17 +99,26 @@ $app->patch('/orders/{id}', static fn (#[Authorize(EditOrder::class)] Order $ord
 
 `#[Authorize]` reads the route parameter `{id}` (`key:` names another), answers 401 without a
 principal, and declares the route's access. To make application services require the check,
-take a permit instead of the order and pass it on:
+take a permit instead of the order and pass it on. PHPStan reads no `@param` on closures, so a
+handler that takes a permit is a method or a function:
 
 ```php
-$app->patch('/orders/{id}', static fn (#[Authorize(EditOrder::class)] Permit $permit, ...) => $orders->rename($permit, ...));
+$app->patch('/orders/{id}', self::rename(...));
 
 /** @param Permit<Order, EditOrder> $permit */
-public function rename(Permit $permit, string $title): void { $order = $permit->resource; ... }
+private static function rename(#[Authorize(EditOrder::class)] Permit $permit, #[JsonBody] Rename $input, #[Db] Writer $db): Json
+{
+    return new Json(Orders::rename($permit, $input->title, $db));
+}
+
+/** @param Permit<Order, EditOrder> $permit */
+public static function rename(Permit $permit, string $title, Writer $db): Order { $order = $permit->resource; ... }
 ```
 
 Only `Permit::check($policy, $principal, $resource)` creates a permit, after the policy allows
 it, so code that has not run `EditOrder` cannot call `rename()` ([security](../design/09-security.md)).
+`shirakaba/phpstan` reports a permit whose policy PHPStan cannot see passed to `rename()`, and an
+`#[Authorize]` permit whose `@param` names another policy or that sits in a closure.
 
 ## Sessions and CSRF
 

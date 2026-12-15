@@ -156,6 +156,7 @@
             "Shirakaba\\Examples\\Tasks\\Migrations\\": "examples/tasks/migrations/",
             "Shirakaba\\PHPStan\\Tests\\Orm\\": "packages/phpstan/tests/data/orm/",
             "Shirakaba\\PHPStan\\Tests\\Scopes\\": "packages/phpstan/tests/data/scopes/",
+            "Shirakaba\\PHPStan\\Tests\\Authorize\\": "packages/phpstan/tests/data/authorize/",
             "Shirakaba\\QueryCache\\Tests\\": "packages/query-cache/tests/",
             "Shirakaba\\Console\\Tests\\": "packages/console/tests/",
             "Shirakaba\\Queue\\Tests\\": "packages/queue/tests/",

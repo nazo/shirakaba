@@ -40,7 +40,9 @@ parameters:
 - with `reportQueriesInLoops`, database calls inside loops, the usual shape of an N+1
   query;
 - queries of a `#[RequiredScope]` entity without the scope, and, outside `unscopedPaths`, SQL
-  text or query builder calls that reach its table and `withoutScope()` switching the scope off ([multi-tenant applications](06-database.md#multi-tenant-applications)).
+  text or query builder calls that reach its table and `withoutScope()` switching the scope off;
+- permits whose policy is unknown passed where a permit of one policy is required, and
+  `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 
 It also types query results: `Select::from('tasks')->columns('id', 'title')->fetchAll($db)`
 is `list<array{id: mixed, title: mixed}>` when the query is built in one chain with literal

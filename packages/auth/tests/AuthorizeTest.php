@@ -54,12 +54,19 @@ final class AuthorizeTest extends TestCase
             }
         });
         $app->patch('/orders/{id}', static fn (#[Authorize(EditOrder::class)] Order $order): Text => new Text('edited ' . $order->title));
-        $app->post(
-            '/orders/{id}/copy',
-            static fn (#[Authorize(EditOrder::class)] Permit $permit): Text => new Text($permit->policy . ' ' . get_debug_type($permit->resource)),
-        );
+        $app->post('/orders/{id}/copy', self::copy(...));
 
         return $app;
+    }
+
+    /**
+     * A method, so the permit's @param names its policy.
+     *
+     * @param Permit<Order, EditOrder> $permit
+     */
+    private static function copy(#[Authorize(EditOrder::class)] Permit $permit): Text
+    {
+        return new Text($permit->policy . ' ' . get_debug_type($permit->resource));
     }
 
     /**

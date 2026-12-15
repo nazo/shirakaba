@@ -78,6 +78,12 @@ services:
             unscopedPaths: %shirakaba.unscopedPaths%
         tags: [phpstan.rules.rule]
     -
+        class: Shirakaba\PHPStan\AuthorizePermitRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\PermitArgumentRule
+        tags: [phpstan.rules.rule]
+    -
         class: Shirakaba\PHPStan\QueryInLoopRule
         arguments:
             enabled: %shirakaba.reportQueriesInLoops%

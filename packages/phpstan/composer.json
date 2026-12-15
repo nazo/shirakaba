@@ -9,6 +9,7 @@
     },
     "require-dev": {
         "phpunit/phpunit": "^13.4",
+        "shirakaba/auth": "^0.1",
         "shirakaba/core": "^0.1",
         "shirakaba/database": "^0.1",
         "shirakaba/database-bridge": "^0.1",
@@ -29,7 +30,8 @@
             "Shirakaba\\PHPStan\\Tests\\": "tests/",
             "Shirakaba\\PHPStan\\Tests\\Fixtures\\": "tests/data/routes/",
             "Shirakaba\\PHPStan\\Tests\\Orm\\": "tests/data/orm/",
-            "Shirakaba\\PHPStan\\Tests\\Scopes\\": "tests/data/scopes/"
+            "Shirakaba\\PHPStan\\Tests\\Scopes\\": "tests/data/scopes/",
+            "Shirakaba\\PHPStan\\Tests\\Authorize\\": "tests/data/authorize/"
         }
     },
     "extra": {
