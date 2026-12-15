@@ -37,6 +37,7 @@ alternatives and the reasons for these priorities:
 **HTTP features**
 
 - JSON bodies and responses mapped to DTOs, maps, optional fields and tagged unions (`shirakaba/json`)
+- `Secret` and typed environment access with `Env` (`shirakaba/core`)
 - Constraint attributes (`shirakaba/validation`), strict date and time types, injectable clocks,
   monotonic clocks and UUIDv7 and ULID generation (`shirakaba/time`)
 - HTML forms and uploads (`shirakaba/form`), sessions with a required CSRF policy or an explained
@@ -57,6 +58,8 @@ alternatives and the reasons for these priorities:
   several databases, read replicas, statement time limits and row-level security settings
 - A typed query builder, an ORM with readonly entities, relations loaded into projections and
   required scopes, migrations with diff and lint, and an opt-in result cache
+- A `Transaction` type, `Inbox::once()` for work done once per key, and a schema check that
+  compares column types with entities
 - The database packages work without the framework; `shirakaba/database-bridge` connects
   connections and `shirakaba/orm-bridge` the ORM and migrations
 
@@ -72,9 +75,12 @@ alternatives and the reasons for these priorities:
 **Verification and tooling**
 
 - PHPStan rules: long-running safety, no writes in GET and HEAD handlers, explicit clocks, no
-  ambient randomness, literal SQL, ORM queries, required scopes, SQL reaching scoped tables, required scopes switched off,
-  queries in loops and public API naming ([API naming](../packages/docs/design/14-api-naming.md))
-- [`verify`](../packages/docs/guide/20-verification.md) with four output formats
+  ambient randomness, literal SQL, ORM queries, required scopes, SQL reaching scoped tables,
+  required scopes switched off, permits, network calls inside transactions, revealed secrets, APIs
+  that bypass the framework, queries in loops and public API naming
+  ([API naming](../packages/docs/design/14-api-naming.md))
+- [`verify`](../packages/docs/guide/20-verification.md) with four output formats and application
+  checks such as the schema comparison
 - Documentation for coding agents (`shirakaba/docs`, `agents:sync`, `llms.txt`, Markdown and JSON
   API catalogues, checked examples, API discovery, error, problem and repair pages, Skills,
   introspection commands)
@@ -226,13 +232,26 @@ Remaining, when an application needs them:
 
 ### 2C. Secrets, bypasses and consistency
 
-- `Secret` and typed environment access through `Env` (V §6).
-- Checks for APIs that bypass safe abstractions, with application-specific allow-lists (V §5).
-- Column types and lengths in `entities:check`, migration plans compared with mappings, and
-  `openapi --check` and `openapi:diff` (V §4).
+Done, measured by defects injected into Teams (`tools/evals/teams_defects.py`, checked in CI):
 
-**Done when** schema and OpenAPI drift and secret leaks injected into Teams are detected, with
-no false alarms on the correct application.
+- `Secret` and `Env` (V §6): a `Secret` cannot be concatenated or encoded, and
+  `RevealedSecretRule` reports a revealed value passed into a response, an exception, a log call
+  or `echo`. A token put in a response now fails analysis; it was missed.
+- `BypassedAbstractionRule` (V §5): `getenv()`, superglobals, `header()`, PHP sessions, curl,
+  `mail()`, `new PDO` and `exit` in application code outside its wiring, with per-application
+  allowed APIs. Configuration read with `getenv()` in a handler now fails analysis; it was missed.
+- `SchemaCheck` compares column types by family, and `verify` runs it (V §4). A column type that
+  differs from the entity, missed on SQLite before, and a missing column, found only by the
+  tests before, now fail the schema check.
+- A declared response that differs from `openapi.json` already failed `verify`.
+
+The done condition is met: every injected defect is reported before the tests, and the correct
+Teams passes every check.
+
+Remaining, when an application needs them: `openapi:diff` to classify breaking API changes
+between releases, column lengths and precision in `SchemaCheck`, `#[MapsTo]` checks of DTO
+constraints against columns, and migration plans compared with the previous release's mapping
+(V §4).
 
 ## Phase 3: advanced verification
 
