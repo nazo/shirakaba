@@ -28,6 +28,10 @@ $boot = static function () use ($base): Application {
         ['id' => 7, 'tenant_id' => 1, 'title' => 'One'],
         ['id' => 8, 'tenant_id' => 2, 'title' => 'Two'],
     ]);
+    DB::table('tasks')->insert([
+        ['id' => 17, 'tenant_id' => 1, 'title' => 'Write'],
+        ['id' => 18, 'tenant_id' => 2, 'title' => 'Review'],
+    ]);
     return $app;
 };
 

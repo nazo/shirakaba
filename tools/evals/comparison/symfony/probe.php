@@ -31,6 +31,8 @@ foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERRO
     $connection = $kernel->getContainer()->get('doctrine')->getConnection();
     assert($connection instanceof Connection);
     $connection->executeStatement('CREATE TABLE projects (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL)');
+    $connection->executeStatement('CREATE TABLE tasks (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL)');
+    $connection->executeStatement("INSERT INTO tasks VALUES (17, 1, 'Write'), (18, 2, 'Review')");
     $connection->executeStatement('CREATE TABLE audit (id INTEGER)');
     $connection->executeStatement("INSERT INTO projects VALUES (7, 1, 'One'), (8, 2, 'Two')");
     $request = Request::create($url, 'GET', server: $token ? ['HTTP_AUTHORIZATION' => "Bearer $token"] : []);

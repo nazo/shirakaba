@@ -11,11 +11,15 @@ use Shirakaba\Database\Database;
 $pdo = PDO::connect('sqlite::memory:');
 $pdo->exec("CREATE TABLE projects(id INTEGER, tenant_id INTEGER, title TEXT);
     INSERT INTO projects VALUES (7,1,'One'),(8,2,'Two');
+    CREATE TABLE tasks(id INTEGER, tenant_id INTEGER, title TEXT);
+    INSERT INTO tasks VALUES (17,1,'Write'),(18,2,'Review');
     CREATE TABLE audit(id INTEGER)");
 
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 require __DIR__ . '/../tasks/tenant-read/overlay/src/Actor.php';
 require __DIR__ . '/../tasks/tenant-read/overlay/src/Tokens.php';
+require __DIR__ . '/shirakaba/InTenant.php';
+require __DIR__ . '/shirakaba/Task.php';
 $builder = require $argv[1];
 $client = new TestClient($builder(new Database(static fn (): PDO => $pdo))->build());
 $send = static function ($url, $headers) use ($client) {

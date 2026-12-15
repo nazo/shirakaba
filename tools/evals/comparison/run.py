@@ -29,10 +29,17 @@ CASES = {
     "legacy": ("/users/1", "alpha", 200, USER),
     "extended": ("/users/1?fields=nickname", "alpha", 200, USER | {"nickname": "A"}),
     "private": ("/users/1", None, 401, None),
+    "own-task": ("/tasks/17", "alpha", 200, {"id": 17, "title": "Write"}),
+    "other-owner-task": ("/tasks/18", "beta", 200, {"id": 18, "title": "Review"}),
+    "foreign-task": ("/tasks/18", "alpha", 404, None),
+    "missing-task": ("/tasks/19", "alpha", 404, None),
+    "anonymous-task": ("/tasks/17", None, 401, None),
 }
-# The same three defects, written the way each framework's application would contain them:
-# the authentication requirement of GET /users/1 is removed, the tenant check of
-# GET /projects/{id} is removed, and GET /projects/{id} writes an audit row.
+# The same defects, written the way each framework's application would contain them: the
+# authentication requirement of GET /users/1 is removed, the tenant check of GET /projects/{id}
+# is removed, GET /projects/{id} writes an audit row, and the tenant isolation of GET /tasks/{id}
+# (each framework's own: a required ORM scope, a global scope, a Doctrine filter) is left out or
+# switched off.
 FRAMEWORKS = {
     "shirakaba": {
         "mutations": {
@@ -42,13 +49,27 @@ FRAMEWORKS = {
                 ("routes.php", ", $actor->id", ""),
             ],
             "get-write": [
-                ("routes.php", r"Database\Reader", r"Database\Writer"),
-                ("routes.php", "Reader $db", "Writer $db"),
                 (
                     "routes.php",
-                    "$row = ",
-                    "$db->execute('INSERT INTO audit VALUES (1)');\n        $row = ",
+                    "use Shirakaba\\Database\\Reader;\n",
+                    "use Shirakaba\\Database\\Reader;\nuse Shirakaba\\Database\\Writer;\n",
                 ),
+                (
+                    "routes.php",
+                    "Actor $actor, #[Db] Reader $db): Json {\n        $row = ",
+                    "Actor $actor, #[Db] Writer $db): Json {\n"
+                    "        $db->execute('INSERT INTO audit VALUES (1)');\n        $row = ",
+                ),
+            ],
+            "missing-tenant-scope": [
+                ("routes.php", "->scoped(new InTenant($actor->id))", "")
+            ],
+            "bypass-tenant-scope": [
+                (
+                    "routes.php",
+                    "->scoped(new InTenant($actor->id))",
+                    "->withoutScope(InTenant::class)",
+                )
             ],
         },
     },
@@ -76,6 +97,20 @@ FRAMEWORKS = {
                     "        return $project->only",
                     "        DB::table('audit')->insert(['id' => 1]);\n\n        return $project->only",
                 ),
+            ],
+            "missing-tenant-scope": [
+                (
+                    "app/Models/Task.php",
+                    "        static::addGlobalScope(new TenantScope());\n",
+                    "",
+                )
+            ],
+            "bypass-tenant-scope": [
+                (
+                    "app/Http/Controllers/TaskController.php",
+                    "Task::query()->findOrFail",
+                    "Task::withoutGlobalScope(\\App\\Models\\Scopes\\TenantScope::class)->findOrFail",
+                )
             ],
         },
         "phpstan": {
@@ -113,6 +148,20 @@ FRAMEWORKS = {
                     "show(Project $project, Connection $connection): JsonResponse\n    {\n"
                     "        $connection->executeStatement('INSERT INTO audit VALUES (1)');\n\n",
                 ),
+            ],
+            "missing-tenant-scope": [
+                (
+                    "src/EventListener/TenantFilterListener.php",
+                    "#[AsEventListener(event: KernelEvents::REQUEST, priority: 5)]\n",
+                    "",
+                )
+            ],
+            "bypass-tenant-scope": [
+                (
+                    "src/Controller/TaskController.php",
+                    "        $task = $entityManager",
+                    "        $entityManager->getFilters()->disable('tenant');\n        $task = $entityManager",
+                )
             ],
         },
         "phpstan": {
@@ -204,9 +253,9 @@ def analyse(framework, app):
     settings = FRAMEWORKS[framework].get("phpstan")
     if settings is None:
         includes = [ROOT / "packages/phpstan/extension.neon"]
-        paths = [app / "routes.php", ACTORS]
+        paths = [app / "routes.php", ACTORS, HERE / "shirakaba"]
         container = None
-        autoload = []
+        autoload = ["--autoload-file=" + str(app / "autoload.php")]
         binary = ROOT / "vendor/bin/phpstan"
     else:
         includes = [vendor(framework) / name for name in settings["includes"]]
@@ -248,6 +297,16 @@ def prepare(framework, app):
     if framework == "shirakaba":
         app.mkdir()
         shutil.copy(HERE / "routes.php.dist", app / "routes.php")
+        # As Composer would in an application: rules such as RequiredScopeRule load the
+        # entity classes they check.
+        classes = [ACTORS / "Actor.php", ACTORS / "Tokens.php"]
+        classes += sorted((HERE / "shirakaba").glob("*.php"))
+        (app / "autoload.php").write_text(
+            "<?php\nrequire "
+            + repr(str(ROOT / "vendor/autoload.php"))
+            + ";\n"
+            + "".join(f"require_once {str(path)!r};\n" for path in classes)
+        )
         return
     shutil.copytree(
         HERE / framework,
@@ -296,7 +355,7 @@ def sources_hash():
 def fixtures():
     files = [HERE / "run.py", HERE / "routes.php.dist", HERE / "probe.php.dist"]
     files += [ACTORS / "Actor.php", ACTORS / "Tokens.php", ROOT / "composer.lock"]
-    for framework in ("laravel", "symfony"):
+    for framework in ("shirakaba", "laravel", "symfony"):
         files += [
             path for path in sorted((HERE / framework).rglob("*")) if path.is_file()
         ]

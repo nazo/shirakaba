@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Actor;
+use App\InTenant;
+use App\Task;
 use App\Tokens;
 use Shirakaba\Auth\Authenticated;
 use Shirakaba\Auth\BearerAuthentication;
@@ -15,6 +17,7 @@ use Shirakaba\Database\Reader;
 use Shirakaba\DatabaseBridge\DatabaseMiddleware;
 use Shirakaba\DatabaseBridge\Db;
 use Shirakaba\Json\Json;
+use Shirakaba\Orm\Entities;
 
 return static function (Database $database): AppBuilder {
     $app = new AppBuilder();
@@ -24,6 +27,10 @@ return static function (Database $database): AppBuilder {
     $app->get('/projects/{id}', static function (#[Path] int $id, #[Authenticated] Actor $actor, #[Db] Reader $db): Json {
         $row = $db->fetchOne('SELECT id, title FROM projects WHERE id = ? AND tenant_id = ?', [$id, $actor->id]);
         return new Json($row ?? throw new HttpFailure(404));
+    });
+    $app->get('/tasks/{id}', static function (#[Path] int $id, #[Authenticated] Actor $actor, #[Db] Reader $db): Json {
+        $task = Entities::query(Task::class)->scoped(new InTenant($actor->id))->where('id', '=', $id)->fetchOne($db);
+        return new Json($task === null ? throw new HttpFailure(404) : ['id' => $task->id, 'title' => $task->title]);
     });
     $app->get('/users/1', static function (#[Authenticated] Actor $viewer, #[Query] string $fields = ''): Json {
         $user = ['id' => 1, 'name' => 'Ada'];

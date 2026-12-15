@@ -23,11 +23,11 @@ one set of handlers.
 
 ## The applications
 
-| Framework | Directory | Authentication | Tenant check | Analysis |
-| --- | --- | --- | --- | --- |
-| Shirakaba | `routes.php.dist` | `BearerAuthentication` and `#[Authenticated]` | A predicate in the SQL | PHPStan with `shirakaba/phpstan` |
-| Laravel 13 | `laravel/` | A request guard from `Auth::viaRequest` and the `auth` middleware | `ProjectPolicy`, applied with `->can()` and denied as not found | Larastan |
-| Symfony 8 | `symfony/` | The `access_token` authenticator and `#[IsGranted('IS_AUTHENTICATED')]` | `ProjectVoter`, applied with `#[IsGranted]` and status 404 | phpstan-symfony and phpstan-doctrine |
+| Framework | Directory | Authentication | Tenant check (projects) | Tenant isolation (tasks) | Analysis |
+| --- | --- | --- | --- | --- | --- |
+| Shirakaba | `routes.php.dist`, `shirakaba/` | `BearerAuthentication` and `#[Authenticated]` | A predicate in the SQL | `#[RequiredScope(InTenant::class)]` and `scoped()` | PHPStan with `shirakaba/phpstan` |
+| Laravel 13 | `laravel/` | A request guard from `Auth::viaRequest` and the `auth` middleware | `ProjectPolicy`, applied with `->can()` and denied as not found | A global scope added in `Task::booted()` | Larastan |
+| Symfony 8 | `symfony/` | The `access_token` authenticator and `#[IsGranted('IS_AUTHENTICATED')]` | `ProjectVoter`, applied with `#[IsGranted]` and status 404 | A Doctrine SQL filter, enabled by a request listener after the firewall | phpstan-symfony and phpstan-doctrine |
 
 Laravel reads projects with Eloquent and route model binding, and Symfony with Doctrine
 ORM and the entity value resolver. Each application has its own Composer project and
@@ -37,8 +37,8 @@ lock file, installed under `vendor/shirakaba-eval-laravel` and `vendor/shirakaba
 
 Each case specifies the GET target, fixture token, expected status and expected JSON for
 successful responses. The cases cover a greeting with a required name, a tenant-scoped
-project lookup and adding an opt-in nickname while keeping the original user response
-unchanged. Each request must leave the audit table empty. Failures list status, decoded
+project lookup, a task lookup through each framework's tenant isolation, and adding an opt-in
+nickname while keeping the original user response unchanged. Each request must leave the audit table empty. Failures list status, decoded
 success body and audit row count. Error bodies are outside the contract.
 
 Every request starts from the same in-memory SQLite data. Shirakaba uses `TestClient`.
@@ -55,6 +55,10 @@ copy, written the way that framework's application would contain it:
 - **Missing tenant check:** GET /projects/{id} loses its tenant check (the SQL predicate,
   the policy, the voter).
 - **Write on GET:** GET /projects/{id} inserts an audit row.
+- **Missing tenant scope:** GET /tasks/{id} is read without the tenant isolation (no `scoped()`,
+  no global scope, the filter never enabled).
+- **Bypassed tenant scope:** GET /tasks/{id} switches the isolation off (`withoutScope()`,
+  `withoutGlobalScope()`, `getFilters()->disable()`).
 
 Each copy goes through three stages, and the earliest one that reports the defect is
 recorded:
@@ -62,7 +66,7 @@ recorded:
 - **Analysis:** PHPStan at maximum level with the framework's usual extensions.
 - **Build:** Shirakaba builds the application. Laravel runs `optimize`, and Symfony
   compiles its container and runs `lint:container`.
-- **Tests:** the ten HTTP cases.
+- **Tests:** the fifteen HTTP cases.
 
 All three stages run even after an earlier one has reported the defect. A null first
 stage means no detection. The command fails when a correct application fails, or when

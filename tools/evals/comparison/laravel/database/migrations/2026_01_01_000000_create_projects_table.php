@@ -12,6 +12,11 @@ return new class extends Migration {
             $table->integer('tenant_id');
             $table->string('title');
         });
+        Schema::create('tasks', function (Blueprint $table): void {
+            $table->integer('id')->primary();
+            $table->integer('tenant_id');
+            $table->string('title');
+        });
         Schema::create('audit', function (Blueprint $table): void {
             $table->integer('id');
         });
