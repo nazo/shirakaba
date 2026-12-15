@@ -100,7 +100,7 @@ alternatives and the reasons for these priorities:
 | --- | --- | --- |
 | Do the implementations agree on common HTTP contracts? | All three passed twenty-one cases as full applications | Measured |
 | Where does Shirakaba catch a missing identity? | At build time, after explicit route access | Measured offline |
-| Where does it catch a missing tenant predicate? | In analysis: with `#[RequiredScope]`, including SQL that reaches a scoped table and `withoutScope()` outside `unscopedPaths`, and with `tenantColumns` in SQL on a table no scoped entity maps | Measured offline; tables owned through another table are not seen |
+| Where does it catch a missing tenant predicate? | In analysis: with `#[RequiredScope]`, including SQL that reaches a scoped table and `withoutScope()` outside `unscopedPaths`, and with `tenantColumns` in SQL on a table no scoped entity maps, or on one that belongs to a tenant through a parent | Measured offline |
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
 | Where does it catch a missing authorization check? | At build time when the `#[Authorize]` declaration is removed | Measured offline |
 | Where does it catch a mail sent inside a transaction that rolls back? | In analysis | Measured offline |
@@ -108,7 +108,7 @@ alternatives and the reasons for these priorities:
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model is available to run the tasks | Cannot be measured yet |
 | How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
-The offline comparison was recorded from the clean commit `ed1ba87`; the earlier Phase 0 records
+The offline comparison was recorded from the clean commit `2894d2c`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until a model runs the tasks, whether the
 features above lower the cost of a safe change is plausible, not proven.
 
@@ -197,12 +197,15 @@ Done:
   entities that map them without `#[RequiredScope]`, are reported. The missing tenant check of the
   offline comparison and a project lookup without its organisation in Teams moved from the tests
   to analysis, with no false alarm on the correct applications.
+- Tables that belong to a tenant through a foreign key to such a table: queries must compare a
+  tenant column, or the foreign key in a function or closure that reads the parent with a tenant
+  condition. Teams' tasks listed without checking their project moved from the tests to analysis.
 - Teams orders with roles: its tests show that a member cannot cancel an order, that another
   organisation's order is not found, and that organisations do not see each other's orders.
 
 The done condition is met. What analysis still cannot see: a tenant condition compared with the
-wrong value, SQL assembled at run time, and tables that belong to a tenant only through another
-table (Teams' tasks, through their project), which have no tenant column.
+wrong value or a parent checked under another key, a check made by the caller of the function
+that queries, inserts into a child table, and SQL assembled at run time.
 A handler that loads a resource without its policy also still reaches the tests, unless its
 writes go through services that require a `Permit`.
 

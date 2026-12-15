@@ -1,6 +1,6 @@
 {
-  "packageSourcesSha256": "5d55b26e7de04b0f30fff5cc33d5e9acc84cf9ee627a93782b149915105a1c8f",
-  "commit": "ed1ba879a1426bf8c8d4185d1860a8198d9e6e6e",
+  "packageSourcesSha256": "475b1d7786b2c0b650db1d5d89d40379b71461b23e9c7fa6aa6e08b37c4124a8",
+  "commit": "2894d2c2286164cb01a708f17de58aea1a5563e5",
   "dirty": false,
   "php": "8.5.12",
   "versions": {
@@ -308,7 +308,7 @@
         ],
         "probe": {
           "stage": "build",
-          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpoxm52bgf/shirakaba/get-write/routes.php on line 21\nStack trace:\n#0 {main}"
+          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpcst7u_6o/shirakaba/get-write/routes.php on line 21\nStack trace:\n#0 {main}"
         }
       },
       "missing-tenant-scope": {

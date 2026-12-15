@@ -12,7 +12,7 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
-| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `ed1ba87` |
+| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `2894d2c` |
 | [phase-3-quint.md](phase-3-quint.md) | The Quint model of the queue, its replay against three queues, six findings and the decision |
 | [teams-defects.json](teams-defects.json) | Drift, secret and bypass defects injected into Teams, and the `verify` check that reported each |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
@@ -31,8 +31,9 @@ passed the twenty-one HTTP cases with no analysis error. The first three were re
 with the same results; the tenant isolation defects were added in `581bb14` and `63594b6`, and
 the rules for SQL reaching a scoped table and for `withoutScope()` in `63594b6` and `4474ab3`;
 the missing authorization in `d27f0e5`, after `#[Authorize]` was added; the mail inside a
-transaction in `555e917`, after `EffectInTransactionRule`. The record is now from `ed1ba87`, after
-`TenantTableRule`; only the missing tenant check moved.
+transaction in `555e917`, after `EffectInTransactionRule`. It was rerun at `ed1ba87`, after
+`TenantTableRule`, when only the missing tenant check moved, and the record is now from `2894d2c`,
+with the same results.
 
 | Defect | Shirakaba | Laravel (Larastan) | Symfony (phpstan-symfony, phpstan-doctrine) |
 | --- | --- | --- | --- |
@@ -68,8 +69,8 @@ transaction in `555e917`, after `EffectInTransactionRule`. The record is now fro
 
 Phase 2C injects defects into Teams and records the first `bin/app verify` check that reports
 each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The baseline is from
-`e5be3c8`; the current record from `ed1ba87`, after `Secret`, the schema check in `verify`,
-`BypassedAbstractionRule` and `TenantTableRule`.
+`e5be3c8`; the current record from `2894d2c`, after `Secret`, the schema check in `verify`,
+`BypassedAbstractionRule` and `TenantTableRule` with tables owned through a parent.
 
 | Defect | Baseline | Now |
 | --- | --- | --- |
@@ -81,6 +82,12 @@ each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The 
 | A declared response that differs from `openapi.json` | OpenAPI | OpenAPI |
 | Configuration read with `getenv()` in a handler | Missed | Analysis (`BypassedAbstractionRule`) |
 | A project looked up without its organisation (a table no scoped entity maps) | Tests (measured with `tenantColumns` removed) | Analysis (`TenantTableRule`) |
+| Tasks listed without checking their project (tasks belong to an organisation through it) | Tests (measured at `77604d3`) | Analysis (`TenantTableRule`) |
+
+Before the last defect was added, Teams created tasks with `INSERT ... SELECT` on the project and
+listed them after `requireProject()`, its only caller; removing the call then also left the
+private method unused, which PHPStan reports. Task creation now calls `requireProject()` too, so
+the defect is measured as it would occur in an application with several handlers.
 
 Every injected defect is now reported before the tests, and the correct application passes every
 check.
