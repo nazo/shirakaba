@@ -1,0 +1,9 @@
+security:
+    providers:
+        fixture:
+            memory: ~
+    firewalls:
+        main:
+            stateless: true
+            access_token:
+                token_handler: App\Security\TokenHandler

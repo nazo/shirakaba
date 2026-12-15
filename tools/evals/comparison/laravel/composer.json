@@ -1,0 +1,27 @@
+{
+    "name": "shirakaba-eval/comparison-laravel",
+    "description": "A Laravel application for the defect detection comparison, written with Laravel's usual tools.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "ext-pdo_sqlite": "*",
+        "laravel/framework": "^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.16",
+        "phpstan/phpstan": "^2.3",
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": false,
+        "vendor-dir": "../../../../vendor/shirakaba-eval-laravel"
+    }
+}

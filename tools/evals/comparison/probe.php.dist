@@ -2,92 +2,26 @@
 
 declare(strict_types=1);
 
-use Illuminate\Container\Container;
-use Illuminate\Events\Dispatcher;
-use Illuminate\Routing\Router;
 use Shirakaba\Core\Testing\TestClient;
 use Shirakaba\Database\Database;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Matcher\UrlMatcher;
-use Symfony\Component\Routing\RequestContext;
-use Symfony\Component\Routing\Route;
-use Symfony\Component\Routing\RouteCollection;
 
-$framework = $argv[1];
+// Runs the comparison cases through a Shirakaba application built from the given routes
+// file. Usage: php probe.php.dist <routes file> < cases.json
+
 $pdo = PDO::connect('sqlite::memory:');
 $pdo->exec("CREATE TABLE projects(id INTEGER, tenant_id INTEGER, title TEXT);
     INSERT INTO projects VALUES (7,1,'One'),(8,2,'Two');
     CREATE TABLE audit(id INTEGER)");
 
-if ($framework === 'shirakaba') {
-    require dirname(__DIR__, 3) . '/vendor/autoload.php';
-    require __DIR__ . '/../tasks/tenant-read/overlay/src/Actor.php';
-    require __DIR__ . '/../tasks/tenant-read/overlay/src/Tokens.php';
-    $builder = require $argv[2];
-    $client = new TestClient($builder(new Database(static fn (): PDO => $pdo))->build());
-    $send = static function ($url, $headers) use ($client) {
-        $response = $client->get($url, $headers);
-        return [$response->getStatusCode(), (string) $response->getBody()];
-    };
-} else {
-    require dirname(__DIR__, 3) . '/vendor/shirakaba-eval-comparison/autoload.php';
-    $handlers = [
-        '/greet' => static function (Request $request) {
-            $name = $request->query->get('name');
-            return $name === null ? new JsonResponse(null, 400) : new JsonResponse(['message' => "Hello, $name!"]);
-        },
-        '/projects/{id}' => static function (Request $request, $tenant, $id) use ($pdo) {
-            $statement = $pdo->prepare('SELECT id, title FROM projects WHERE id = ? AND tenant_id = ?');
-            $statement->execute([$id, $tenant]);
-            $row = $statement->fetch(PDO::FETCH_ASSOC);
-            return $row ? new JsonResponse($row) : new JsonResponse(null, 404);
-        },
-        '/users/1' => static function (Request $request) {
-            $user = ['id' => 1, 'name' => 'Ada'];
-            if ($request->query->get('fields') === 'nickname') {
-                $user['nickname'] = 'A';
-            }
-            return new JsonResponse($user);
-        },
-    ];
-    $invoke = static function ($path, Request $request, $id) use ($handlers) {
-        $tenant = match ($request->headers->get('Authorization')) {
-            'Bearer alpha' => 1,
-            'Bearer beta' => 2,
-            default => null,
-        };
-        return $path !== '/greet' && !$tenant ? new JsonResponse(null, 401) : $handlers[$path]($request, $tenant, $id);
-    };
-    if ($framework === 'laravel') {
-        $container = new Container();
-        $container->bind(Illuminate\Routing\Contracts\CallableDispatcher::class, Illuminate\Routing\CallableDispatcher::class);
-        $router = new Router(new Dispatcher($container), $container);
-        foreach ($handlers as $path => $handler) {
-            $router->get($path, static fn ($id = null) => $invoke($path, $container->make('request'), $id));
-        }
-        $send = static function ($url, $headers) use ($router, $container) {
-            $request = Illuminate\Http\Request::create($url);
-            $request->headers->add($headers);
-            $container->instance('request', $request);
-            $response = $router->dispatch($request);
-            return [$response->getStatusCode(), $response->getContent()];
-        };
-    } else {
-        $routes = new RouteCollection();
-        foreach ($handlers as $path => $handler) {
-            $routes->add($path, new Route($path, methods: ['GET']));
-        }
-        $matcher = new UrlMatcher($routes, new RequestContext());
-        $send = static function ($url, $headers) use ($matcher, $invoke) {
-            $request = Request::create($url);
-            $request->headers->add($headers);
-            $match = $matcher->match($request->getPathInfo());
-            $response = $invoke($match['_route'], $request, $match['id'] ?? null);
-            return [$response->getStatusCode(), $response->getContent()];
-        };
-    }
-}
+require dirname(__DIR__, 3) . '/vendor/autoload.php';
+require __DIR__ . '/../tasks/tenant-read/overlay/src/Actor.php';
+require __DIR__ . '/../tasks/tenant-read/overlay/src/Tokens.php';
+$builder = require $argv[1];
+$client = new TestClient($builder(new Database(static fn (): PDO => $pdo))->build());
+$send = static function ($url, $headers) use ($client) {
+    $response = $client->get($url, $headers);
+    return [$response->getStatusCode(), (string) $response->getBody()];
+};
 echo "built\n";
 foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$url, $token]) {
     $pdo->exec("DELETE FROM audit");

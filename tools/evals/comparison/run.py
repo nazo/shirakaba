@@ -1,8 +1,15 @@
-"""Run the offline HTTP comparison and the separate Shirakaba mutation experiment."""
+"""Inject the same defects into Shirakaba, Laravel and Symfony applications.
+
+Each framework has a small application written with its usual tools. The correct variant
+of each must pass the ten HTTP cases; each defect is injected into a fresh copy, and the
+earliest stage that detects it is recorded: analysis, build or tests.
+"""
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -22,44 +29,166 @@ CASES = {
     "extended": ("/users/1?fields=nickname", "alpha", 200, USER | {"nickname": "A"}),
     "private": ("/users/1", None, 401, None),
 }
-MUTATIONS = {
-    "correct": [],
-    "missing-auth": [("#[Authenticated] Actor $viewer, ", "")],
-    "missing-tenant": [(" AND tenant_id = ?", ""), (", $actor->id", "")],
-    "get-write": [
-        (r"Database\Reader", r"Database\Writer"),
-        ("Reader $db", "Writer $db"),
-        ("$row = ", "$db->execute('INSERT INTO audit VALUES (1)');\n        $row = "),
-    ],
+# The same three defects, written the way each framework's application would contain them:
+# the authentication requirement of GET /users/1 is removed, the tenant check of
+# GET /projects/{id} is removed, and GET /projects/{id} writes an audit row.
+FRAMEWORKS = {
+    "shirakaba": {
+        "mutations": {
+            "missing-auth": [("routes.php", "#[Authenticated] Actor $viewer, ", "")],
+            "missing-tenant": [
+                ("routes.php", " AND tenant_id = ?", ""),
+                ("routes.php", ", $actor->id", ""),
+            ],
+            "get-write": [
+                ("routes.php", r"Database\Reader", r"Database\Writer"),
+                ("routes.php", "Reader $db", "Writer $db"),
+                (
+                    "routes.php",
+                    "$row = ",
+                    "$db->execute('INSERT INTO audit VALUES (1)');\n        $row = ",
+                ),
+            ],
+        },
+    },
+    "laravel": {
+        "source": "app",
+        "mutations": {
+            "missing-auth": [
+                (
+                    "routes/api.php",
+                    "Route::get('/users/1', [UserController::class, 'show'])\n    ->middleware('auth');",
+                    "Route::get('/users/1', [UserController::class, 'show']);",
+                )
+            ],
+            "missing-tenant": [
+                ("routes/api.php", "\n    ->can('view', 'project');", ";")
+            ],
+            "get-write": [
+                (
+                    "app/Http/Controllers/ProjectController.php",
+                    "use App\\Models\\Project;\n",
+                    "use App\\Models\\Project;\nuse Illuminate\\Support\\Facades\\DB;\n",
+                ),
+                (
+                    "app/Http/Controllers/ProjectController.php",
+                    "        return $project->only",
+                    "        DB::table('audit')->insert(['id' => 1]);\n\n        return $project->only",
+                ),
+            ],
+        },
+        "phpstan": {
+            "includes": ["larastan/larastan/extension.neon"],
+            "paths": ["app", "routes", "bootstrap/app.php"],
+        },
+        "versions": ("laravel/framework", "larastan/larastan", "phpstan/phpstan"),
+    },
+    "symfony": {
+        "source": "src",
+        "mutations": {
+            "missing-auth": [
+                (
+                    "src/Controller/UserController.php",
+                    "    #[IsGranted('IS_AUTHENTICATED')]\n",
+                    "",
+                )
+            ],
+            "missing-tenant": [
+                (
+                    "src/Controller/ProjectController.php",
+                    "    #[IsGranted('view', subject: 'project', statusCode: 404)]\n",
+                    "",
+                )
+            ],
+            "get-write": [
+                (
+                    "src/Controller/ProjectController.php",
+                    "use App\\Entity\\Project;\n",
+                    "use App\\Entity\\Project;\nuse Doctrine\\DBAL\\Connection;\n",
+                ),
+                (
+                    "src/Controller/ProjectController.php",
+                    "show(Project $project): JsonResponse\n    {\n",
+                    "show(Project $project, Connection $connection): JsonResponse\n    {\n"
+                    "        $connection->executeStatement('INSERT INTO audit VALUES (1)');\n\n",
+                ),
+            ],
+        },
+        "phpstan": {
+            "includes": [
+                "phpstan/phpstan-symfony/extension.neon",
+                "phpstan/phpstan-symfony/rules.neon",
+                "phpstan/phpstan-doctrine/extension.neon",
+                "phpstan/phpstan-doctrine/rules.neon",
+            ],
+            "paths": ["src"],
+            "container": "var/cache/dev/App_KernelDevDebugContainer.xml",
+        },
+        "versions": (
+            "symfony/framework-bundle",
+            "symfony/security-bundle",
+            "doctrine/orm",
+            "phpstan/phpstan",
+            "phpstan/phpstan-symfony",
+            "phpstan/phpstan-doctrine",
+        ),
+    },
 }
+AUTOLOAD = """<?php
+require {vendor!r};
+spl_autoload_register(static function (string $class): void {{
+    if (str_starts_with($class, 'App\\\\')) {{
+        $file = __DIR__ . '/{source}/' . str_replace('\\\\', '/', substr($class, 4)) . '.php';
+        if (is_file($file)) {{
+            require $file;
+        }}
+    }}
+}}, true, true);
+"""
+# PHPStan adds instructions for coding agents when it detects one; keep runs comparable.
+AGENT_VARIABLES = ("AI_AGENT", "CLAUDECODE", "CLAUDE_CODE", "CODEX_SANDBOX")
+PHP = subprocess.check_output(["php", "-r", "echo PHP_BINARY;"], cwd=ROOT, text=True)
 
 
-def command(*args, **kwargs):
-    return subprocess.run(args, cwd=ROOT, text=True, capture_output=True, **kwargs)
+def vendor(framework):
+    return ROOT / "vendor" / f"shirakaba-eval-{framework}"
 
 
-def probe(framework, source):
+def command(*args, cwd=ROOT, **kwargs):
+    env = {k: v for k, v in os.environ.items() if k not in AGENT_VARIABLES}
+    return subprocess.run(
+        [str(a) for a in args],
+        cwd=cwd,
+        text=True,
+        capture_output=True,
+        env=env,
+        **kwargs,
+    )
+
+
+def probe(framework, app):
+    if framework == "shirakaba":
+        script, target = HERE / "probe.php.dist", app / "routes.php"
+    else:
+        script, target = HERE / framework / "probe.php", app
     process = command(
-        "php",
+        PHP,
         "-d",
         "display_errors=stderr",
-        HERE / "probe.php.dist",
-        framework,
-        source,
+        script,
+        target,
         input=json.dumps([case[:2] for case in CASES.values()]),
     )
     lines = process.stdout.splitlines()
+    if not lines or lines[0] != "built":
+        if not process.returncode:
+            raise RuntimeError(process.stdout)
+        message = process.stderr.strip()
+        if "Shirakaba\\Core\\InvalidApplication" in message:
+            message = message.split("InvalidApplication: ")[-1].split(" in /")[0]
+        return {"stage": "build", "error": message[:400]}
     if process.returncode:
-        if not lines and "Shirakaba\\Core\\InvalidApplication" in process.stderr:
-            return {
-                "stage": "build",
-                "error": process.stderr.split("InvalidApplication: ")[-1].split(
-                    " in /"
-                )[0][:250],
-            }
         raise RuntimeError(process.stderr)
-    if lines[0] != "built":
-        raise RuntimeError(process.stdout)
     failures = {}
     for (name, (_, _, status, body)), line in zip(
         CASES.items(), lines[1:], strict=True
@@ -70,43 +199,83 @@ def probe(framework, source):
     return {"stage": "tests" if failures else None, "failures": failures}
 
 
-def experiment(tmp):
-    config = tmp / "phpstan.neon"
-    config.write_text(
-        f"includes:\n    - {ROOT}/packages/phpstan/extension.neon\nparameters:\n    level: max\n"
+def analyse(framework, app):
+    settings = FRAMEWORKS[framework].get("phpstan")
+    if settings is None:
+        includes = [ROOT / "packages/phpstan/extension.neon"]
+        paths = [app / "routes.php", ACTORS]
+        container = None
+        autoload = []
+        binary = ROOT / "vendor/bin/phpstan"
+    else:
+        includes = [vendor(framework) / name for name in settings["includes"]]
+        paths = [app / path for path in settings["paths"]]
+        container = settings.get("container")
+        autoload = ["--autoload-file=" + str(app / "autoload.php")]
+        binary = vendor(framework) / "bin/phpstan"
+    config = "includes:\n" + "".join(f"    - {path}\n" for path in includes)
+    config += "parameters:\n    level: max\n    paths:\n"
+    config += "".join(f"        - {path}\n" for path in paths)
+    if container and (app / container).is_file():
+        config += f"    symfony:\n        containerXmlPath: {app / container}\n"
+    (app / "phpstan.neon").write_text(config)
+    analysis = command(
+        PHP,
+        binary,
+        "analyse",
+        "--no-progress",
+        "--error-format=json",
+        "--memory-limit=1G",
+        "-c",
+        app / "phpstan.neon",
+        *autoload,
+        cwd=app,
     )
-    results = {}
-    for name, changes in MUTATIONS.items():
-        code = (HERE / "routes.php.dist").read_text()
-        for old, new in changes:
-            if code.count(old) != 1:
-                raise ValueError(old)
-            code = code.replace(old, new)
-        source = tmp / f"{name}.php"
-        source.write_text(code)
-        analysis = command(
-            "php",
-            "vendor/bin/phpstan",
-            "analyse",
-            "--no-progress",
-            "--error-format=json",
-            "--memory-limit=1G",
-            "-c",
-            config,
-            source,
-            ACTORS,
+    if analysis.returncode not in (0, 1) or not analysis.stdout:
+        raise RuntimeError(analysis.stderr)
+    report = json.loads(analysis.stdout)
+    if report["errors"]:
+        raise RuntimeError(report["errors"])
+    return [
+        message["message"]
+        for file in report["files"].values()
+        for message in file["messages"]
+    ]
+
+
+def prepare(framework, app):
+    if framework == "shirakaba":
+        app.mkdir()
+        shutil.copy(HERE / "routes.php.dist", app / "routes.php")
+        return
+    shutil.copytree(
+        HERE / framework,
+        app,
+        ignore=shutil.ignore_patterns("probe.php", "composer.lock"),
+    )
+    (app / "autoload.php").write_text(
+        AUTOLOAD.format(
+            vendor=str(vendor(framework) / "autoload.php"),
+            source=FRAMEWORKS[framework]["source"],
         )
-        if analysis.returncode not in (0, 1) or not analysis.stdout:
-            raise RuntimeError(analysis.stderr)
-        report = json.loads(analysis.stdout)
-        if report["errors"]:
-            raise RuntimeError(report["errors"])
-        errors = [
-            msg["message"]
-            for file in report["files"].values()
-            for msg in file["messages"]
-        ]
-        outcome = probe("shirakaba", source)
+    )
+
+
+def experiment(framework, tmp):
+    results = {}
+    variants = {"correct": []} | FRAMEWORKS[framework]["mutations"]
+    for name, changes in variants.items():
+        app = tmp / framework / name
+        app.parent.mkdir(exist_ok=True)
+        prepare(framework, app)
+        for file, old, new in changes:
+            code = (app / file).read_text()
+            if code.count(old) != 1:
+                raise ValueError(f"{framework} {name}: {old}")
+            (app / file).write_text(code.replace(old, new))
+        # The probe builds first: the Symfony analysis reads the container it compiles.
+        outcome = probe(framework, app)
+        errors = analyse(framework, app)
         results[name] = {
             "first": "analysis" if errors else outcome["stage"],
             "analysis": errors,
@@ -115,52 +284,71 @@ def experiment(tmp):
     return results
 
 
-def main():
-    with tempfile.TemporaryDirectory() as directory:
-        defects = experiment(Path(directory))
-    comparison = {
-        f: probe(f, HERE / "routes.php.dist")
-        for f in ("shirakaba", "laravel", "symfony")
-    }
-    lock = json.loads((HERE / "composer.lock").read_text())
-    sources = hashlib.sha256()
+def sources_hash():
+    digest = hashlib.sha256()
     for path in sorted(ROOT.glob("packages/*/src/**/*.php")):
-        sources.update(str(path.relative_to(ROOT)).encode() + b"\0")
-        sources.update(hashlib.sha256(path.read_bytes()).digest())
+        digest.update(str(path.relative_to(ROOT)).encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def fixtures():
+    files = [HERE / "run.py", HERE / "routes.php.dist", HERE / "probe.php.dist"]
+    files += [ACTORS / "Actor.php", ACTORS / "Tokens.php", ROOT / "composer.lock"]
+    for framework in ("laravel", "symfony"):
+        files += [
+            path for path in sorted((HERE / framework).rglob("*")) if path.is_file()
+        ]
+    return {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in files
+    }
+
+
+def versions():
+    found = {}
+    for framework in ("laravel", "symfony"):
+        lock = json.loads((HERE / framework / "composer.lock").read_text())
+        installed = {
+            p["name"]: p["version"] for p in lock["packages"] + lock["packages-dev"]
+        }
+        found[framework] = {
+            name: installed[name] for name in FRAMEWORKS[framework]["versions"]
+        }
+    return found
+
+
+def main():
+    for framework in ("laravel", "symfony"):
+        if not (vendor(framework) / "autoload.php").is_file():
+            raise SystemExit(
+                f"Run composer install -d tools/evals/comparison/{framework} first"
+            )
+    with tempfile.TemporaryDirectory() as directory:
+        defects = {
+            framework: experiment(framework, Path(directory))
+            for framework in FRAMEWORKS
+        }
     result = {
-        "packageSourcesSha256": sources.hexdigest(),
+        "packageSourcesSha256": sources_hash(),
         "commit": command("git", "rev-parse", "HEAD", check=True).stdout.strip(),
         "dirty": bool(command("git", "status", "--porcelain", check=True).stdout),
-        "php": command("php", "-r", "echo PHP_VERSION;", check=True).stdout,
-        "versions": {
-            p["name"]: p["version"]
-            for p in lock["packages"]
-            if p["name"]
-            in ("laravel/framework", "symfony/routing", "symfony/http-foundation")
-        },
-        "sha256": {
-            str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in [
-                HERE / "composer.lock",
-                HERE / "run.py",
-                HERE / "routes.php.dist",
-                HERE / "probe.php.dist",
-                ACTORS / "Actor.php",
-                ACTORS / "Tokens.php",
-                ROOT / "composer.lock",
-            ]
-        },
+        "php": command(PHP, "-r", "echo PHP_VERSION;", check=True).stdout,
+        "versions": versions(),
+        "sha256": fixtures(),
         "cases": CASES,
-        "comparison": comparison,
+        "comparison": {f: d["correct"]["probe"] for f, d in defects.items()},
         "defects": defects,
         "modelRuns": None,
     }
     print(json.dumps(result, indent=2))
-    if defects["correct"]["first"] or any(v["stage"] for v in comparison.values()):
-        raise SystemExit("Reference failed")
-    for name, result in defects.items():
-        if name != "correct" and not result["first"]:
-            raise SystemExit(f"Missed defect: {name}")
+    for framework, results in defects.items():
+        if results["correct"]["first"]:
+            raise SystemExit(f"Reference failed: {framework}")
+    # Laravel and Symfony may miss a defect; that is a result. Shirakaba must not regress.
+    for name, outcome in defects["shirakaba"].items():
+        if name != "correct" and not outcome["first"]:
+            raise SystemExit(f"Missed defect: shirakaba {name}")
 
 
 if __name__ == "__main__":
