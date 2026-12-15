@@ -217,6 +217,23 @@ jobs:
             complexity.json
           if-no-files-found: ignore
 
+  specifications:
+    name: Specifications
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: npm ci --prefix tools/quint --no-audit --no-fund
+      # Type check, then simulate the queue model against its invariants.
+      - run: composer spec:check
+      # The traces QueueModelTest replays must be the ones the model generates.
+      - run: composer spec:traces && git diff --exit-code -- tests/conformance/traces/queue
+
   steins:
     name: Steins (non-blocking)
     runs-on: ubuntu-latest

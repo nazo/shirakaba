@@ -32,6 +32,8 @@ use Shirakaba\Time\SystemClock;
  */
 final class DatabaseQueue implements Queue, WaitsForJobs
 {
+    private const string EXHAUSTED = 'The lease of the last attempt expired: the worker stopped without finishing the job.';
+
     /** The channel pushes notify on PostgreSQL; the payload is the queue name. */
     public const string CHANNEL = 'shirakaba_jobs';
 
@@ -134,6 +136,16 @@ final class DatabaseQueue implements Queue, WaitsForJobs
         return $db->transaction(function (Writer $db) use ($queues, $leaseSeconds): ?ReservedJob {
             $now = $this->clock->now();
             $due = static fn (Conditions $c): Conditions => $c->whereNull('reserved_until')->orWhere('reserved_until', '<', $now);
+            // A due job that already ran max_attempts times lost its last worker with the lease:
+            // it fails instead of running again (queue.qnt, attemptsWithinLimit).
+            Update::table($this->table)
+                ->set(['failed_at' => $now, 'error' => self::EXHAUSTED, 'reserved_until' => null, 'reservation' => null, 'unique_key' => null])
+                ->whereIn('queue', $queues)
+                ->whereNull('failed_at')
+                ->where('available_at', '<=', $now)
+                ->whereGroup($due)
+                ->whereColumn('attempts', '>=', 'max_attempts')
+                ->execute($db);
             $id = Select::from($this->table)
                 ->columns('id')
                 ->whereIn('queue', $queues)

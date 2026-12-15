@@ -65,6 +65,14 @@ crash. `shirakaba/queue` is designed around them.
   MySQL and PostgreSQL and a conditional update on SQLite (one Lua script per operation on Redis). A
   job whose lease expires is delivered again, so handlers must be idempotent; the guide shows how with
   a unique key. Exactly-once delivery is not achievable across a crash without idempotent handlers.
+- **Order and leases.** `reserve()` takes the due job with the earliest available time, then the
+  one pushed first. A lease is live through its last moment; after it, the job is due again at its
+  own time, and its holder may still acknowledge, release or fail it until another worker takes
+  it. A due job that already ran `maxAttempts` times is failed instead of handed out, so a job
+  that kills its worker does not run forever. Every queue follows the same contract, written as a
+  Quint model (`packages/queue/specifications/queue.qnt`) whose traces `tests/conformance`
+  replays against the in-memory, database and Redis queues; the repository's
+  `docs/research/evals/phase-3-quint.md` records how the model found what it fixed.
 - **Retries** are counted per job with a bounded number of attempts and backoff with jitter from the
   PSR-20 clock. After the last attempt, or when a handler throws `JobFailed` for a permanent failure,
   the job is marked failed and kept for inspection and manual retry.

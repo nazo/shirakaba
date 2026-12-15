@@ -206,7 +206,12 @@
         "evals:reference": "php tools/evals/bin/run --reference",
         "infection": "infection --configuration=tools/infection/infection.json5 --threads=max",
         "format": "mago fmt",
-        "format:check": "mago fmt --check"
+        "format:check": "mago fmt --check",
+        "spec:check": [
+            "tools/quint/node_modules/.bin/quint typecheck packages/queue/specifications/queue.qnt",
+            "tools/quint/node_modules/.bin/quint run packages/queue/specifications/queue.qnt --invariants liveTokensWereIssued attemptsWithinLimit --max-samples=10000 --max-steps=20 --seed=1 --verbosity=1"
+        ],
+        "spec:traces": "@php tools/quint/traces.php"
     },
     "require-dev": {
         "carthage-software/mago": "^1.60",

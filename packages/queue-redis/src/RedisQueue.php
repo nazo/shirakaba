@@ -32,27 +32,54 @@ final readonly class RedisQueue implements Queue
         if ARGV[7] ~= '' then
             if redis.call('SET', KEYS[3], ARGV[1], 'NX') == false then return 0 end
         end
-        redis.call('HSET', KEYS[1], 'queue', ARGV[2], 'type', ARGV[3], 'payload', ARGV[4], 'attempts', 0, 'max', ARGV[5], 'unique', ARGV[7], 'trace', ARGV[8], 'reservation', '')
+        -- seq orders jobs due at the same time by push, since ids are random.
+        local seq = redis.call('INCR', ARGV[9])
+        redis.call('HSET', KEYS[1], 'queue', ARGV[2], 'type', ARGV[3], 'payload', ARGV[4], 'attempts', 0, 'max', ARGV[5], 'unique', ARGV[7], 'trace', ARGV[8], 'reservation', '', 'at', ARGV[6], 'seq', seq)
         redis.call('ZADD', KEYS[2], ARGV[6], ARGV[1])
         return 1
         LUA;
 
     private const string RESERVE = <<<'LUA'
         local prefix, now, lease, token = ARGV[1], tonumber(ARGV[2]), tonumber(ARGV[3]), ARGV[4]
-        local expired = redis.call('ZRANGEBYSCORE', prefix .. 'leased', '-inf', now)
+        -- A lease runs through its last millisecond, as in DatabaseQueue. An expired job goes back
+        -- at its own time and keeps its reservation, which its worker may still finish until
+        -- another worker takes the job.
+        local expired = redis.call('ZRANGEBYSCORE', prefix .. 'leased', '-inf', '(' .. now)
         for _, id in ipairs(expired) do
             redis.call('ZREM', prefix .. 'leased', id)
-            local queue = redis.call('HGET', prefix .. 'job:' .. id, 'queue')
-            if queue then redis.call('ZADD', prefix .. 'due:' .. queue, now, id) end
+            local job = redis.call('HMGET', prefix .. 'job:' .. id, 'queue', 'at')
+            if job[1] then redis.call('ZADD', prefix .. 'due:' .. job[1], tonumber(job[2]) or now, id) end
         end
-        local best, bestScore = nil, nil
-        for i = 5, #ARGV do
-            local found = redis.call('ZRANGEBYSCORE', prefix .. 'due:' .. ARGV[i], '-inf', now, 'WITHSCORES', 'LIMIT', 0, 1)
-            if found[1] and (bestScore == nil or tonumber(found[2]) < bestScore) then
-                best, bestScore = found[1], tonumber(found[2])
+        -- The earliest time first, then the job pushed first: the sorted set orders equal times
+        -- by the random ids.
+        -- A job that already ran its maximum attempts lost its last worker with the lease: it
+        -- fails instead of running again (queue.qnt, attemptsWithinLimit).
+        local best
+        repeat
+            local bestScore, bestSeq = nil, nil
+            best = nil
+            for i = 5, #ARGV do
+                local first = redis.call('ZRANGEBYSCORE', prefix .. 'due:' .. ARGV[i], '-inf', now, 'WITHSCORES', 'LIMIT', 0, 1)
+                if first[1] then
+                    local score = tonumber(first[2])
+                    for _, id in ipairs(redis.call('ZRANGEBYSCORE', prefix .. 'due:' .. ARGV[i], score, score)) do
+                        local seq = tonumber(redis.call('HGET', prefix .. 'job:' .. id, 'seq')) or 0
+                        if bestScore == nil or score < bestScore or (score == bestScore and seq < bestSeq) then
+                            best, bestScore, bestSeq = id, score, seq
+                        end
+                    end
+                end
             end
-        end
-        if best == nil then return nil end
+            if best == nil then return nil end
+            local job = redis.call('HMGET', prefix .. 'job:' .. best, 'queue', 'attempts', 'max', 'unique')
+            local exhausted = tonumber(job[2]) >= tonumber(job[3])
+            if exhausted then
+                redis.call('ZREM', prefix .. 'due:' .. job[1], best)
+                redis.call('HSET', prefix .. 'job:' .. best, 'reservation', '', 'unique', '', 'error', 'The lease of the last attempt expired: the worker stopped without finishing the job.')
+                if job[4] and job[4] ~= '' then redis.call('DEL', prefix .. 'unique:' .. job[4]) end
+                redis.call('ZADD', prefix .. 'failed', now, best)
+            end
+        until not exhausted
         local key = prefix .. 'job:' .. best
         local queue = redis.call('HGET', key, 'queue')
         redis.call('ZREM', prefix .. 'due:' .. queue, best)
@@ -68,11 +95,15 @@ final readonly class RedisQueue implements Queue
         local prefix, id, token, action, at = ARGV[1], ARGV[2], ARGV[3], ARGV[4], ARGV[5]
         local key = prefix .. 'job:' .. id
         if redis.call('HGET', key, 'reservation') ~= token then return 0 end
-        if redis.call('ZREM', prefix .. 'leased', id) == 0 then return 0 end
+        -- Leased, or waiting again after its lease expired: the reservation is the holder's
+        -- until another worker takes the job.
+        local queue = redis.call('HGET', key, 'queue')
+        redis.call('ZREM', prefix .. 'leased', id)
+        redis.call('ZREM', prefix .. 'due:' .. queue, id)
         local unique = redis.call('HGET', key, 'unique')
         if action == 'release' then
-            redis.call('HSET', key, 'reservation', '')
-            redis.call('ZADD', prefix .. 'due:' .. redis.call('HGET', key, 'queue'), at, id)
+            redis.call('HSET', key, 'reservation', '', 'at', at)
+            redis.call('ZADD', prefix .. 'due:' .. queue, at, id)
             return 1
         end
         if unique and unique ~= '' then redis.call('DEL', prefix .. 'unique:' .. unique) end
@@ -116,7 +147,17 @@ final readonly class RedisQueue implements Queue
                     $this->prefix . 'due:' . $options->queue,
                     $this->prefix . 'unique:' . ($options->uniqueKey ?? ''),
                 ],
-                [$id, $options->queue, $type, $payload, $options->maxAttempts, self::milliseconds($available), $options->uniqueKey ?? '', $trace],
+                [
+                    $id,
+                    $options->queue,
+                    $type,
+                    $payload,
+                    $options->maxAttempts,
+                    self::milliseconds($available),
+                    $options->uniqueKey ?? '',
+                    $trace,
+                    $this->prefix . 'seq',
+                ],
             );
         });
 

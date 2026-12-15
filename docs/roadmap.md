@@ -255,22 +255,28 @@ constraints against columns, and migration plans compared with the previous rele
 
 ## Phase 3: advanced verification
 
-Start with a bounded Quint experiment on the queue contract (F §5–6): model reservation, lease
-expiry, retries and acknowledgement, and replay the same traces against the database, Redis and
-in-memory implementations.
+Done: the bounded Quint experiment on the queue contract (F §5–6), recorded in
+[phase-3-quint.md](research/evals/phase-3-quint.md). A model of reservation, lease expiry,
+retries and acknowledgement (`packages/queue/specifications/queue.qnt`) produces 50 traces that
+`tests/conformance/QueueModelTest.php` replays against the in-memory, database and Redis queues;
+CI checks the model and that the committed traces are current.
 
-Expand only if the experiment finds a defect that was missed, makes checking the implementations
-against each other cheaper or catches regressions when the contract changes.
+It found six problems, all fixed: the in-memory queue took jobs in another order than the database
+queue; the Redis queue ended leases a moment early, cancelled reservations nobody had taken (so a
+late acknowledgement failed against the documented contract), requeued expired jobs at the wrong
+time and ordered jobs due together at random; and every queue ran a job that kills its worker
+forever, whatever `maxAttempts` said.
 
-- If justified, `shirakaba/quint` with an ITF reader and a PHPUnit harness with shrinking, and an
-  evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
-  Quint exports.
-- Contracts and property-based tests (F §2), trace validation, concurrency and fault injection,
-  and models for connections, the outbox and the scheduler (F §7–8, §11).
+The decision is to keep the model and the replay, and not to build `shirakaba/quint` until a
+second model needs the same trace reader. Next, when they are worth it:
+
+- Extend the queue model with unique keys and several queues.
+- A second model, for the outbox, the scheduler or connection leases (F §7–8, §11), which would
+  justify `shirakaba/quint` with an ITF reader and a harness with shrinking.
+- An evaluation of `Transition` and `shirakaba/state-machine` with graph checks and Mermaid and
+  Quint exports; contracts and property-based tests (F §2); trace validation, concurrency and
+  fault injection.
 - Architecture examples using phpat and Deptrac in `verify` (V §5).
-
-**Done when** the queue experiment is reproducible and its findings, maintenance cost and decision
-on further investment are documented. A decision to stop is a valid outcome.
 
 ## Features for business applications
 

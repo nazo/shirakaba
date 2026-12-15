@@ -17,6 +17,8 @@ use Shirakaba\Time\SystemClock;
  */
 final class InMemoryQueue implements Queue
 {
+    private const string EXHAUSTED = 'The lease of the last attempt expired: the worker stopped without finishing the job.';
+
     /** @var array<int, array{type: string, payload: string, queue: string, availableAt: int, attempts: int, maxAttempts: int, reservation: ?string, until: int, failed: ?string, unique: ?string}> */
     private array $jobs = [];
 
@@ -62,7 +64,13 @@ final class InMemoryQueue implements Queue
     public function reserve(array $queues, int $leaseSeconds): ?ReservedJob
     {
         $now = $this->clock->now()->getTimestamp();
+        // The earliest available time first, then the oldest job, as DatabaseQueue orders them.
+        $candidates = [];
         foreach ($this->jobs as $id => $job) {
+            $candidates[] = [$id, $job];
+        }
+        usort($candidates, static fn (array $a, array $b): int => [$a[1]['availableAt'], $a[0]] <=> [$b[1]['availableAt'], $b[0]]);
+        foreach ($candidates as [$id, $job]) {
             if (
                 $job['failed'] !== null
                 || !in_array($job['queue'], $queues, true)
@@ -70,6 +78,10 @@ final class InMemoryQueue implements Queue
                 || $job['reservation'] !== null
                 && $job['until'] >= $now
             ) {
+                continue;
+            }
+            if ($job['attempts'] >= $job['maxAttempts']) {
+                $this->jobs[$id] = [...$job, 'reservation' => null, 'failed' => self::EXHAUSTED, 'unique' => null];
                 continue;
             }
             $token = bin2hex($this->random->getBytes(16));
