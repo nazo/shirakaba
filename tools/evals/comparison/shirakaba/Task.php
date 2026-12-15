@@ -17,5 +17,6 @@ final readonly class Task
         public string $title,
         #[Id] public int $id,
         public bool $done = false,
+        public bool $reminded = false,
     ) {}
 }

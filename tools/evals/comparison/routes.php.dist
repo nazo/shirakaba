@@ -16,13 +16,17 @@ use Shirakaba\Core\Extraction\Query;
 use Shirakaba\Core\Http\HttpFailure;
 use Shirakaba\Database\Database;
 use Shirakaba\Database\Reader;
+use Shirakaba\Database\Transaction;
 use Shirakaba\Database\Writer;
 use Shirakaba\DatabaseBridge\DatabaseMiddleware;
 use Shirakaba\DatabaseBridge\Db;
 use Shirakaba\Json\Json;
+use Shirakaba\Mailer\Address;
+use Shirakaba\Mailer\Email;
+use Shirakaba\Mailer\Mailer;
 use Shirakaba\Orm\Entities;
 
-return static function (Database $database): AppBuilder {
+return static function (Database $database, Mailer $mailer): AppBuilder {
     $app = new AppBuilder();
     $app->middleware(new DatabaseMiddleware($database));
     $app->middleware(new BearerAuthentication(new Tokens()));
@@ -38,6 +42,17 @@ return static function (Database $database): AppBuilder {
     $app->post('/tasks/{id}/complete', static function (#[Authorize(CompleteTask::class)] Task $task, #[Authenticated] Actor $actor, #[Db] Writer $db): Json {
         Entities::update(Entities::change($task, ['done' => true]), $db, scopes: [new InTenant($actor->id)]);
         return new Json(['id' => $task->id, 'done' => true]);
+    });
+    $app->post('/tasks/{id}/remind', static function (#[Path] int $id, #[Authenticated] Actor $actor, #[Db] Writer $db, #[Query] string $note = '') use ($mailer): Json {
+        $db->transaction(static function (Transaction $tx) use ($id, $actor, $note, $mailer): void {
+            $task = Entities::query(Task::class)->scoped(new InTenant($actor->id))->where('id', '=', $id)->fetchOne($tx) ?? throw new HttpFailure(404);
+            Entities::update(Entities::change($task, ['reminded' => true]), $tx, scopes: [new InTenant($actor->id)]);
+            $tx->afterCommit(static fn () => $mailer->send(new Email(new Address('app@example.com'), [new Address('ada@example.com')], 'Reminder', $task->title)));
+            if ($note === 'fail') {
+                throw new HttpFailure(409);
+            }
+        });
+        return new Json(['id' => $id, 'reminded' => true]);
     });
     $app->get('/users/1', static function (#[Authenticated] Actor $viewer, #[Query] string $fields = ''): Json {
         $user = ['id' => 1, 'name' => 'Ada'];

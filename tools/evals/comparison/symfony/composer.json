@@ -9,6 +9,7 @@
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/orm": "^3.8",
         "symfony/framework-bundle": "^8.2",
+        "symfony/mailer": "^8.2",
         "symfony/security-bundle": "^8.2",
         "symfony/yaml": "^8.2"
     },

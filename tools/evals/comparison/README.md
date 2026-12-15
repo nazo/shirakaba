@@ -38,10 +38,13 @@ lock file, installed under `vendor/shirakaba-eval-laravel` and `vendor/shirakaba
 Each case specifies the GET target, fixture token, expected status and expected JSON for
 successful responses. The cases cover a greeting with a required name, a tenant-scoped
 project lookup, a task lookup through each framework's tenant isolation, completing a task as an
-administrator, a member, another tenant and nobody, and adding an opt-in nickname while keeping
+administrator, a member, another tenant and nobody, a reminder that commits and one that rolls
+back, and adding an opt-in nickname while keeping
 the original user response unchanged. The tokens are `alpha` and `beta` for members of tenants 1
-and 2, and `root` for an administrator of tenant 1. Each request must leave the audit table empty. Failures list status, decoded
-success body and audit row count. Error bodies are outside the contract.
+and 2, and `root` for an administrator of tenant 1. Each request must leave the audit table empty
+and send only the mails its case expects. Failures list status, decoded success body, audit row
+count and mails sent; mail goes to a recording mailer, Laravel's `array` mailer and Symfony's
+`null://` transport. Error bodies are outside the contract.
 
 Every request starts from the same in-memory SQLite data. Shirakaba uses `TestClient`.
 Laravel and Symfony boot a fresh application for each request, as under PHP-FPM, and
@@ -67,6 +70,10 @@ copy, written the way that framework's application would contain it:
   `#[IsGranted('complete', subject: 'task')]`). In Shirakaba the declaration is also what loads
   the task, so the parameter is left without a source; rewriting the handler to load the task
   another way is a different defect, not measured here.
+- **Mail inside a transaction:** POST /tasks/{id}/remind marks the task and sends a reminder; with
+  `?note=fail` the transaction rolls back with a 409. The correct applications send after the
+  commit (`$tx->afterCommit()`, `DB::afterCommit()`, after `wrapInTransaction()`); the defect sends
+  inside the transaction, so the rolled-back request still sends a mail.
 
 Each copy goes through three stages, and the earliest one that reports the defect is
 recorded:
@@ -74,7 +81,7 @@ recorded:
 - **Analysis:** PHPStan at maximum level with the framework's usual extensions.
 - **Build:** Shirakaba builds the application. Laravel runs `optimize`, and Symfony
   compiles its container and runs `lint:container`.
-- **Tests:** the nineteen HTTP cases.
+- **Tests:** the twenty-one HTTP cases.
 
 All three stages run even after an earlier one has reported the defect. A null first
 stage means no detection. The command fails when a correct application fails, or when

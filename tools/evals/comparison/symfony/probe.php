@@ -31,15 +31,21 @@ foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERRO
     $connection = $kernel->getContainer()->get('doctrine')->getConnection();
     assert($connection instanceof Connection);
     $connection->executeStatement('CREATE TABLE projects (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL)');
-    $connection->executeStatement('CREATE TABLE tasks (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)');
+    $connection->executeStatement('CREATE TABLE tasks (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, reminded INTEGER NOT NULL DEFAULT 0)');
     $connection->executeStatement("INSERT INTO tasks (id, tenant_id, title) VALUES (17, 1, 'Write'), (18, 2, 'Review')");
     $connection->executeStatement('CREATE TABLE audit (id INTEGER)');
     $connection->executeStatement("INSERT INTO projects VALUES (7, 1, 'One'), (8, 2, 'Two')");
+    $mails = 0;
+    $dispatcher = $kernel->getContainer()->get('event_dispatcher');
+    assert($dispatcher instanceof Symfony\Component\EventDispatcher\EventDispatcherInterface);
+    $dispatcher->addListener(Symfony\Component\Mailer\Event\SentMessageEvent::class, static function () use (&$mails): void {
+        $mails++;
+    });
     $request = Request::create($url, $method, server: $token ? ['HTTP_AUTHORIZATION' => "Bearer $token"] : []);
     $response = $kernel->handle($request);
     $kernel->terminate($request, $response);
     $status = $response->getStatusCode();
     $body = $status === 200 ? json_decode((string) $response->getContent(), true) : null;
-    echo json_encode([$status, $body, $connection->fetchOne('SELECT COUNT(*) FROM audit')]), "\n";
+    echo json_encode([$status, $body, $connection->fetchOne('SELECT COUNT(*) FROM audit'), $mails]), "\n";
     $kernel->shutdown();
 }

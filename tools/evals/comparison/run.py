@@ -55,13 +55,18 @@ CASES = {
     "complete-member": ("POST", "/tasks/17/complete", "alpha", 403, None),
     "complete-foreign": ("POST", "/tasks/18/complete", "root", 404, None),
     "complete-anonymous": ("POST", "/tasks/17/complete", None, 401, None),
+    "remind": ("POST", "/tasks/17/remind", "alpha", 200, {"id": 17, "reminded": True}),
+    "remind-rolled-back": ("POST", "/tasks/17/remind?note=fail", "alpha", 409, None),
 }
+# Mails each case sends; every other case sends none.
+MAILS = {"remind": 1}
 # The same defects, written the way each framework's application would contain them: the
 # authentication requirement of GET /users/1 is removed, the tenant check of GET /projects/{id}
 # is removed, GET /projects/{id} writes an audit row, and the tenant isolation of GET /tasks/{id}
 # (each framework's own: a required ORM scope, a global scope, a Doctrine filter) is left out,
 # switched off, or bypassed with SQL that has no tenant condition, and the authorization of
-# POST /tasks/{id}/complete (a policy, ->can(), #[IsGranted]) is removed.
+# POST /tasks/{id}/complete (a policy, ->can(), #[IsGranted]) is removed, and POST
+# /tasks/{id}/remind sends its mail inside the transaction instead of after the commit.
 FRAMEWORKS = {
     "shirakaba": {
         "mutations": {
@@ -84,13 +89,17 @@ FRAMEWORKS = {
                 ),
             ],
             "missing-tenant-scope": [
-                ("routes.php", "->scoped(new InTenant($actor->id))", "")
+                (
+                    "routes.php",
+                    "->scoped(new InTenant($actor->id))->where('id', '=', $id)->fetchOne($db)",
+                    "->where('id', '=', $id)->fetchOne($db)",
+                )
             ],
             "bypass-tenant-scope": [
                 (
                     "routes.php",
-                    "->scoped(new InTenant($actor->id))",
-                    "->withoutScope(InTenant::class)",
+                    "->scoped(new InTenant($actor->id))->where('id', '=', $id)->fetchOne($db)",
+                    "->withoutScope(InTenant::class)->where('id', '=', $id)->fetchOne($db)",
                 )
             ],
             "missing-authorization": [
@@ -98,6 +107,13 @@ FRAMEWORKS = {
                     "routes.php",
                     "#[Authorize(CompleteTask::class)] Task $task",
                     "Task $task",
+                )
+            ],
+            "mail-in-transaction": [
+                (
+                    "routes.php",
+                    "$tx->afterCommit(static fn () => $mailer->send(new Email(new Address('app@example.com'), [new Address('ada@example.com')], 'Reminder', $task->title)));",
+                    "$mailer->send(new Email(new Address('app@example.com'), [new Address('ada@example.com')], 'Reminder', $task->title));",
                 )
             ],
             "raw-sql-tenant": [
@@ -146,8 +162,8 @@ FRAMEWORKS = {
             "bypass-tenant-scope": [
                 (
                     "app/Http/Controllers/TaskController.php",
-                    "Task::query()->findOrFail",
-                    "Task::withoutGlobalScope(\\App\\Models\\Scopes\\TenantScope::class)->findOrFail",
+                    "Task::query()->findOrFail($task)->only",
+                    "Task::withoutGlobalScope(\\App\\Models\\Scopes\\TenantScope::class)->findOrFail($task)->only",
                 )
             ],
             "missing-authorization": [
@@ -155,6 +171,13 @@ FRAMEWORKS = {
                     "routes/api.php",
                     "    ->middleware('auth')\n    ->can('complete', 'task');",
                     "    ->middleware('auth');",
+                )
+            ],
+            "mail-in-transaction": [
+                (
+                    "app/Http/Controllers/TaskController.php",
+                    "DB::afterCommit(static fn () => Mail::raw($title, static fn (Message $message) => $message->to('ada@example.com')->subject('Reminder')));",
+                    "Mail::raw($title, static fn (Message $message) => $message->to('ada@example.com')->subject('Reminder'));",
                 )
             ],
             "raw-sql-tenant": [
@@ -223,6 +246,19 @@ FRAMEWORKS = {
                     "    #[IsGranted('complete', subject: 'task')]\n",
                     "",
                 )
+            ],
+            "mail-in-transaction": [
+                (
+                    "src/Controller/TaskController.php",
+                    "static function () use ($task, $note): void {\n            $task->reminded = true;\n",
+                    "static function () use ($task, $note, $mailer): void {\n            $task->reminded = true;\n"
+                    "            $mailer->send(new Email()->from('app@example.com')->to('ada@example.com')->subject('Reminder')->text($task->title));\n",
+                ),
+                (
+                    "src/Controller/TaskController.php",
+                    "        $mailer->send(\n            new Email()\n                ->from('app@example.com')\n                ->to('ada@example.com')\n                ->subject('Reminder')\n                ->text($task->title),\n        );\n",
+                    "",
+                ),
             ],
             "raw-sql-tenant": [
                 (
@@ -315,7 +351,7 @@ def probe(framework, app):
         CASES.items(), lines[1:], strict=True
     ):
         actual = json.loads(line)
-        if actual != [status, body, 0]:
+        if actual != [status, body, 0, MAILS.get(name, 0)]:
             failures[name] = actual
     return {"stage": "tests" if failures else None, "failures": failures}
 

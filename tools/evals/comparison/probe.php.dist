@@ -11,7 +11,7 @@ use Shirakaba\Database\Database;
 $pdo = PDO::connect('sqlite::memory:');
 $pdo->exec("CREATE TABLE projects(id INTEGER, tenant_id INTEGER, title TEXT);
     INSERT INTO projects VALUES (7,1,'One'),(8,2,'Two');
-    CREATE TABLE tasks(id INTEGER, tenant_id INTEGER, title TEXT, done INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE tasks(id INTEGER, tenant_id INTEGER, title TEXT, done INTEGER NOT NULL DEFAULT 0, reminded INTEGER NOT NULL DEFAULT 0);
     INSERT INTO tasks (id, tenant_id, title) VALUES (17,1,'Write'),(18,2,'Review');
     CREATE TABLE audit(id INTEGER)");
 
@@ -22,7 +22,8 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 $builder = require $argv[1];
-$client = new TestClient($builder(new Database(static fn (): PDO => $pdo))->build());
+$mailer = new Shirakaba\Mailer\Testing\RecordingMailer();
+$client = new TestClient($builder(new Database(static fn (): PDO => $pdo), $mailer)->build());
 $send = static function ($method, $url, $headers) use ($client) {
     $response = $client->request($method, $url, $headers);
     return [$response->getStatusCode(), (string) $response->getBody()];
@@ -30,6 +31,7 @@ $send = static function ($method, $url, $headers) use ($client) {
 echo "built\n";
 foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$method, $url, $token]) {
     $pdo->exec("DELETE FROM audit");
+    $mailer->clear();
     [$status, $body] = $send($method, $url, $token ? ['Authorization' => "Bearer $token"] : []);
-    echo json_encode([$status, $status === 200 ? json_decode($body, true) : null, $pdo->query('SELECT COUNT(*) FROM audit')->fetchColumn()]), "\n";
+    echo json_encode([$status, $status === 200 ? json_decode($body, true) : null, $pdo->query('SELECT COUNT(*) FROM audit')->fetchColumn(), count($mailer->sent())]), "\n";
 }

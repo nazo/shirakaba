@@ -49,6 +49,14 @@ foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERRO
     $kernel->terminate($request, $response);
     $status = $response->getStatusCode();
     $body = $status === 200 ? json_decode((string) $response->getContent(), true) : null;
-    echo json_encode([$status, $body, DB::table('audit')->count()]), "\n";
+    $mails = $app->make('mailer')->getSymfonyTransport();
+    echo
+        json_encode([
+            $status,
+            $body,
+            DB::table('audit')->count(),
+            $mails instanceof Illuminate\Mail\Transport\ArrayTransport ? $mails->messages()->count() : -1,
+        ]),
+        "\n";
     $app->flush();
 }

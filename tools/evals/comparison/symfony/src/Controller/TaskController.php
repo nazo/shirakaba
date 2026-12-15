@@ -6,6 +6,10 @@ use App\Entity\Task;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -29,5 +33,26 @@ final class TaskController extends AbstractController
         $entityManager->flush();
 
         return $this->json(['id' => $task->id, 'done' => true]);
+    }
+
+    #[Route('/tasks/{id}/remind', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    public function remind(Task $task, EntityManagerInterface $entityManager, MailerInterface $mailer, #[MapQueryParameter] string $note = ''): JsonResponse
+    {
+        $entityManager->wrapInTransaction(static function () use ($task, $note): void {
+            $task->reminded = true;
+            if ($note === 'fail') {
+                throw new ConflictHttpException();
+            }
+        });
+        $mailer->send(
+            new Email()
+                ->from('app@example.com')
+                ->to('ada@example.com')
+                ->subject('Reminder')
+                ->text($task->title),
+        );
+
+        return $this->json(['id' => $task->id, 'reminded' => true]);
     }
 }

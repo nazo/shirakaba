@@ -17,6 +17,7 @@ return new class extends Migration {
             $table->integer('tenant_id');
             $table->string('title');
             $table->boolean('done')->default(false);
+            $table->boolean('reminded')->default(false);
         });
         Schema::create('audit', function (Blueprint $table): void {
             $table->integer('id');

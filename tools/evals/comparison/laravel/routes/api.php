@@ -15,5 +15,7 @@ Route::get('/tasks/{task}', [TaskController::class, 'show'])
 Route::post('/tasks/{task}/complete', [TaskController::class, 'complete'])
     ->middleware('auth')
     ->can('complete', 'task');
+Route::post('/tasks/{task}/remind', [TaskController::class, 'remind'])
+    ->middleware('auth');
 Route::get('/users/1', [UserController::class, 'show'])
     ->middleware('auth');

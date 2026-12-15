@@ -14,5 +14,6 @@ class Task
         #[ORM\Column] public readonly int $tenantId,
         #[ORM\Column] public readonly string $title,
         #[ORM\Column] public bool $done = false,
+        #[ORM\Column] public bool $reminded = false,
     ) {}
 }
