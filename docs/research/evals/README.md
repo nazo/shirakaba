@@ -12,7 +12,7 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
-| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `555e917` |
+| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `ed1ba87` |
 | [phase-3-quint.md](phase-3-quint.md) | The Quint model of the queue, its replay against three queues, six findings and the decision |
 | [teams-defects.json](teams-defects.json) | Drift, secret and bypass defects injected into Teams, and the `verify` check that reported each |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
@@ -31,12 +31,13 @@ passed the twenty-one HTTP cases with no analysis error. The first three were re
 with the same results; the tenant isolation defects were added in `581bb14` and `63594b6`, and
 the rules for SQL reaching a scoped table and for `withoutScope()` in `63594b6` and `4474ab3`;
 the missing authorization in `d27f0e5`, after `#[Authorize]` was added; the mail inside a
-transaction in `555e917`, after `EffectInTransactionRule`.
+transaction in `555e917`, after `EffectInTransactionRule`. The record is now from `ed1ba87`, after
+`TenantTableRule`; only the missing tenant check moved.
 
 | Defect | Shirakaba | Laravel (Larastan) | Symfony (phpstan-symfony, phpstan-doctrine) |
 | --- | --- | --- | --- |
 | Missing authentication | Build | Tests | Tests |
-| Missing tenant check in raw SQL, a policy or a voter | Tests | Tests | Tests |
+| Missing tenant check in raw SQL, a policy or a voter | Analysis | Tests | Tests |
 | Write on GET | Analysis | Tests | Tests |
 | Missing tenant isolation (required scope, global scope, Doctrine filter) | Analysis | Tests | Tests |
 | Tenant isolation switched off | Analysis | Tests | Tests |
@@ -49,8 +50,10 @@ transaction in `555e917`, after `EffectInTransactionRule`.
 - Shirakaba's `RequiredScopeRule` reports a query of a `#[RequiredScope]` entity without the
   scope, `ScopedTableAccessRule` SQL that reaches its table, and `WithoutRequiredScopeRule` a
   `withoutScope()` that switches it off, the last two outside `shirakaba.unscopedPaths`. A tenant
-  predicate in raw SQL on a table that no scoped entity maps (the projects lookup) still reaches
-  the tests.
+  predicate missing from raw SQL on a table that no scoped entity maps (the projects lookup)
+  reached the tests until `ed1ba87`; since then `TenantTableRule` reports it, given
+  `shirakaba.tenantColumns` and a schema the analysis reads, for which the comparison's tables
+  moved from the probe script into a migration.
 - `#[Authorize]` is what loads the resource, so removing it leaves the handler parameter without a
   source and the build fails. A handler rewritten to load the task without the policy is a
   different defect, which this experiment does not inject; it would reach the tests unless the
@@ -65,8 +68,8 @@ transaction in `555e917`, after `EffectInTransactionRule`.
 
 Phase 2C injects defects into Teams and records the first `bin/app verify` check that reports
 each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The baseline is from
-`e5be3c8`; the current record from `740c248`, after `Secret`, the schema check in `verify` and
-`BypassedAbstractionRule`.
+`e5be3c8`; the current record from `ed1ba87`, after `Secret`, the schema check in `verify`,
+`BypassedAbstractionRule` and `TenantTableRule`.
 
 | Defect | Baseline | Now |
 | --- | --- | --- |
@@ -76,10 +79,11 @@ each ([teams_defects.py](../../../tools/evals/README.md#defects-in-teams)). The 
 | A column type that differs from the entity | Missed (SQLite stores the value anyway) | Schema check |
 | An entity property without a column | Tests | Schema check |
 | A declared response that differs from `openapi.json` | OpenAPI | OpenAPI |
+| Configuration read with `getenv()` in a handler | Missed | Analysis (`BypassedAbstractionRule`) |
+| A project looked up without its organisation (a table no scoped entity maps) | Tests (measured with `tenantColumns` removed) | Analysis (`TenantTableRule`) |
 
 Every injected defect is now reported before the tests, and the correct application passes every
 check.
-| Configuration read with `getenv()` in a handler | Missed | Analysis (`BypassedAbstractionRule`) |
 
 ## Complexity baseline
 

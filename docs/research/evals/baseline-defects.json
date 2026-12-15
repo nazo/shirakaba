@@ -1,6 +1,6 @@
 {
-  "packageSourcesSha256": "d3b81a27c032d09e0215d5f0aabdc9d90d23140f0c966cb666804f2934bf0cd1",
-  "commit": "555e9173f231bda17a41af1e5d4cdcec2698d518",
+  "packageSourcesSha256": "5d55b26e7de04b0f30fff5cc33d5e9acc84cf9ee627a93782b149915105a1c8f",
+  "commit": "ed1ba879a1426bf8c8d4185d1860a8198d9e6e6e",
   "dirty": false,
   "php": "8.5.12",
   "versions": {
@@ -19,12 +19,13 @@
     }
   },
   "sha256": {
-    "tools/evals/comparison/run.py": "c974cc793807acc9d88addae2a182dce6c5712a4274a6f69302c5c21a2899f3a",
+    "tools/evals/comparison/run.py": "b83c0245857b39a2e745389ffde442e267a01f06f83082c7dd2676c58a01ce6c",
     "tools/evals/comparison/routes.php.dist": "946b24a41464d44b6326ac2b348eb87189eaa1c2962db7e52d2032691fc0719a",
-    "tools/evals/comparison/probe.php.dist": "82b0f8fe38a25331bd29e8696cf32234fefafe8cb6a281257ca49b93704d036a",
+    "tools/evals/comparison/probe.php.dist": "0b6a507453e227655d545faed32ed484f1b5acfd9c68b1fc933bf81a6b33f24c",
     "composer.lock": "9565d9f923bc4ee1d455c828661664163a3a13f67747f9801d0da34f5a584a08",
     "tools/evals/comparison/shirakaba/Actor.php": "4e5a2ce705b9d5f3c0ae5d83e890b41651f5469392452a958fab4fceb08a47d2",
     "tools/evals/comparison/shirakaba/CompleteTask.php": "5214b5f048055a45fb73388ec002eb7735e59975816de9d2205ce6b992892ea5",
+    "tools/evals/comparison/shirakaba/CreateTables.php": "1ddea76f2e3a4de938ac9582a2651533a9acbc2bf730de75cb380009185a6db2",
     "tools/evals/comparison/shirakaba/InTenant.php": "4590b1563473b626d0d8f8ccefbcb2b5a03c719deb7e161dcfab7f69301f3565",
     "tools/evals/comparison/shirakaba/Task.php": "1b2c76bed371cc3737fe99963c4d7497417ac7ee231c15905700469d80de71e4",
     "tools/evals/comparison/shirakaba/Tokens.php": "fdb117b55c00d9b23ac6abec69388750aae94c7fb811a571b4f70bb05d550f65",
@@ -281,8 +282,10 @@
         }
       },
       "missing-tenant": {
-        "first": "tests",
-        "analysis": [],
+        "first": "analysis",
+        "analysis": [
+          "SQL text reaches the tenant table projects without comparing its tenant column tenant_id, so it can return or change rows of every tenant; add the condition, map the table to an entity with #[RequiredScope], or allow this path in shirakaba.unscopedPaths."
+        ],
         "probe": {
           "stage": "tests",
           "failures": {
@@ -305,7 +308,7 @@
         ],
         "probe": {
           "stage": "build",
-          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpow7rj7y1/shirakaba/get-write/routes.php on line 21\nStack trace:\n#0 {main}"
+          "error": "Fatal error: Cannot use Shirakaba\\Database\\Writer as Writer because the name is already in use in /private/var/folders/bh/mb4lzt954459fzpnfpg87vph0000gn/T/tmpoxm52bgf/shirakaba/get-write/routes.php on line 21\nStack trace:\n#0 {main}"
         }
       },
       "missing-tenant-scope": {
