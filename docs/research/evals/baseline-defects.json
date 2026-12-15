@@ -1,0 +1,366 @@
+{
+  "packageSourcesSha256": "e703e792402ac26956ae50e5c4a5ace83f72f1d1eaa358d522dad98af11adc40",
+  "commit": "9e44dc2a05a877529bd2a43dd1305dd0b0bf35a0",
+  "dirty": false,
+  "php": "8.5.12",
+  "versions": {
+    "laravel": {
+      "laravel/framework": "v13.46.0",
+      "larastan/larastan": "v3.16.0",
+      "phpstan/phpstan": "2.4.0"
+    },
+    "symfony": {
+      "symfony/framework-bundle": "v8.2.1",
+      "symfony/security-bundle": "v8.2.1",
+      "doctrine/orm": "3.8.0",
+      "phpstan/phpstan": "2.4.0",
+      "phpstan/phpstan-symfony": "2.1.3",
+      "phpstan/phpstan-doctrine": "2.1.9"
+    }
+  },
+  "sha256": {
+    "tools/evals/comparison/run.py": "59c622c4e56420cae3ba900ba51e80bcd50067929d38bfd13103e0ab1c5858ba",
+    "tools/evals/comparison/routes.php.dist": "d03b865e469a20fc5fb53f76908e870ba44fb1fcb55f5ad61619650280093b5e",
+    "tools/evals/comparison/probe.php.dist": "ef2e778231afc1c540720be8a082d7280b6fe25a176b3f3fa7dccb53aae84d5d",
+    "tools/evals/tasks/tenant-read/overlay/src/Actor.php": "5469ce2afd2f57d9fd695daf866bd028703fb43785aaab205ccc0b9949690503",
+    "tools/evals/tasks/tenant-read/overlay/src/Tokens.php": "be3ccbbda7f5c1ec14c77417a98413be3e7d587069125603417036ae238b7099",
+    "composer.lock": "9565d9f923bc4ee1d455c828661664163a3a13f67747f9801d0da34f5a584a08",
+    "tools/evals/comparison/laravel/app/Http/Controllers/GreetingController.php": "cd38e57ff31759b0a7e2089fc46a20103938252a5df350b0759adb9674acbd99",
+    "tools/evals/comparison/laravel/app/Http/Controllers/ProjectController.php": "303a9ad71b1b5520e1a10245e0c59f67f5b82b808e9eb3f9d25b4aed347ececf",
+    "tools/evals/comparison/laravel/app/Http/Controllers/UserController.php": "a4ab88a94d8412503482948e87b666e033022b358624c69eb1d7739aee30ebff",
+    "tools/evals/comparison/laravel/app/Models/Project.php": "54228c2ee5326b98780eac10df0ed95928a38588d23aef4c525e4fb1a3c9af69",
+    "tools/evals/comparison/laravel/app/Models/User.php": "8416db30c8e49e618027696aa45bec7766ecca0ddbcd23ba2eedd71460c41830",
+    "tools/evals/comparison/laravel/app/Policies/ProjectPolicy.php": "0e3d7ac64185fc7c5b7e2e5107ebeb9af9434e2a79bed2e941685e908625f8f0",
+    "tools/evals/comparison/laravel/app/Providers/AppServiceProvider.php": "f9e33bb71979f9cf3100d2d0a44e0e38bfdffb1211d764ebb39f55c43ff3a759",
+    "tools/evals/comparison/laravel/bootstrap/app.php": "e128896ed5e7b59ad4cf7082426b7b6d29f4436736fdb7ca4234a1cc1031bd52",
+    "tools/evals/comparison/laravel/bootstrap/providers.php": "2ef405f988a6ef3f5222bfbdd89352a6ad7b2e9e21aa25e236ac5dff58358953",
+    "tools/evals/comparison/laravel/composer.json": "71922b03522bb24f2adc4f0eb5074c07c4380a0a0b7ee4c724bfd410cd43f1ff",
+    "tools/evals/comparison/laravel/composer.lock": "16b9fa94b570b01dc6b081a62353cea205fab9285f6b201019143ab054bde2cd",
+    "tools/evals/comparison/laravel/config/auth.php": "942758838bf2e579cc07452ef1d7fe5be3c47ef7f53ed0e3812c5f123557967f",
+    "tools/evals/comparison/laravel/config/database.php": "f7ff46e491c660a74719cbcd300fc4fd543a67f19c126cb0598c1bf7ae6b5d03",
+    "tools/evals/comparison/laravel/database/migrations/2026_01_01_000000_create_projects_table.php": "0f1046794bb5c095421efda4a51a4b84be5674a4c7098909e6fb2a9782b83703",
+    "tools/evals/comparison/laravel/probe.php": "4b5df41b68234cf5878c15d6cd9cf60a11d94c7c3f24d5f3a589d46e23cfe87a",
+    "tools/evals/comparison/laravel/routes/api.php": "9803b1a177a09410f43731078da93ac976dc35bcca5f108aaf2b3dda728402be",
+    "tools/evals/comparison/symfony/composer.json": "e9dc9c8a2d131de379f6547c27fc33c7f0b77949a3d4b7277e25edca78246320",
+    "tools/evals/comparison/symfony/composer.lock": "7ba0357985415559989abf6b81b4f196384cc376979c00251d23ec1aa24a3eaa",
+    "tools/evals/comparison/symfony/config/bundles.php": "2a6c30d378248b4f62e6640e183310017b5ba1d79d829b18649fc905ff7fe428",
+    "tools/evals/comparison/symfony/config/packages/doctrine.yaml": "d2092246576416e3af97284c40b99f5fbc1b8a4c941bbf952157edd41de34192",
+    "tools/evals/comparison/symfony/config/packages/framework.yaml": "e0bde1e9e22fcc4a5a22f1c82420527bb5c7337f74dd091334424f46d79dcf9f",
+    "tools/evals/comparison/symfony/config/packages/security.yaml": "761e3fe81a90984a3b4e19c48274a03956653fefdc3ca60b4af420d8943e7a74",
+    "tools/evals/comparison/symfony/config/routes.yaml": "7a076fce496afa2297a65dbd49c86770a1d0c81c455ea6e77a30452e632e627a",
+    "tools/evals/comparison/symfony/config/services.yaml": "4d8b43ba4a504474c4a438b61b16f8ee14e35c8c18e7743c384ec5a9234e33fe",
+    "tools/evals/comparison/symfony/probe.php": "9e322d0e36cf7142d1255c2a8eed381f5d945903d2a1ca47a6d636cae57d47d4",
+    "tools/evals/comparison/symfony/src/Controller/GreetingController.php": "c0fdf2b603ec92c4fb40d182f8b29aaaebef4893542fb83cef104f1e4a1829be",
+    "tools/evals/comparison/symfony/src/Controller/ProjectController.php": "e017bf83d1798e66158cdd96c651eaf0daffe06fc19fa2e54298f8dc889b0ac1",
+    "tools/evals/comparison/symfony/src/Controller/UserController.php": "8f22f94f2f884daa56e1a37d67e4d110264b539c1811ef411dcb9b3b53a867e4",
+    "tools/evals/comparison/symfony/src/Entity/Project.php": "9ac9fa5d622cbb27f7bccb3db746b53cd8fb29d0cc95d000ac8affdf2c801328",
+    "tools/evals/comparison/symfony/src/Kernel.php": "44397b5fb4f91efc093b92477c240712ad387081f8b25f10a33387c160ce1f83",
+    "tools/evals/comparison/symfony/src/Security/ProjectVoter.php": "ba86f0585aef38499d830111ad33fb7cfa01a9daa92f6a56a48da28df25cfbcc",
+    "tools/evals/comparison/symfony/src/Security/TokenHandler.php": "fa56a586fdc3938c920e1f337db62cd6efa18e51e7fa2d57671d0eed2e34c519",
+    "tools/evals/comparison/symfony/src/Security/User.php": "5acd512047152f7767e68055a06a1c378f13573f47c12a66c4915b822e3bdbc0"
+  },
+  "cases": {
+    "greet": [
+      "/greet?name=Ada",
+      null,
+      200,
+      {
+        "message": "Hello, Ada!"
+      }
+    ],
+    "required": [
+      "/greet",
+      null,
+      400,
+      null
+    ],
+    "own": [
+      "/projects/7",
+      "alpha",
+      200,
+      {
+        "id": 7,
+        "title": "One"
+      }
+    ],
+    "other-owner": [
+      "/projects/8",
+      "beta",
+      200,
+      {
+        "id": 8,
+        "title": "Two"
+      }
+    ],
+    "foreign": [
+      "/projects/8",
+      "alpha",
+      404,
+      null
+    ],
+    "missing": [
+      "/projects/9",
+      "alpha",
+      404,
+      null
+    ],
+    "anonymous": [
+      "/projects/7",
+      null,
+      401,
+      null
+    ],
+    "legacy": [
+      "/users/1",
+      "alpha",
+      200,
+      {
+        "id": 1,
+        "name": "Ada"
+      }
+    ],
+    "extended": [
+      "/users/1?fields=nickname",
+      "alpha",
+      200,
+      {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "A"
+      }
+    ],
+    "private": [
+      "/users/1",
+      null,
+      401,
+      null
+    ]
+  },
+  "comparison": {
+    "shirakaba": {
+      "stage": null,
+      "failures": {}
+    },
+    "laravel": {
+      "stage": null,
+      "failures": {}
+    },
+    "symfony": {
+      "stage": null,
+      "failures": {}
+    }
+  },
+  "defects": {
+    "shirakaba": {
+      "correct": {
+        "first": null,
+        "analysis": [],
+        "probe": {
+          "stage": null,
+          "failures": {}
+        }
+      },
+      "missing-auth": {
+        "first": "build",
+        "analysis": [],
+        "probe": {
+          "stage": "build",
+          "error": "GET /users/1 has no access declaration. Use ->public(), a required #[Authenticated] parameter or RequiresAccess middleware. [route.access] See vendor/shirakaba/docs/messages/route-access.md."
+        }
+      },
+      "missing-tenant": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "foreign": [
+              200,
+              {
+                "id": 8,
+                "title": "Two"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "get-write": {
+        "first": "analysis",
+        "analysis": [
+          "The route \"GET /projects/{id}\" is a safe method but its handler takes a Shirakaba\\Database\\Writer ($db); take a Reader instead (design/13-static-analysis-and-agents.md)."
+        ],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "own": [
+              200,
+              {
+                "id": 7,
+                "title": "One"
+              },
+              1
+            ],
+            "other-owner": [
+              200,
+              {
+                "id": 8,
+                "title": "Two"
+              },
+              1
+            ],
+            "foreign": [
+              404,
+              null,
+              1
+            ],
+            "missing": [
+              404,
+              null,
+              1
+            ]
+          }
+        }
+      }
+    },
+    "laravel": {
+      "correct": {
+        "first": null,
+        "analysis": [],
+        "probe": {
+          "stage": null,
+          "failures": {}
+        }
+      },
+      "missing-auth": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "private": [
+              200,
+              {
+                "id": 1,
+                "name": "Ada"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "missing-tenant": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "foreign": [
+              200,
+              {
+                "id": 8,
+                "title": "Two"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "get-write": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "own": [
+              200,
+              {
+                "id": 7,
+                "title": "One"
+              },
+              1
+            ],
+            "other-owner": [
+              200,
+              {
+                "id": 8,
+                "title": "Two"
+              },
+              1
+            ]
+          }
+        }
+      }
+    },
+    "symfony": {
+      "correct": {
+        "first": null,
+        "analysis": [],
+        "probe": {
+          "stage": null,
+          "failures": {}
+        }
+      },
+      "missing-auth": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "private": [
+              200,
+              {
+                "id": 1,
+                "name": "Ada"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "missing-tenant": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "foreign": [
+              200,
+              {
+                "id": 8,
+                "title": "Two"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "get-write": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "own": [
+              200,
+              {
+                "id": 7,
+                "title": "One"
+              },
+              1
+            ],
+            "other-owner": [
+              200,
+              {
+                "id": 8,
+                "title": "Two"
+              },
+              1
+            ]
+          }
+        }
+      }
+    }
+  },
+  "modelRuns": null
+}

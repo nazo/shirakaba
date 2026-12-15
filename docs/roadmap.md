@@ -90,15 +90,15 @@ alternatives and the reasons for these priorities:
 
 | Question | Evidence | Status |
 | --- | --- | --- |
-| Do the implementations agree on common HTTP contracts? | All three passed ten cases; Laravel and Symfony were routing components only | Measured |
+| Do the implementations agree on common HTTP contracts? | All three passed ten cases as full applications | Measured |
 | Where does Shirakaba catch a missing identity? | At build time, after explicit route access | Measured offline |
 | Where does it catch a missing tenant predicate? | Only in an HTTP test | Measured offline; a known gap |
 | Where does it catch a write in a GET handler? | In analysis | Measured offline |
-| Do Laravel and Symfony catch the same defects, and when? | No defects injected into them yet | Not measured |
+| Do Laravel and Symfony catch the same defects, and when? | [Only in HTTP tests](research/evals/README.md#defect-baseline), with Larastan or phpstan-symfony and their build steps | Measured offline |
 | Do the Phase 0 and 1 changes lower the cost of a safe change? | No model runs yet | Not measured |
 | How much complexity did they add? | [A baseline](research/evals/README.md#complexity-baseline) of the state after them; no earlier one | Baseline recorded |
 
-The offline comparison was recorded from the clean commit `bf95eb1`; the earlier Phase 0 records
+The offline comparison was recorded from the clean commit `9e44dc2`; the earlier Phase 0 records
 came from a modified tree and identify a base only. Until the open measurements exist, the
 features above are plausible, not proven.
 
@@ -141,9 +141,9 @@ These steps come before new safety features, because Phase 2 cannot be judged wi
 2. **Complexity baseline.** Done: [recorded](research/evals/README.md#complexity-baseline) from
    commit `7722632` with `tools/evals/complexity.py`, except tokens read per task, which need the
    model baseline.
-3. **Symmetric defect injection.** Inject the same defects into Laravel and Symfony applications
-   built with their usual tools (Larastan, policies, Pest or PHPUnit), not only routing components.
-   Start with a missing authentication check, a missing tenant predicate and a write in a GET handler.
+3. **Symmetric defect injection.** Done: the three defects were
+   [injected](research/evals/README.md#defect-baseline) into Laravel and Symfony applications
+   with policies, voters, Larastan and phpstan-symfony, from commit `9e44dc2`.
 4. **A first model baseline.** Run one inexpensive model on the Level 1 to 3 tasks, with and
    without documentation, five times per configuration. Include the API discovery and repair tasks.
    Add a strong model and a local model once the inexpensive run is stable.

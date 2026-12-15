@@ -12,12 +12,35 @@ steps; this page describes how the project got there.
 | [phase-0c-offline.json](phase-0c-offline.json) | The first [offline comparison](../../../tools/evals/comparison/README.md) with Laravel routing and Symfony Routing |
 | [phase-0d-before.json](phase-0d-before.json), [phase-0d-after.json](phase-0d-after.json), [phase-0d.md](phase-0d.md) | The explicit safety checks against the base commit |
 | [phase-1-offline.json](phase-1-offline.json) | The offline comparison repeated after explicit route access, from the clean commit `bf95eb1` |
+| [baseline-defects.json](baseline-defects.json) | The same defects injected into Shirakaba, Laravel and Symfony applications, from the clean commit `9e44dc2` |
 | [baseline-complexity.json](baseline-complexity.json) | The [complexity budget](../../../tools/evals/README.md#complexity-budget) of the framework and Teams, from the clean commit `7722632` |
 
-The Phase 1 offline comparison and the complexity baseline were recorded from clean commits, so
-they identify the exact code that produced them. The Phase 0B, 0C and 0D records were taken on a modified tree based on commit
+The Phase 1 offline comparison, the defect baseline and the complexity baseline were recorded
+from clean commits, so they identify the exact code that produced them. The Phase 0B, 0C and 0D records were taken on a modified tree based on commit
 `7362203`; they identify a base only, and the intermediate states they measured were never
 committed, so they cannot be rerun. No model has been run yet.
+
+## Defect baseline
+
+The [offline comparison](../../../tools/evals/comparison/README.md) injected three defects into
+a Shirakaba, a Laravel 13 and a Symfony 8 application, each written with its framework's usual
+tools, and recorded the earliest stage that reported each one. All three correct applications
+passed the ten HTTP cases with no analysis error.
+
+| Defect | Shirakaba | Laravel (Larastan) | Symfony (phpstan-symfony, phpstan-doctrine) |
+| --- | --- | --- | --- |
+| Missing authentication | Build | Tests | Tests |
+| Missing tenant check | Tests | Tests | Tests |
+| Write on GET | Analysis | Tests | Tests |
+
+- Laravel and Symfony reported none of the three before the HTTP tests. Their analysis
+  passed every defective copy, and their build steps (`optimize`, `lint:container`) passed too.
+- The missing tenant check reached the tests in all three. It is the gap Phase 2A addresses.
+- "Tests" means the experiment's own cases, which request another tenant's project, call
+  without a token and count audit rows. An application without such tests would ship these
+  defects; for Laravel and Symfony that covers all three.
+- The write on GET failed only the two successful lookups in Laravel and Symfony, where the
+  handler ran; Shirakaba's handler wrote before its lookup, so all four lookups failed.
 
 ## Complexity baseline
 
