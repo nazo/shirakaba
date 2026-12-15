@@ -112,6 +112,40 @@ the 50 traces fail on every database.
 10 steps had not finished after 30 minutes.
 The model is smaller than the queue's, so the same time covers two more steps.
 
+## The transactional outbox
+
+The third model, `packages/queue/specifications/outbox.qnt`, follows an order from its transaction
+to its charge. One transaction inserts the order and pushes its job, then commits or rolls back; a
+worker takes the next due job and succeeds, fails (retried after ten seconds until the third
+attempt fails the job), or dies before or after the handler's transaction commits, keeping the
+lease; the handler charges the order through `Inbox::once()`. The invariants say that nothing of a
+rolled-back order is queued or charged, that no committed order loses its job, that an order is
+charged at most once, that an acknowledged job's order was charged, that a job is delivered again
+only after a delivery that did not finish, and that attempts stay within the limit.
+
+`tests/conformance/OutboxModelTest.php` replays the 50 traces against `DatabaseQueue`, `JobRunner`
+and `Inbox` on SQLite, MySQL and PostgreSQL. A successful or failing worker is `JobRunner::runNext()`
+with a fixed retry delay; a crash reserves the job and stops before the handler, or after its
+transaction commits, so neither acknowledges nor releases it. After every step the committed
+orders, the charges per order and the jobs (pending, failed or gone, with their attempts) must be
+the model's, and the job a worker took must be the model's. After the trace, workers run until no
+job is due, and every committed order must end charged exactly once or with its job failed, which
+is the liveness half of the outbox ("every committed job is eventually delivered or failed") that
+the invariants cannot state.
+
+All three databases followed the model on the first run (150 tests). The traces commit 73 orders
+and roll back 77, and deliver 44 jobs again; workers succeed 36 times, fail 35 times, die before the
+charge 36 times and after it 34 times. Two planted defects were caught: `Inbox::once()` running the
+work again for a recorded key failed 18 of the 50 traces, and `DatabaseQueue::push()` writing on its
+own connection instead of the caller's transaction failed all 50.
+
+`quint verify` with all six invariants: 5 steps in 12 s and 6 in 75 s, without a violation. Without
+the inbox, Apalache finds the shortest double charge in 2 s at 5 steps: commit, a worker dies after
+the charge, the lease expires, and the job runs again.
+
+The Redis queue is outside this model: it pushes after the commit, so a job is lost when the process
+dies in between, as the design states; a model of it would fail `noJobLost` by design.
+
 ## Cost
 
 - The model needed two corrections before it type-checked (`has` does not exist on maps; `next`
@@ -123,6 +157,8 @@ The model is smaller than the queue's, so the same time covers two more steps.
   that `Reader` and `Writer` statement methods now declare for a released lease or an ended
   `Transaction`, and a rollback of the levels a trace leaves open, without which the next test
   found SQLite locked.
+- The outbox model and its replay needed no correction beyond reading ITF maps
+  (`Itf::entries()`); the replay fixes the retry delay with `RetryPolicy` without jitter.
 - A change to the queue contract changes the model, the traces and possibly the replay's mapping.
   A change that keeps the contract needs nothing.
 - The replay is evidence for 50 traces of 20 steps with one queue name, three jobs and fixed lease
@@ -139,8 +175,13 @@ Keep the transactions model and its replay as well: they found nothing, but they
 savepoints, `afterCommit()` and ended `Transaction`s on three databases, which `Inbox::once()` and
 mail sent after the commit rely on.
 
-Do not build `shirakaba/quint`. The second model needed the same trace reader, but the reader is
+Keep the outbox model and its replay: they found nothing either, but they check the composition
+that applications rely on, a job committed with its order and an effect that happens once across
+crashes, where the other two models check the parts.
+
+Do not build `shirakaba/quint`. The second and third models needed the same trace reader, but the reader is
 about 80 lines in `tests/conformance/Itf.php`, and what differs between the replays (driving a
-closure-based API with Fibers, comparing through a second connection, Redis answering every push)
+closure-based API with Fibers, comparing through a second connection, Redis answering every push,
+simulating a crash by bypassing `JobRunner`)
 is not something a package would share. Revisit it when something outside this repository replays
 a model, which would need the reader and a harness with shrinking as public API.

@@ -61,6 +61,22 @@ final readonly class Itf
     }
 
     /**
+     * The entries of a map: {"#map": [[key, value], ...]}.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    public static function entries(mixed $map): array
+    {
+        $entries = [];
+        foreach (self::map(self::map($map)['#map'] ?? null) as $entry) {
+            $pair = self::map($entry);
+            $entries[] = [$pair[0] ?? null, $pair[1] ?? null];
+        }
+
+        return $entries;
+    }
+
+    /**
      * The value of a nondeterministic pick, an Option: {"tag": "Some", "value": ...}.
      *
      * @param array<array-key, mixed> $picks

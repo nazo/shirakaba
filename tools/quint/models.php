@@ -15,4 +15,9 @@ return [
         'invariants' => ['noCallbackWithoutCommit', 'nothingTwice'],
         'traces' => 'tests/conformance/traces/transactions',
     ],
+    'outbox' => [
+        'model' => 'packages/queue/specifications/outbox.qnt',
+        'invariants' => ['nothingFromRollback', 'noJobLost', 'chargedAtMostOnce', 'doneWasCharged', 'duplicatesOnlyAfterInterruption', 'attemptsWithinLimit'],
+        'traces' => 'tests/conformance/traces/outbox',
+    ],
 ];

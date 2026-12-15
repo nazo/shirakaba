@@ -4216,6 +4216,9 @@ crash. `shirakaba/queue` is designed around them.
   caller's transaction, so it exists exactly when the business data does (a transactional outbox).
   The Redis driver pushes after commit with `afterCommit()`; a job can then be lost if the process
   dies between commit and push, which is the price of keeping the queue's writes off the database.
+  A Quint model of the database outbox (`packages/queue/specifications/outbox.qnt`) follows an
+  order through deliveries, crashes and retries to an effect made once with `Inbox::once()`, and
+  `tests/conformance` replays it on SQLite, MySQL and PostgreSQL.
 - **At-least-once delivery.** A worker reserves a job with a lease, using `FOR UPDATE SKIP LOCKED` on
   MySQL and PostgreSQL and a conditional update on SQLite (one Lua script per operation on Redis). A
   job whose lease expires is delivered again, so handlers must be idempotent; the guide shows how with
