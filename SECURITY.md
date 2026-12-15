@@ -16,8 +16,16 @@ unless you prefer otherwise.
 
 ## Supported versions
 
-Shirakaba is an experiment and has not had a stable release. Only the latest tagged version and
-the `main` branch receive fixes.
+| Version | Receives fixes |
+| --- | --- |
+| `main` | Yes |
+| 0.1.x, the latest tag | Yes, as a new patch release |
+| Older tags | No |
+
+Before 1.0 only the latest minor release line receives fixes; upgrading within it changes nothing
+but the fixes ([versions and compatibility](packages/docs/design/01-principles.md#versions-and-compatibility)).
+From 1.0, the latest minor release of the current major receives fixes, and the previous major
+receives security fixes for six months after a new one.
 
 ## What counts
 

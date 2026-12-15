@@ -2,11 +2,13 @@
 
 A minimal PHP web application framework built from small, independent packages.
 
-> Shirakaba is in early development and is not released. APIs change without notice.
+> Shirakaba is in early development and has no stable release. Minor releases before 1.0 may
+> change the public API; [CHANGELOG.md](CHANGELOG.md) lists each change and what to do
+> ([versions and compatibility](packages/docs/design/01-principles.md#versions-and-compatibility)).
 
 ## Installation
 
-The packages are not on Packagist yet. Add the Shirakaba repository to your application's
+The packages are not on Packagist. Add the Shirakaba repository to your application's
 `composer.json` ([principles](packages/docs/design/01-principles.md)), then require the packages you need:
 
 ```json

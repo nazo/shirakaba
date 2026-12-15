@@ -1,7 +1,7 @@
 # Contributing
 
-Shirakaba is an experiment maintained by one person, and its design still changes without
-notice.
+Shirakaba is an experiment maintained by one person, and its design still changes between minor
+releases; [CHANGELOG.md](CHANGELOG.md) records how.
 
 - **Issues are welcome**: bug reports, questions, friction you met while building something,
   and ideas. For a bug, include the package, the version or commit, and the smallest code that

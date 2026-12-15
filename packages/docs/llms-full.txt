@@ -2859,8 +2859,15 @@ code and bugs: property hooks, asymmetric visibility and lazy objects (8.4); the
 extension, the pipe operator, `clone()` with property overrides, `#[\NoDiscard]` and closures
 in constant expressions (8.5). The PSR-7 URI implementation builds on the URI extension, and
 immutable `with*()` methods are marked `#[\NoDiscard]`. `phpstan.dist.neon` pins `phpVersion`
-to the minimum, and CI runs it. Raising the minimum is allowed when a new release offers
-something worth it.
+to the minimum, and CI runs it.
+
+- Every release supports the minimum and every later PHP release. When a new PHP minor is
+  released, CI adds it alongside the minimum.
+- The minimum is raised only when a newer release offers something worth it, and only so far
+  that the two latest PHP minors stay supported: an application need not upgrade PHP the day a
+  new one comes out.
+- A raised minimum is an incompatible change: it comes in a minor release before 1.0 and a major
+  one after, and the CHANGELOG says so.
 
 ## One repository, many packages
 
@@ -2879,9 +2886,38 @@ other at the same commit.
 - The database packages depend on no framework package; their framework integration is a
   separate bridge package ([database](08-database.md)).
 
+## Versions and compatibility
+
+The packages follow [Semantic Versioning](https://semver.org) on their shared version line, and
+`CHANGELOG.md` at the root of the repository records every release.
+
+The public API is what applications may rely on:
+
+- classes, interfaces, enums, traits and their public and protected members, except those in an
+  `Internal` namespace or marked `@internal`, which is the same boundary the API catalogue, the
+  dead code detector and the naming rule use;
+- attributes and what they accept;
+- the configuration parameters and rule identifiers of `shirakaba/phpstan`;
+- problem codes, console command names and options, and the JSON and SARIF formats of `verify`.
+
+The wording of messages, the layout of the generated documentation, the code under `tools/`,
+`tests/` and `examples/`, and the evaluation tasks are not public API, and change in any release.
+
+- **Patch releases** (`0.1.2`, `1.4.3`) fix defects and change nothing else. A fix may change
+  behaviour that was wrong, and the CHANGELOG says how.
+- **Before 1.0**, a minor release (`0.2.0`) may change the public API. Each incompatible change
+  is listed under "Changed" or "Removed" in the CHANGELOG with what to do instead. Where keeping
+  the old API costs little, it stays for one minor release, marked `@deprecated`.
+- **From 1.0**, incompatible changes come only in major releases. An API is first deprecated in a
+  minor release, with `@deprecated <version>` naming its replacement, and removed in the next
+  major.
+- **Analysis.** New rules, and rules that report more, come in minor releases and are listed in
+  the CHANGELOG, since they can fail an application's CI without any change to its code. Patch
+  releases only remove false reports.
+
 ## Distribution
 
-Until the first release under its final name, the packages are not on Packagist. A GitHub
+The packages are not on Packagist. A GitHub
 Actions workflow builds a static Composer repository from this repository and publishes it on
 GitHub Pages; applications add one entry:
 
@@ -2905,8 +2941,8 @@ GitHub Pages; applications add one entry:
 - Every package carries its own copy of the `LICENSE` file, because each is distributed on its own;
   the monorepo validator checks that the copies match the root's.
 
-Read-only split repositories per package and Packagist are planned for the release under the
-final name; moving to Packagist then means removing the `repositories` entry.
+Read-only split repositories per package and Packagist are not planned for now. Should they come,
+moving to Packagist means removing the `repositories` entry.
 
 The repository builder includes Composer projects under `templates/` alongside libraries
 under `packages/`. CI installs the Teams project from local archives to exercise the

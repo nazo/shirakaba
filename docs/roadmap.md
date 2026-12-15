@@ -96,7 +96,7 @@ alternatives and the reasons for these priorities:
 - Steins as a pinned, non-blocking CI job
 - PHPStan bleeding edge and unused code detection, dependency checks of every package, mutation
   testing of the security packages as a non-blocking CI job, and Mago as the formatter
-- A Composer repository on GitHub Pages until the packages are published on Packagist
+- A Composer repository on GitHub Pages, with every tag and `dev-main`
 
 ## What the evidence says so far
 
@@ -167,9 +167,12 @@ In order:
    Add a strong model and a local model once that run is stable. It answers the open rows of the
    table above, and gates the agent tools under "Later or conditional". CI keeps the tasks and
    their grading working meanwhile.
-2. **Before the first stable release**: a compatibility and deprecation policy, a CHANGELOG, a PHP
-   version policy and a supported-versions table (V §13); then release under the final name, with
-   split repositories per package and Packagist.
+2. **Before the first stable release**: the policies on versions, deprecations and PHP versions,
+   `CHANGELOG.md` and the supported-versions table in `SECURITY.md` exist (V §13). Split
+   repositories and Packagist are not planned for now; the packages stay in the Composer
+   repository on GitHub Pages. What remains of V §13: memory over long runs and a soak test, a
+   devcontainer or compose setup, a deployment guide with health checks and zero-downtime
+   migrations, a runbook from problem codes, and examples with third-party PSR-15 middleware.
 3. **Verification, when it is worth it**:
    - Fault injection into Redis, the mailer's transport and the HTTP client, once a component
      depends on them for correctness.
