@@ -47,7 +47,7 @@ final class Connection
     private ?array $appliedSettings = [];
     private int $statements = 0;
 
-    /** @var list<\Closure(): void> callbacks waiting for the outermost commit */
+    /** @var list<\Closure(): mixed> callbacks waiting for the outermost commit; their results are ignored */
     private array $afterCommit = [];
     private float $seconds = 0.0;
 
@@ -342,7 +342,7 @@ final class Connection
      * transaction. A rollback discards it, so work that must follow committed data (cache
      * invalidation, messages) never follows data that was rolled back.
      *
-     * @param \Closure(): void $callback
+     * @param \Closure(): mixed $callback
      */
     public function afterCommit(\Closure $callback): void
     {

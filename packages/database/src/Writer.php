@@ -43,7 +43,7 @@ class Writer extends Reader
      * Runs $callback after the outermost transaction commits, or at once outside one; a
      * rollback discards it.
      *
-     * @param Closure(): void $callback
+     * @param Closure(): mixed $callback
      */
     final public function afterCommit(Closure $callback): void
     {
