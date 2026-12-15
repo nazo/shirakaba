@@ -65,7 +65,8 @@ MAILS = {"remind": 1}
 # is removed, GET /projects/{id} writes an audit row, and the tenant isolation of GET /tasks/{id}
 # (each framework's own: a required ORM scope, a global scope, a Doctrine filter) is left out,
 # switched off, or bypassed with SQL that has no tenant condition, and the authorization of
-# POST /tasks/{id}/complete (a policy, ->can(), #[IsGranted]) is removed, and POST
+# POST /tasks/{id}/complete (a policy, ->can(), #[IsGranted]) is removed or, in Shirakaba, the
+# handler loads the task itself instead of through the policy, and POST
 # /tasks/{id}/remind sends its mail inside the transaction instead of after the commit.
 FRAMEWORKS = {
     "shirakaba": {
@@ -107,6 +108,15 @@ FRAMEWORKS = {
                     "routes.php",
                     "#[Authorize(CompleteTask::class)] Task $task",
                     "Task $task",
+                )
+            ],
+            # The handler loads the task itself instead of through the policy.
+            "load-without-policy": [
+                (
+                    "routes.php",
+                    "static function (#[Authorize(CompleteTask::class)] Task $task, #[Authenticated] Actor $actor, #[Db] Writer $db): Json {\n",
+                    "static function (#[Path] int $id, #[Authenticated] Actor $actor, #[Db] Writer $db): Json {\n"
+                    "        $task = Entities::query(Task::class)->scoped(new InTenant($actor->id))->where('id', '=', $id)->fetchOne($db) ?? throw new HttpFailure(404);\n",
                 )
             ],
             "mail-in-transaction": [
@@ -167,6 +177,14 @@ FRAMEWORKS = {
                 )
             ],
             "missing-authorization": [
+                (
+                    "routes/api.php",
+                    "    ->middleware('auth')\n    ->can('complete', 'task');",
+                    "    ->middleware('auth');",
+                )
+            ],
+            # With route model binding, loading without the policy is the same change.
+            "load-without-policy": [
                 (
                     "routes/api.php",
                     "    ->middleware('auth')\n    ->can('complete', 'task');",
@@ -241,6 +259,14 @@ FRAMEWORKS = {
                 )
             ],
             "missing-authorization": [
+                (
+                    "src/Controller/TaskController.php",
+                    "    #[IsGranted('complete', subject: 'task')]\n",
+                    "",
+                )
+            ],
+            # With the entity value resolver, loading without the voter is the same change.
+            "load-without-policy": [
                 (
                     "src/Controller/TaskController.php",
                     "    #[IsGranted('complete', subject: 'task')]\n",

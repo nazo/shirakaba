@@ -43,6 +43,14 @@ process(Psr\Http\Message\ServerRequestInterface $request, Psr\Http\Server\Reques
 static challenge(string $realm, string|null $error = null): string
 ```
 
+### `Shirakaba\Auth\Guards`
+
+class · `auth/src/Guards.php` Fields of a policy's resource that only code which went through the policy may change (design/09-security.md):
+
+```text
+__construct(string ...$fields)
+```
+
 ### `Shirakaba\Auth\JwtKey`
 
 class · `auth/src/JwtKey.php` A verification key bound to exactly one algorithm (design/09-security.md).
@@ -2323,6 +2331,17 @@ getNodeType(): class-string<PhpParser\Node\FunctionLike>
 processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
+### `Shirakaba\PHPStan\AuthorizedValueCollector`
+
+class · `phpstan/src/AuthorizedValueCollector.php` Collects the variables that hold a resource some policy allowed, for GuardedFieldRule: parameters with #[Authorize(Policy::class)], and variables assigned the resource of a Permit (`$order = $permit->resource`).
+
+```text
+getNodeType(): class-string<PhpParser\Node>
+processNode(PhpParser\Node $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<array<int, int|list<string>|string>>|null
+static resourcePolicies(PhpParser\Node\Expr $expression, PHPStan\Analyser\Scope $scope): list<string>|null
+static policies(PHPStan\Type\Type $type): list<string>|null
+```
+
 ### `Shirakaba\PHPStan\BypassedAbstractionRule`
 
 class · `phpstan/src/BypassedAbstractionRule.php` Reports PHP APIs that bypass what the framework provides for them, in application code (design/13-static-analysis-and-agents.md): the environment, superglobals, PHP sessions, header() and exit, curl and mail(), and PDO built by hand.
@@ -2379,6 +2398,33 @@ class · `phpstan/src/FunctionCollector.php` Collects the lines of functions, me
 ```text
 getNodeType(): class-string<PhpParser\Node\FunctionLike>
 processNode(PhpParser\Node\FunctionLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): array<int, int|string|null>
+```
+
+### `Shirakaba\PHPStan\GuardCollector`
+
+class · `phpstan/src/GuardCollector.php` Collects the fields policies guard with #[Guards], for GuardedFieldRule: the policy, the classes its find() returns and the fields.
+
+```text
+getNodeType(): class-string<PHPStan\Node\InClassNode>
+processNode(PHPStan\Node\InClassNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<list<string>|string>|null
+```
+
+### `Shirakaba\PHPStan\GuardedChangeCollector`
+
+class · `phpstan/src/GuardedChangeCollector.php` Collects the fields `Entities::change()` and `Entities::patch()` set, for GuardedFieldRule: the line, the entity classes, the fields (constant keys of the changes), and what proves a policy allowed it: for change(), the variable the entity is read from or the policies of the Permit whose resource it is; for patch(), the policies of the permits in scope.
+
+```text
+getNodeType(): class-string<PhpParser\Node\Expr\StaticCall>
+processNode(PhpParser\Node\Expr\StaticCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string|null>|null
+```
+
+### `Shirakaba\PHPStan\GuardedFieldRule`
+
+class · `phpstan/src/GuardedFieldRule.php` Reports changes to fields a policy guards made on a resource that did not come through that policy (design/09-security.md).
+
+```text
+getNodeType(): class-string<PHPStan\Node\CollectedDataNode>
+processNode(PHPStan\Node\CollectedDataNode $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
 ### `Shirakaba\PHPStan\NoAmbientClockRule`

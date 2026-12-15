@@ -135,6 +135,24 @@ it, so code that has not run `EditOrder` cannot call `rename()` ([security](../d
 `shirakaba/phpstan` reports a permit whose policy PHPStan cannot see passed to `rename()`, and an
 `#[Authorize]` permit whose `@param` names another policy or that sits in a closure.
 
+A handler can still load the order itself and change it, and nothing ties that handler to
+`EditOrder`. List the fields an operation changes on its policy, and `shirakaba/phpstan` reports
+`Entities::change()` and `Entities::patch()` that set them on an entity that did not come through
+it:
+
+```php
+#[Guards('title')]
+final readonly class EditOrder implements Policy { ... }
+
+Entities::change($order, ['title' => $input->title]); // reported unless $order came from #[Authorize(EditOrder::class)]
+                                                     // or from the resource of a Permit<Order, EditOrder>
+```
+
+The entity counts as authorized when it is an `#[Authorize(EditOrder::class)]` parameter, the
+`resource` of a permit of that policy, or a variable assigned one in the same function or one
+around it. A field that several operations change is listed on each of their policies; fields no
+policy lists change freely. Raw SQL on the table is left to the tenant rules.
+
 ## Sessions and CSRF
 
 ```sh

@@ -53,7 +53,9 @@ parameters:
   superglobals, `header()` and cookies, PHP sessions, curl, `mail()`, `new PDO` and `exit`, each
   with what to use instead. `allowedApis` lists exceptions an application accepts;
 - permits whose policy is unknown passed where a permit of one policy is required, and
-  `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications)).
+  `#[Authorize]` permits whose `@param` names another policy or that sit in a closure ([multi-tenant applications](06-database.md#multi-tenant-applications));
+- fields a policy lists in `#[Guards]` changed with `Entities::change()` or `patch()` on an entity
+  that did not come through that policy ([authorization](07-authentication-and-sessions.md)).
 
 It also types query results: `Select::from('tasks')->columns('id', 'title')->fetchAll($db)`
 is `list<array{id: mixed, title: mixed}>` when the query is built in one chain with literal

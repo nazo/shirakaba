@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Teams;
 
+use Shirakaba\Auth\Guards;
 use Shirakaba\Auth\Policy;
 use Shirakaba\Core\Scope\RequestScope;
 use Shirakaba\Database\Database;
@@ -13,6 +14,7 @@ use Shirakaba\Orm\Entities;
 /**
  * Orders of the member's organisation; any of its members pays them.
  */
+#[Guards('status')]
 final readonly class PayOrder implements Policy
 {
     public function find(string $key, object $principal, RequestScope $scope): ?Order

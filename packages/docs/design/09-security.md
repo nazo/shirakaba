@@ -93,6 +93,16 @@ handler that forgets the call looks like any other. Shirakaba ties the check to 
   policy is unknown passed to a parameter that names one, and `AuthorizePermitRule` reports an
   `#[Authorize]` permit whose `@param` names another policy than the attribute, or that sits in a
   closure. A handler that passes a permit on is therefore a method or a function.
+- **Guarded fields.** A handler can still skip `#[Authorize]`, load the order with the ORM and
+  change it; the route then lacks its policy and nothing reports it before a test that calls it as
+  the wrong principal. Requiring a permit for every write to an entity some policy finds was
+  rejected: operations without a policy, such as a reminder any member may send, would need one.
+  The operation shows in what it changes, so a policy lists the fields it guards, `#[Guards('status')]`,
+  and `GuardedFieldRule` reports `Entities::change()` and `Entities::patch()` that set them on an
+  entity that did not come through a policy listing them: an `#[Authorize]` parameter, a permit's
+  `resource`, or a variable assigned one in the same function or one around it. The resource is
+  the class `find()` declares. The attribute does nothing at run time; the check is static and
+  follows neither arguments into other functions nor raw SQL, which the tenant rules cover.
 
 ## Secrets and configuration
 

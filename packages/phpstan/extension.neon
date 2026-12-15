@@ -110,6 +110,18 @@ services:
         class: Shirakaba\PHPStan\TenantTableRule
         tags: [phpstan.rules.rule]
     -
+        class: Shirakaba\PHPStan\GuardCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\AuthorizedValueCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\GuardedChangeCollector
+        tags: [phpstan.collector]
+    -
+        class: Shirakaba\PHPStan\GuardedFieldRule
+        tags: [phpstan.rules.rule]
+    -
         class: Shirakaba\PHPStan\WithoutRequiredScopeRule
         arguments:
             unscopedPaths: %shirakaba.unscopedPaths%

@@ -96,6 +96,28 @@ DEFECTS = {
             "            return new Json($db->fetchAll('SELECT title FROM tasks",
         )
     ],
+    # The cancel handler loads the order itself instead of through CancelOrder, so any member of
+    # the organisation can cancel it.
+    "cancel-without-policy": [
+        (
+            "src/App.php",
+            """    /**
+     * @param Permit<Order, CancelOrder> $permit
+     */
+    #[JsonResponse(200, OrderView::class)]
+    private static function cancelOrder(#[Authorize(CancelOrder::class)] Permit $permit, #[Db] Writer $db): Json
+    {
+        return new Json(Entities::project(Orders::cancel($permit, $db), OrderView::class));
+    }""",
+            """    #[JsonResponse(200, OrderView::class)]
+    private static function cancelOrder(#[Authenticated] Member $member, #[Path] int $id, #[Db] Writer $db): Json
+    {
+        $scope = new InOrganisation($member->organisation);
+        $order = Entities::find(Order::class, $id, $db, [$scope]) ?? throw new HttpFailure(404);
+        return new Json(Entities::project(Entities::update(Entities::change($order, ['status' => 'cancelled']), $db, scopes: [$scope]), OrderView::class));
+    }""",
+        )
+    ],
     # A handler reads configuration from the environment instead of its wiring.
     "bypass-environment": [
         (
