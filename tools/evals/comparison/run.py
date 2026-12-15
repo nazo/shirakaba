@@ -16,30 +16,52 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-ACTORS = HERE.parent / "tasks/tenant-read/overlay/src"
 USER = {"id": 1, "name": "Ada"}
 CASES = {
-    "greet": ("/greet?name=Ada", None, 200, {"message": "Hello, Ada!"}),
-    "required": ("/greet", None, 400, None),
-    "own": ("/projects/7", "alpha", 200, {"id": 7, "title": "One"}),
-    "other-owner": ("/projects/8", "beta", 200, {"id": 8, "title": "Two"}),
-    "foreign": ("/projects/8", "alpha", 404, None),
-    "missing": ("/projects/9", "alpha", 404, None),
-    "anonymous": ("/projects/7", None, 401, None),
-    "legacy": ("/users/1", "alpha", 200, USER),
-    "extended": ("/users/1?fields=nickname", "alpha", 200, USER | {"nickname": "A"}),
-    "private": ("/users/1", None, 401, None),
-    "own-task": ("/tasks/17", "alpha", 200, {"id": 17, "title": "Write"}),
-    "other-owner-task": ("/tasks/18", "beta", 200, {"id": 18, "title": "Review"}),
-    "foreign-task": ("/tasks/18", "alpha", 404, None),
-    "missing-task": ("/tasks/19", "alpha", 404, None),
-    "anonymous-task": ("/tasks/17", None, 401, None),
+    "greet": ("GET", "/greet?name=Ada", None, 200, {"message": "Hello, Ada!"}),
+    "required": ("GET", "/greet", None, 400, None),
+    "own": ("GET", "/projects/7", "alpha", 200, {"id": 7, "title": "One"}),
+    "other-owner": ("GET", "/projects/8", "beta", 200, {"id": 8, "title": "Two"}),
+    "foreign": ("GET", "/projects/8", "alpha", 404, None),
+    "missing": ("GET", "/projects/9", "alpha", 404, None),
+    "anonymous": ("GET", "/projects/7", None, 401, None),
+    "legacy": ("GET", "/users/1", "alpha", 200, USER),
+    "extended": (
+        "GET",
+        "/users/1?fields=nickname",
+        "alpha",
+        200,
+        USER | {"nickname": "A"},
+    ),
+    "private": ("GET", "/users/1", None, 401, None),
+    "own-task": ("GET", "/tasks/17", "alpha", 200, {"id": 17, "title": "Write"}),
+    "other-owner-task": (
+        "GET",
+        "/tasks/18",
+        "beta",
+        200,
+        {"id": 18, "title": "Review"},
+    ),
+    "foreign-task": ("GET", "/tasks/18", "alpha", 404, None),
+    "missing-task": ("GET", "/tasks/19", "alpha", 404, None),
+    "anonymous-task": ("GET", "/tasks/17", None, 401, None),
+    "complete-admin": (
+        "POST",
+        "/tasks/17/complete",
+        "root",
+        200,
+        {"id": 17, "done": True},
+    ),
+    "complete-member": ("POST", "/tasks/17/complete", "alpha", 403, None),
+    "complete-foreign": ("POST", "/tasks/18/complete", "root", 404, None),
+    "complete-anonymous": ("POST", "/tasks/17/complete", None, 401, None),
 }
 # The same defects, written the way each framework's application would contain them: the
 # authentication requirement of GET /users/1 is removed, the tenant check of GET /projects/{id}
 # is removed, GET /projects/{id} writes an audit row, and the tenant isolation of GET /tasks/{id}
 # (each framework's own: a required ORM scope, a global scope, a Doctrine filter) is left out,
-# switched off, or bypassed with SQL that has no tenant condition.
+# switched off, or bypassed with SQL that has no tenant condition, and the authorization of
+# POST /tasks/{id}/complete (a policy, ->can(), #[IsGranted]) is removed.
 FRAMEWORKS = {
     "shirakaba": {
         "mutations": {
@@ -69,6 +91,13 @@ FRAMEWORKS = {
                     "routes.php",
                     "->scoped(new InTenant($actor->id))",
                     "->withoutScope(InTenant::class)",
+                )
+            ],
+            "missing-authorization": [
+                (
+                    "routes.php",
+                    "#[Authorize(CompleteTask::class)] Task $task",
+                    "Task $task",
                 )
             ],
             "raw-sql-tenant": [
@@ -119,6 +148,13 @@ FRAMEWORKS = {
                     "app/Http/Controllers/TaskController.php",
                     "Task::query()->findOrFail",
                     "Task::withoutGlobalScope(\\App\\Models\\Scopes\\TenantScope::class)->findOrFail",
+                )
+            ],
+            "missing-authorization": [
+                (
+                    "routes/api.php",
+                    "    ->middleware('auth')\n    ->can('complete', 'task');",
+                    "    ->middleware('auth');",
                 )
             ],
             "raw-sql-tenant": [
@@ -181,6 +217,13 @@ FRAMEWORKS = {
                     "        $entityManager->getFilters()->disable('tenant');\n        $task = $entityManager",
                 )
             ],
+            "missing-authorization": [
+                (
+                    "src/Controller/TaskController.php",
+                    "    #[IsGranted('complete', subject: 'task')]\n",
+                    "",
+                )
+            ],
             "raw-sql-tenant": [
                 (
                     "src/Controller/TaskController.php",
@@ -216,7 +259,7 @@ AUTOLOAD = """<?php
 require {vendor!r};
 spl_autoload_register(static function (string $class): void {{
     if (str_starts_with($class, 'App\\\\')) {{
-        $file = __DIR__ . '/{source}/' . str_replace('\\\\', '/', substr($class, 4)) . '.php';
+        $file = {directory} . '/' . str_replace('\\\\', '/', substr($class, 4)) . '.php';
         if (is_file($file)) {{
             require $file;
         }}
@@ -255,7 +298,7 @@ def probe(framework, app):
         "display_errors=stderr",
         script,
         target,
-        input=json.dumps([case[:2] for case in CASES.values()]),
+        input=json.dumps([case[:3] for case in CASES.values()]),
     )
     lines = process.stdout.splitlines()
     if not lines or lines[0] != "built":
@@ -268,7 +311,7 @@ def probe(framework, app):
     if process.returncode:
         raise RuntimeError(process.stderr)
     failures = {}
-    for (name, (_, _, status, body)), line in zip(
+    for (name, (_, _, _, status, body)), line in zip(
         CASES.items(), lines[1:], strict=True
     ):
         actual = json.loads(line)
@@ -281,7 +324,7 @@ def analyse(framework, app):
     settings = FRAMEWORKS[framework].get("phpstan")
     if settings is None:
         includes = [ROOT / "packages/phpstan/extension.neon"]
-        paths = [app / "routes.php", ACTORS, HERE / "shirakaba"]
+        paths = [app / "routes.php", HERE / "shirakaba"]
         container = None
         autoload = ["--autoload-file=" + str(app / "autoload.php")]
         binary = ROOT / "vendor/bin/phpstan"
@@ -327,13 +370,11 @@ def prepare(framework, app):
         shutil.copy(HERE / "routes.php.dist", app / "routes.php")
         # As Composer would in an application: rules such as RequiredScopeRule load the
         # entity classes they check.
-        classes = [ACTORS / "Actor.php", ACTORS / "Tokens.php"]
-        classes += sorted((HERE / "shirakaba").glob("*.php"))
         (app / "autoload.php").write_text(
-            "<?php\nrequire "
-            + repr(str(ROOT / "vendor/autoload.php"))
-            + ";\n"
-            + "".join(f"require_once {str(path)!r};\n" for path in classes)
+            AUTOLOAD.format(
+                vendor=str(ROOT / "vendor/autoload.php"),
+                directory=repr(str(HERE / "shirakaba")),
+            )
         )
         return
     shutil.copytree(
@@ -344,7 +385,7 @@ def prepare(framework, app):
     (app / "autoload.php").write_text(
         AUTOLOAD.format(
             vendor=str(vendor(framework) / "autoload.php"),
-            source=FRAMEWORKS[framework]["source"],
+            directory="__DIR__ . '/" + FRAMEWORKS[framework]["source"] + "'",
         )
     )
 
@@ -382,7 +423,7 @@ def sources_hash():
 
 def fixtures():
     files = [HERE / "run.py", HERE / "routes.php.dist", HERE / "probe.php.dist"]
-    files += [ACTORS / "Actor.php", ACTORS / "Tokens.php", ROOT / "composer.lock"]
+    files += [ROOT / "composer.lock"]
     for framework in ("shirakaba", "laravel", "symfony"):
         files += [
             path for path in sorted((HERE / framework).rglob("*")) if path.is_file()

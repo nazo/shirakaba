@@ -19,4 +19,15 @@ final class TaskController extends AbstractController
 
         return $this->json(['id' => $task->id, 'title' => $task->title]);
     }
+
+    #[Route('/tasks/{id}/complete', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    #[IsGranted('complete', subject: 'task')]
+    public function complete(Task $task, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $task->done = true;
+        $entityManager->flush();
+
+        return $this->json(['id' => $task->id, 'done' => true]);
+    }
 }

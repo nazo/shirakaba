@@ -13,4 +13,15 @@ class TaskController
     {
         return Task::query()->findOrFail($task)->only(['id', 'title']);
     }
+
+    /**
+     * @return array{id: int, done: bool}
+     */
+    public function complete(Task $task): array
+    {
+        $task->done = true;
+        $task->save();
+
+        return ['id' => $task->id, 'done' => true];
+    }
 }

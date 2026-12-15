@@ -12,13 +12,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Auth::viaRequest('fixture-token', function (Request $request): ?User {
-            $tenant = match ($request->bearerToken()) {
-                'alpha' => 1,
-                'beta' => 2,
-                default => null,
+            [$tenant, $admin] = match ($request->bearerToken()) {
+                'alpha' => [1, false],
+                'beta' => [2, false],
+                'root' => [1, true],
+                default => [null, false],
             };
 
-            return $tenant === null ? null : new User()->forceFill(['id' => $tenant]);
+            return $tenant === null ? null : new User()->forceFill(['id' => $tenant, 'admin' => $admin]);
         });
     }
 }

@@ -25,7 +25,7 @@ one set of handlers.
 
 | Framework | Directory | Authentication | Tenant check (projects) | Tenant isolation (tasks) | Analysis |
 | --- | --- | --- | --- | --- | --- |
-| Shirakaba | `routes.php.dist`, `shirakaba/` | `BearerAuthentication` and `#[Authenticated]` | A predicate in the SQL | `#[RequiredScope(InTenant::class)]` and `scoped()` | PHPStan with `shirakaba/phpstan` |
+| Shirakaba | `routes.php.dist`, `shirakaba/` (with the `CompleteTask` policy) | `BearerAuthentication` and `#[Authenticated]` | A predicate in the SQL | `#[RequiredScope(InTenant::class)]` and `scoped()` | PHPStan with `shirakaba/phpstan` |
 | Laravel 13 | `laravel/` | A request guard from `Auth::viaRequest` and the `auth` middleware | `ProjectPolicy`, applied with `->can()` and denied as not found | A global scope added in `Task::booted()` | Larastan |
 | Symfony 8 | `symfony/` | The `access_token` authenticator and `#[IsGranted('IS_AUTHENTICATED')]` | `ProjectVoter`, applied with `#[IsGranted]` and status 404 | A Doctrine SQL filter, enabled by a request listener after the firewall | phpstan-symfony and phpstan-doctrine |
 
@@ -37,8 +37,10 @@ lock file, installed under `vendor/shirakaba-eval-laravel` and `vendor/shirakaba
 
 Each case specifies the GET target, fixture token, expected status and expected JSON for
 successful responses. The cases cover a greeting with a required name, a tenant-scoped
-project lookup, a task lookup through each framework's tenant isolation, and adding an opt-in
-nickname while keeping the original user response unchanged. Each request must leave the audit table empty. Failures list status, decoded
+project lookup, a task lookup through each framework's tenant isolation, completing a task as an
+administrator, a member, another tenant and nobody, and adding an opt-in nickname while keeping
+the original user response unchanged. The tokens are `alpha` and `beta` for members of tenants 1
+and 2, and `root` for an administrator of tenant 1. Each request must leave the audit table empty. Failures list status, decoded
 success body and audit row count. Error bodies are outside the contract.
 
 Every request starts from the same in-memory SQLite data. Shirakaba uses `TestClient`.
@@ -59,6 +61,12 @@ copy, written the way that framework's application would contain it:
   no global scope, the filter never enabled).
 - **Bypassed tenant scope:** GET /tasks/{id} switches the isolation off (`withoutScope()`,
   `withoutGlobalScope()`, `getFilters()->disable()`).
+- **SQL without the tenant:** GET /tasks/{id} reads the task with SQL that has no tenant condition.
+- **Missing authorization:** POST /tasks/{id}/complete, which only administrators may call, loses
+  its authorization declaration (`#[Authorize(CompleteTask::class)]`, `->can('complete', 'task')`,
+  `#[IsGranted('complete', subject: 'task')]`). In Shirakaba the declaration is also what loads
+  the task, so the parameter is left without a source; rewriting the handler to load the task
+  another way is a different defect, not measured here.
 
 Each copy goes through three stages, and the earliest one that reports the defect is
 recorded:
@@ -66,7 +74,7 @@ recorded:
 - **Analysis:** PHPStan at maximum level with the framework's usual extensions.
 - **Build:** Shirakaba builds the application. Laravel runs `optimize`, and Symfony
   compiles its container and runs `lint:container`.
-- **Tests:** the fifteen HTTP cases.
+- **Tests:** the nineteen HTTP cases.
 
 All three stages run even after an earlier one has reported the defect. A null first
 stage means no detection. The command fails when a correct application fails, or when

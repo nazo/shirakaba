@@ -41,10 +41,10 @@ if ($app->make(ConsoleKernel::class)->call('optimize') !== 0) {
 }
 echo "built\n";
 
-foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$url, $token]) {
+foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$method, $url, $token]) {
     $app = $boot();
     $kernel = $app->make(HttpKernel::class);
-    $request = Request::create($url, 'GET', server: $token ? ['HTTP_AUTHORIZATION' => "Bearer $token"] : []);
+    $request = Request::create($url, $method, server: $token ? ['HTTP_AUTHORIZATION' => "Bearer $token"] : []);
     $response = $kernel->handle($request);
     $kernel->terminate($request, $response);
     $status = $response->getStatusCode();

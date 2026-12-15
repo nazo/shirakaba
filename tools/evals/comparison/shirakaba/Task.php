@@ -16,5 +16,6 @@ final readonly class Task
         public int $tenantId,
         public string $title,
         #[Id] public int $id,
+        public bool $done = false,
     ) {}
 }

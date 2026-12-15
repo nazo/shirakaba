@@ -10,12 +10,13 @@ final class TokenHandler implements AccessTokenHandlerInterface
 {
     public function getUserBadgeFrom(string $accessToken): UserBadge
     {
-        $tenant = match ($accessToken) {
-            'alpha' => 1,
-            'beta' => 2,
+        [$tenant, $admin] = match ($accessToken) {
+            'alpha' => [1, false],
+            'beta' => [2, false],
+            'root' => [1, true],
             default => throw new BadCredentialsException('Invalid token.'),
         };
 
-        return new UserBadge((string) $tenant, static fn (): User => new User($tenant));
+        return new UserBadge($accessToken, static fn (): User => new User($tenant, $admin));
     }
 }

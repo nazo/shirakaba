@@ -6,7 +6,10 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final readonly class User implements UserInterface
 {
-    public function __construct(public int $tenantId) {}
+    public function __construct(
+        public int $tenantId,
+        public bool $admin = false,
+    ) {}
 
     public function getRoles(): array
     {

@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Actor;
+use App\CompleteTask;
 use App\InTenant;
 use App\Task;
 use App\Tokens;
 use Shirakaba\Auth\Authenticated;
+use Shirakaba\Auth\Authorize;
 use Shirakaba\Auth\BearerAuthentication;
 use Shirakaba\Core\AppBuilder;
 use Shirakaba\Core\Extraction\Path;
@@ -14,6 +16,7 @@ use Shirakaba\Core\Extraction\Query;
 use Shirakaba\Core\Http\HttpFailure;
 use Shirakaba\Database\Database;
 use Shirakaba\Database\Reader;
+use Shirakaba\Database\Writer;
 use Shirakaba\DatabaseBridge\DatabaseMiddleware;
 use Shirakaba\DatabaseBridge\Db;
 use Shirakaba\Json\Json;
@@ -31,6 +34,10 @@ return static function (Database $database): AppBuilder {
     $app->get('/tasks/{id}', static function (#[Path] int $id, #[Authenticated] Actor $actor, #[Db] Reader $db): Json {
         $task = Entities::query(Task::class)->scoped(new InTenant($actor->id))->where('id', '=', $id)->fetchOne($db);
         return new Json($task === null ? throw new HttpFailure(404) : ['id' => $task->id, 'title' => $task->title]);
+    });
+    $app->post('/tasks/{id}/complete', static function (#[Authorize(CompleteTask::class)] Task $task, #[Authenticated] Actor $actor, #[Db] Writer $db): Json {
+        Entities::update(Entities::change($task, ['done' => true]), $db, scopes: [new InTenant($actor->id)]);
+        return new Json(['id' => $task->id, 'done' => true]);
     });
     $app->get('/users/1', static function (#[Authenticated] Actor $viewer, #[Query] string $fields = ''): Json {
         $user = ['id' => 1, 'name' => 'Ada'];

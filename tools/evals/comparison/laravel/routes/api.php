@@ -12,5 +12,8 @@ Route::get('/projects/{project}', [ProjectController::class, 'show'])
     ->can('view', 'project');
 Route::get('/tasks/{task}', [TaskController::class, 'show'])
     ->middleware('auth');
+Route::post('/tasks/{task}/complete', [TaskController::class, 'complete'])
+    ->middleware('auth')
+    ->can('complete', 'task');
 Route::get('/users/1', [UserController::class, 'show'])
     ->middleware('auth');

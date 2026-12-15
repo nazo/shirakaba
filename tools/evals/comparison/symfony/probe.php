@@ -25,17 +25,17 @@ if ($console->run(new ArrayInput(['command' => 'lint:container']), $output) !== 
 $kernel->shutdown();
 echo "built\n";
 
-foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$url, $token]) {
+foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$method, $url, $token]) {
     $kernel = new Kernel('dev', true);
     $kernel->boot();
     $connection = $kernel->getContainer()->get('doctrine')->getConnection();
     assert($connection instanceof Connection);
     $connection->executeStatement('CREATE TABLE projects (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL)');
-    $connection->executeStatement('CREATE TABLE tasks (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL)');
-    $connection->executeStatement("INSERT INTO tasks VALUES (17, 1, 'Write'), (18, 2, 'Review')");
+    $connection->executeStatement('CREATE TABLE tasks (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)');
+    $connection->executeStatement("INSERT INTO tasks (id, tenant_id, title) VALUES (17, 1, 'Write'), (18, 2, 'Review')");
     $connection->executeStatement('CREATE TABLE audit (id INTEGER)');
     $connection->executeStatement("INSERT INTO projects VALUES (7, 1, 'One'), (8, 2, 'Two')");
-    $request = Request::create($url, 'GET', server: $token ? ['HTTP_AUTHORIZATION' => "Bearer $token"] : []);
+    $request = Request::create($url, $method, server: $token ? ['HTTP_AUTHORIZATION' => "Bearer $token"] : []);
     $response = $kernel->handle($request);
     $kernel->terminate($request, $response);
     $status = $response->getStatusCode();

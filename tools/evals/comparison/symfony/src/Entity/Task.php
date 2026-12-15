@@ -13,5 +13,6 @@ class Task
         #[ORM\Column] public readonly int $id,
         #[ORM\Column] public readonly int $tenantId,
         #[ORM\Column] public readonly string $title,
+        #[ORM\Column] public bool $done = false,
     ) {}
 }

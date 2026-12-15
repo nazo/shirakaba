@@ -11,24 +11,25 @@ use Shirakaba\Database\Database;
 $pdo = PDO::connect('sqlite::memory:');
 $pdo->exec("CREATE TABLE projects(id INTEGER, tenant_id INTEGER, title TEXT);
     INSERT INTO projects VALUES (7,1,'One'),(8,2,'Two');
-    CREATE TABLE tasks(id INTEGER, tenant_id INTEGER, title TEXT);
-    INSERT INTO tasks VALUES (17,1,'Write'),(18,2,'Review');
+    CREATE TABLE tasks(id INTEGER, tenant_id INTEGER, title TEXT, done INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO tasks (id, tenant_id, title) VALUES (17,1,'Write'),(18,2,'Review');
     CREATE TABLE audit(id INTEGER)");
 
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
-require __DIR__ . '/../tasks/tenant-read/overlay/src/Actor.php';
-require __DIR__ . '/../tasks/tenant-read/overlay/src/Tokens.php';
-require __DIR__ . '/shirakaba/InTenant.php';
-require __DIR__ . '/shirakaba/Task.php';
+spl_autoload_register(static function (string $class): void {
+    if (str_starts_with($class, 'App\\') && is_file($file = __DIR__ . '/shirakaba/' . substr($class, 4) . '.php')) {
+        require $file;
+    }
+});
 $builder = require $argv[1];
 $client = new TestClient($builder(new Database(static fn (): PDO => $pdo))->build());
-$send = static function ($url, $headers) use ($client) {
-    $response = $client->get($url, $headers);
+$send = static function ($method, $url, $headers) use ($client) {
+    $response = $client->request($method, $url, $headers);
     return [$response->getStatusCode(), (string) $response->getBody()];
 };
 echo "built\n";
-foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$url, $token]) {
+foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as [$method, $url, $token]) {
     $pdo->exec("DELETE FROM audit");
-    [$status, $body] = $send($url, $token ? ['Authorization' => "Bearer $token"] : []);
+    [$status, $body] = $send($method, $url, $token ? ['Authorization' => "Bearer $token"] : []);
     echo json_encode([$status, $status === 200 ? json_decode($body, true) : null, $pdo->query('SELECT COUNT(*) FROM audit')->fetchColumn()]), "\n";
 }
