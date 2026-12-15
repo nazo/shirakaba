@@ -950,7 +950,7 @@ reports SQL given to a `Reader` or `Writer`, and `Select`, `Insert`, `Update`, `
 that reach the table of a `#[RequiredScope]` entity. It finds tables after `FROM`, `JOIN`, `INTO`,
 `UPDATE` and `TABLE` in constant strings, so SQL assembled at run time is not seen. Code that
 must reach every tenant's rows, such as administration or test fixtures, goes in paths listed in
-`unscopedPaths`:
+`unscopedPaths`. Outside them, `withoutScope()` cannot switch a required scope off either:
 
 ```neon
 parameters:
@@ -1622,8 +1622,8 @@ parameters:
   when a name is only known at run time, the projection is not checked;
 - with `reportQueriesInLoops`, database calls inside loops, the usual shape of an N+1
   query;
-- queries of a `#[RequiredScope]` entity without the scope, and SQL text or query builder calls
-  that reach its table outside `unscopedPaths` ([multi-tenant applications](06-database.md#multi-tenant-applications)).
+- queries of a `#[RequiredScope]` entity without the scope, and, outside `unscopedPaths`, SQL
+  text or query builder calls that reach its table and `withoutScope()` switching the scope off ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 
 It also types query results: `Select::from('tasks')->columns('id', 'title')->fetchAll($db)`
 is `list<array{id: mixed, title: mixed}>` when the query is built in one chain with literal
@@ -3726,7 +3726,9 @@ than parse SQL to check for a tenant condition, which would be guesswork, the ex
 any SQL text or query builder call that reaches the table of a `#[RequiredScope]` entity, unless
 its file matches `shirakaba.unscopedPaths`. Tenant-owned tables are then read through the ORM,
 and the places that reach every tenant are a short, reviewed list. Table names are read from
-constant strings only; SQL built at run time is left to row-level security and tests.
+constant strings only; SQL built at run time is left to row-level security and tests. The same
+list bounds `withoutScope()`: outside it, switching off a required scope is reported, while a
+default scope such as `NotDeleted` may be switched off anywhere.
 
 ### Alternatives not taken
 
@@ -4311,6 +4313,7 @@ templates read, is marked `@api`.
 | `NoAmbientClockRule` | reads of the wall clock other than a PSR-20 clock |
 | `EntityQueryRule` | unknown columns and relations, and value types that do not match the mapping |
 | `RequiredScopeRule` | a query of a scoped entity that cannot have its required scope |
+| `WithoutRequiredScopeRule` | `withoutScope()` switching off a required scope outside `unscopedPaths`; default scopes may be switched off anywhere |
 | `ScopedTableAccessRule` | SQL text and query builder calls that reach the table of a scoped entity outside `unscopedPaths`, from two collectors that gather scoped tables and table accesses across files |
 | `QueryInLoopRule` | queries inside loops, the usual source of N+1 queries |
 
@@ -4705,8 +4708,9 @@ Entities::get(Task::class, $id, $db, scopes: [new InTenant($user->tenantId)]);
 ```
 
 **B. Switch it off on purpose.** Administrative code that must read across tenants names the
-scope: `->withoutScope(InTenant::class)`. Trade-off: every such line is a place to review;
-keep them few and obvious.
+scope: `->withoutScope(InTenant::class)`. `shirakaba/phpstan` accepts that only in files that
+match `shirakaba.unscopedPaths`, so the places that reach every tenant stay a short, reviewed
+list.
 
 **C. Put the scope in a query class.** A `#[Db]` class built with the tenant (through
 `Provide` or a constructor argument) applies it everywhere, so handlers cannot forget it.
@@ -7354,6 +7358,16 @@ __construct(list<string> $unscopedPaths = array{})
 getNodeType(): class-string<PhpParser\Node\Expr\CallLike>
 processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\Scope $scope): list<int|list<string>|string>|null
 static tablesIn(string $sql): list<string>
+```
+
+### `Shirakaba\PHPStan\WithoutRequiredScopeRule`
+
+class · `phpstan/src/WithoutRequiredScopeRule.php` Reports withoutScope() switching off a #[RequiredScope] outside `shirakaba.unscopedPaths` (design/08-database.md).
+
+```text
+__construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider, list<string> $unscopedPaths = array{})
+getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
+processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
 ```
 
 ## shirakaba/pubsub

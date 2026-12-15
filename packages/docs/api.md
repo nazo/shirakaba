@@ -2387,6 +2387,16 @@ processNode(PhpParser\Node\Expr\CallLike $node, PHPStan\Analyser\CollectedDataEm
 static tablesIn(string $sql): list<string>
 ```
 
+### `Shirakaba\PHPStan\WithoutRequiredScopeRule`
+
+class · `phpstan/src/WithoutRequiredScopeRule.php` Reports withoutScope() switching off a #[RequiredScope] outside `shirakaba.unscopedPaths` (design/08-database.md).
+
+```text
+__construct(PHPStan\Reflection\ReflectionProvider $reflectionProvider, list<string> $unscopedPaths = array{})
+getNodeType(): class-string<PhpParser\Node\Expr\MethodCall>
+processNode(PhpParser\Node\Expr\MethodCall $node, PHPStan\Analyser\CollectedDataEmitter&PHPStan\Analyser\DependencyTracker&PHPStan\Analyser\NodeCallbackInvoker&PHPStan\Analyser\Scope $scope): list<PHPStan\Rules\IdentifierRuleError>
+```
+
 ## shirakaba/pubsub
 
 ### `Shirakaba\PubSub\ChannelEvent`

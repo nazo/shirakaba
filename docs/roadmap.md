@@ -71,7 +71,7 @@ alternatives and the reasons for these priorities:
 **Verification and tooling**
 
 - PHPStan rules: long-running safety, no writes in GET and HEAD handlers, explicit clocks, no
-  ambient randomness, literal SQL, ORM queries, required scopes, SQL reaching scoped tables,
+  ambient randomness, literal SQL, ORM queries, required scopes, SQL reaching scoped tables, required scopes switched off,
   queries in loops and public API naming ([API naming](../packages/docs/design/14-api-naming.md))
 - [`verify`](../packages/docs/guide/20-verification.md) with four output formats
 - Documentation for coding agents (`shirakaba/docs`, `agents:sync`, `llms.txt`, Markdown and JSON

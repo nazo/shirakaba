@@ -39,8 +39,8 @@ parameters:
   when a name is only known at run time, the projection is not checked;
 - with `reportQueriesInLoops`, database calls inside loops, the usual shape of an N+1
   query;
-- queries of a `#[RequiredScope]` entity without the scope, and SQL text or query builder calls
-  that reach its table outside `unscopedPaths` ([multi-tenant applications](06-database.md#multi-tenant-applications)).
+- queries of a `#[RequiredScope]` entity without the scope, and, outside `unscopedPaths`, SQL
+  text or query builder calls that reach its table and `withoutScope()` switching the scope off ([multi-tenant applications](06-database.md#multi-tenant-applications)).
 
 It also types query results: `Select::from('tasks')->columns('id', 'title')->fetchAll($db)`
 is `list<array{id: mixed, title: mixed}>` when the query is built in one chain with literal

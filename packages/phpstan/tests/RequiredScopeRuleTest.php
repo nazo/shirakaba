@@ -28,7 +28,7 @@ final class RequiredScopeRuleTest extends RuleTestCase
         $this->analyse([__DIR__ . '/data/scopes/queries.php'], [
             [
                 sprintf(
-                    '%s requires the scope %s (#[RequiredScope]); pass ->scoped(new InOrganization(...)) or ->withoutScope(InOrganization::class) in the query.',
+                    '%s requires the scope %s (#[RequiredScope]); pass ->scoped(new InOrganization(...)) in the query, or ->withoutScope(InOrganization::class) in a path listed in shirakaba.unscopedPaths.',
                     $board,
                     $scope,
                 ),
@@ -37,7 +37,7 @@ final class RequiredScopeRuleTest extends RuleTestCase
             ],
             [
                 sprintf(
-                    '%s requires the scope %s (#[RequiredScope]); pass ->scoped(new InOrganization(...)) or ->withoutScope(InOrganization::class) in the query.',
+                    '%s requires the scope %s (#[RequiredScope]); pass ->scoped(new InOrganization(...)) in the query, or ->withoutScope(InOrganization::class) in a path listed in shirakaba.unscopedPaths.',
                     $board,
                     $scope,
                 ),
@@ -82,7 +82,7 @@ final class RequiredScopeRuleTest extends RuleTestCase
             ],
             [
                 sprintf(
-                    '%s requires the scope %s (#[RequiredScope]); pass ->scoped(new InOrganization(...)) or ->withoutScope(InOrganization::class) in the query.',
+                    '%s requires the scope %s (#[RequiredScope]); pass ->scoped(new InOrganization(...)) in the query, or ->withoutScope(InOrganization::class) in a path listed in shirakaba.unscopedPaths.',
                     $board,
                     $scope,
                 ),

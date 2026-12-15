@@ -11,7 +11,8 @@
 #         # Report database calls inside loops (N+1 queries).
 #         reportQueriesInLoops: false
 #         # Regular expressions of paths that may reach the tables of #[RequiredScope] entities
-#         # without the scope, such as administration and test fixtures (design/08-database.md).
+#         # without the scope, with SQL or withoutScope(), such as administration and test
+#         # fixtures (design/08-database.md).
 #         unscopedPaths: []
 
 parametersSchema:
@@ -70,6 +71,11 @@ services:
         tags: [phpstan.collector]
     -
         class: Shirakaba\PHPStan\ScopedTableAccessRule
+        tags: [phpstan.rules.rule]
+    -
+        class: Shirakaba\PHPStan\WithoutRequiredScopeRule
+        arguments:
+            unscopedPaths: %shirakaba.unscopedPaths%
         tags: [phpstan.rules.rule]
     -
         class: Shirakaba\PHPStan\QueryInLoopRule

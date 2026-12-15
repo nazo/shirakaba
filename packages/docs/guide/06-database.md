@@ -432,7 +432,7 @@ reports SQL given to a `Reader` or `Writer`, and `Select`, `Insert`, `Update`, `
 that reach the table of a `#[RequiredScope]` entity. It finds tables after `FROM`, `JOIN`, `INTO`,
 `UPDATE` and `TABLE` in constant strings, so SQL assembled at run time is not seen. Code that
 must reach every tenant's rows, such as administration or test fixtures, goes in paths listed in
-`unscopedPaths`:
+`unscopedPaths`. Outside them, `withoutScope()` cannot switch a required scope off either:
 
 ```neon
 parameters:

@@ -237,7 +237,9 @@ than parse SQL to check for a tenant condition, which would be guesswork, the ex
 any SQL text or query builder call that reaches the table of a `#[RequiredScope]` entity, unless
 its file matches `shirakaba.unscopedPaths`. Tenant-owned tables are then read through the ORM,
 and the places that reach every tenant are a short, reviewed list. Table names are read from
-constant strings only; SQL built at run time is left to row-level security and tests.
+constant strings only; SQL built at run time is left to row-level security and tests. The same
+list bounds `withoutScope()`: outside it, switching off a required scope is reported, while a
+default scope such as `NotDeleted` may be switched off anywhere.
 
 ### Alternatives not taken
 

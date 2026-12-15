@@ -125,7 +125,11 @@ final readonly class RequiredScopeRule implements Rule
                 $errors[] = self::error(
                     $names[0],
                     $class,
-                    sprintf('pass ->scoped(new %s(...)) or ->withoutScope(%s::class) in the query', self::short($class), self::short($class)),
+                    sprintf(
+                        'pass ->scoped(new %s(...)) in the query, or ->withoutScope(%s::class) in a path listed in shirakaba.unscopedPaths',
+                        self::short($class),
+                        self::short($class),
+                    ),
                 );
             }
         }

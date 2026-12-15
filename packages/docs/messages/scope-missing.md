@@ -18,8 +18,9 @@ Entities::get(Task::class, $id, $db, scopes: [new InTenant($user->tenantId)]);
 ```
 
 **B. Switch it off on purpose.** Administrative code that must read across tenants names the
-scope: `->withoutScope(InTenant::class)`. Trade-off: every such line is a place to review;
-keep them few and obvious.
+scope: `->withoutScope(InTenant::class)`. `shirakaba/phpstan` accepts that only in files that
+match `shirakaba.unscopedPaths`, so the places that reach every tenant stay a short, reviewed
+list.
 
 **C. Put the scope in a query class.** A `#[Db]` class built with the tenant (through
 `Provide` or a constructor argument) applies it everywhere, so handlers cannot forget it.
