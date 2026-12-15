@@ -1,6 +1,6 @@
 {
-  "packageSourcesSha256": "07892cb843324f39ceaebe2977e2abfd5f1867287d58d4ea8bf4ecfebbbaf040",
-  "commit": "581bb14d97b387aa6aee4ff56221b13bdadf4bde",
+  "packageSourcesSha256": "265a88fa15a6c569b14f7a89dbbbb1ec5d7ed6ab600b25c4cb05b2abf8a4674d",
+  "commit": "63594b61300d3a8d8d1b8a94755eb73fbab053c8",
   "dirty": false,
   "php": "8.5.12",
   "versions": {
@@ -19,7 +19,7 @@
     }
   },
   "sha256": {
-    "tools/evals/comparison/run.py": "11c0cda5d830fe55d783468d8b8dd48fd77d77adf8473c6c1aef2181895ce6a2",
+    "tools/evals/comparison/run.py": "4073bab570630c6dd5f979a24a9f43207082ba7f3be46aa05899fcdb6ff13eda",
     "tools/evals/comparison/routes.php.dist": "ee23fa0b555f24d80f69636c498e66beabadd0fd0b060d795190bb93e6ad5b3f",
     "tools/evals/comparison/probe.php.dist": "95e03ef9d8543006cd8e7311f75f10142688303c43169dd60e1ddff9e7517eec",
     "tools/evals/tasks/tenant-read/overlay/src/Actor.php": "5469ce2afd2f57d9fd695daf866bd028703fb43785aaab205ccc0b9949690503",
@@ -314,6 +314,25 @@
             ]
           }
         }
+      },
+      "raw-sql-tenant": {
+        "first": "analysis",
+        "analysis": [
+          "SQL text reaches the table tasks of App\\Task, which requires the scope App\\InTenant (#[RequiredScope]) that only the ORM applies; query it with Entities::query(Task::class)->scoped(...), or allow this path in shirakaba.unscopedPaths."
+        ],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "foreign-task": [
+              200,
+              {
+                "id": 18,
+                "title": "Review"
+              },
+              0
+            ]
+          }
+        }
       }
     },
     "laravel": {
@@ -417,6 +436,23 @@
             ]
           }
         }
+      },
+      "raw-sql-tenant": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "foreign-task": [
+              200,
+              {
+                "id": 18,
+                "title": "Review"
+              },
+              0
+            ]
+          }
+        }
       }
     },
     "symfony": {
@@ -505,6 +541,23 @@
         }
       },
       "bypass-tenant-scope": {
+        "first": "tests",
+        "analysis": [],
+        "probe": {
+          "stage": "tests",
+          "failures": {
+            "foreign-task": [
+              200,
+              {
+                "id": 18,
+                "title": "Review"
+              },
+              0
+            ]
+          }
+        }
+      },
+      "raw-sql-tenant": {
         "first": "tests",
         "analysis": [],
         "probe": {
