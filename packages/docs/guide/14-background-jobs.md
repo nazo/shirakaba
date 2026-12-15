@@ -56,6 +56,26 @@ Recording a key before sending can lose mail on failure. Recording it after send
 duplicate mail if the worker crashes between the two operations. SMTP alone cannot
 guarantee exactly-once delivery.
 
+When the work is database writes, `Inbox::once()` makes it run once per key: it records the key
+in the same transaction as the writes, so both commit or neither does. A repeat finds the key
+and returns the first result instead of doing the work again. Add `new CreateInboxTable()` to
+your migrations.
+
+```php
+public function capture(CapturePayment $job): void
+{
+    $this->database->connect()->writer()->transaction(static fn (Transaction $tx): array => Inbox::once(
+        $tx,
+        'capture:' . $job->paymentId,
+        static fn (): array => Payments::capture($tx, $job->paymentId),
+    ));
+}
+```
+
+The same works for an HTTP request that carries an `Idempotency-Key`: prefix the key with the
+principal, so clients cannot collide, and return the stored result on a repeat. The result is
+stored as JSON, so return arrays and scalars.
+
 A handler that throws is retried with exponential backoff and jitter (`RetryPolicy`); after
 the last attempt the job is kept as failed with the exception's class and message. Jobs of
 unknown types and undecodable payloads are failed, never run.

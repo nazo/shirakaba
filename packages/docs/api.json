@@ -2808,6 +2808,16 @@
             "has(string $key): bool"
         ]
     },
+    "Shirakaba\\Queue\\CreateInboxTable": {
+        "kind": "class",
+        "summary": "The table of Inbox::once(); add it to the application's migrations:",
+        "path": "queue/src/CreateInboxTable.php",
+        "signatures": [
+            "__construct(string $table = 'shirakaba_inbox')",
+            "up(Shirakaba\\Migrations\\Schema $schema): void",
+            "down(Shirakaba\\Migrations\\Schema $schema): void"
+        ]
+    },
     "Shirakaba\\Queue\\CreateJobsTable": {
         "kind": "class",
         "summary": "The table of the database queue; add it to the application's migrations:",
@@ -2854,6 +2864,14 @@
             "retry(string $id): bool",
             "forget(string $id): bool",
             "disconnect(): void"
+        ]
+    },
+    "Shirakaba\\Queue\\Inbox": {
+        "kind": "class",
+        "summary": "Runs work once per key (design/10-background-work.md).",
+        "path": "queue/src/Inbox.php",
+        "signatures": [
+            "static once(Shirakaba\\Database\\Transaction $tx, string $key, Closure $work, string $table = 'shirakaba_inbox', Psr\\Clock\\ClockInterface $clock = Shirakaba\\Time\\SystemClock): array<mixed>|bool|float|int|string|null"
         ]
     },
     "Shirakaba\\Queue\\JobFailed": {

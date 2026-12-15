@@ -69,7 +69,15 @@ crash. `shirakaba/queue` is designed around them.
   PSR-20 clock. After the last attempt, or when a handler throws `JobFailed` for a permanent failure,
   the job is marked failed and kept for inspection and manual retry.
 - **Delays and uniqueness.** Jobs can become available at a given instant; an optional unique key
-  prevents duplicate pending jobs.
+  prevents duplicate pending jobs. It holds only while a job waits or runs, so it does not make
+  the work idempotent.
+- **Work once per key.** `Inbox::once(Transaction $tx, $key, $work)` inserts the key in a savepoint
+  of the caller's transaction and runs the work there, storing its result as JSON. The key and the
+  writes commit or roll back together, so a redelivered job or a repeated request finds the key
+  and gets the first result; a rolled-back attempt leaves the key free. The key's unique index
+  serialises two attempts at once: the second waits for the first transaction. Taking a
+  `Transaction` makes the atomicity part of the signature. The savepoint keeps a duplicate key from
+  aborting the caller's transaction on PostgreSQL.
 - **Workers are console commands.** `queue:work` reserves and runs jobs one at a time, stops between
   jobs on SIGTERM, and restarts itself after a number of jobs or an amount of memory. Each job runs in
   its own scope, like a request, with its own connection lease and cleanup, so nothing leaks between

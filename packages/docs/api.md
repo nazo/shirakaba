@@ -2819,6 +2819,16 @@ has(string $key): bool
 
 ## shirakaba/queue
 
+### `Shirakaba\Queue\CreateInboxTable`
+
+class · `queue/src/CreateInboxTable.php` The table of Inbox::once(); add it to the application's migrations:
+
+```text
+__construct(string $table = 'shirakaba_inbox')
+up(Shirakaba\Migrations\Schema $schema): void
+down(Shirakaba\Migrations\Schema $schema): void
+```
+
 ### `Shirakaba\Queue\CreateJobsTable`
 
 class · `queue/src/CreateJobsTable.php` The table of the database queue; add it to the application's migrations:
@@ -2865,6 +2875,14 @@ failed(int $limit = 50): list<array<string, DateTimeImmutable|int|string|null>>
 retry(string $id): bool
 forget(string $id): bool
 disconnect(): void
+```
+
+### `Shirakaba\Queue\Inbox`
+
+class · `queue/src/Inbox.php` Runs work once per key (design/10-background-work.md).
+
+```text
+static once(Shirakaba\Database\Transaction $tx, string $key, Closure $work, string $table = 'shirakaba_inbox', Psr\Clock\ClockInterface $clock = Shirakaba\Time\SystemClock): array<mixed>|bool|float|int|string|null
 ```
 
 ### `Shirakaba\Queue\JobFailed`
