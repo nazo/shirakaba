@@ -134,12 +134,12 @@ final class FaultInjectionTest extends TestCase
         $database = new Database(fn (): PDO => $this->faults->connect($this->file), reuse: $reuse);
         $order = 0;
         $operations = $this->operationsOf(function () use ($database, $clock, &$order): void {
-            $this->push(++$order);
+            $this->push(++$order, $clock);
             $this->worker($database, $clock)->runNext(['default'], 10);
         });
         $violations = [];
         for ($at = 1; $at <= $operations; $at++) {
-            $this->push(++$order);
+            $this->push(++$order, $clock);
             $this->faults->inject($at, $gone);
             try {
                 $this->worker($database, $clock)->runNext(['default'], 10);
@@ -262,9 +262,9 @@ final class FaultInjectionTest extends TestCase
         return new JobRunner($jobs, new RetryPolicy(1, 1, 0.0));
     }
 
-    private function push(int $order): void
+    private function push(int $order, FrozenClock $clock): void
     {
-        $jobs = new Jobs(new DatabaseQueue($this->clean(), notify: false))->handle(OutboxCharge::class, static function (): void {}, name: 'charge');
+        $jobs = new Jobs(new DatabaseQueue($this->clean(), $clock, notify: false))->handle(OutboxCharge::class, static function (): void {}, name: 'charge');
         $jobs->push(new OutboxCharge($order), $this->clean()->connect()->writer());
     }
 
